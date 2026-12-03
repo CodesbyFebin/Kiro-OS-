@@ -26,15 +26,19 @@ There is no browser. There is no harness. There is no proof.
 
 ## Run it in 30 seconds
 
-**Standalone (no install, no server):**
 ```bash
-open dist/KIRO-OS-standalone.html   # Chrome 113+
-```
-
-**With the full backend (SwarmEngine + receipt API):**
-```bash
+git clone https://github.com/chithramathew/Kiro-OS--Agentic-Browser-Harness
+cd Kiro-OS--Agentic-Browser-Harness
 npm install
 npm start          # → http://127.0.0.1:3000
+```
+
+Open **http://127.0.0.1:3000** in Chrome 113+. No API key needed for the local path.
+
+**Standalone single-file (build it yourself):**
+```bash
+node tools/bundle.mjs   # writes dist/KIRO-OS-standalone.html
+open dist/KIRO-OS-standalone.html
 ```
 
 **Attach a real Kiro agent via the bridge:**
@@ -65,7 +69,7 @@ Every destructive or publish action pauses here. Click **Approve** to continue; 
 
 ### 4 · Problem-Solved Receipt
 Five verifiable checks:
-- Chain hash integrity (FNV-32 linked ledger)
+- Chain hash integrity (SHA-256 linked ledger)
 - zkVM seal (RISC Zero stub → Bonsai in production)
 - Test output hash matches
 - Screenshot hash matches
