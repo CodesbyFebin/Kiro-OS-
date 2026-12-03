@@ -1,0 +1,27 @@
+{
+  "name": "kiro-os-mvp",
+  "version": "1.7.0",
+  "description": "KIRO OS — Agentic Browser Harness. Kiroween 2026 submission.",
+  "type": "module",
+  "scripts": {
+    "start":   "node backend/server.js",
+    "dev":     "PORT=3000 node backend/server.js",
+    "serve":   "python3 -m http.server 8000 --bind 127.0.0.1",
+    "bundle":  "node tools/bundle.mjs",
+    "test":    "node tools/test/bridge.test.mjs",
+    "bridge":  "KIRO_BRIDGE_TOKEN=kiro-dev node tools/kiro-bridge.mjs"
+  },
+  "dependencies": {
+    "express": "^4.19.2",
+    "ws":      "^8.17.0"
+  },
+  "engines": {
+    "node": ">=20"
+  },
+  "keywords": ["kiro", "agentic", "browser-harness", "webgpu", "zkvm", "kiroween2026"],
+  "license": "MIT",
+  "repository": {
+    "type": "git",
+    "url": "https://github.com/chithramathew/Kiro-OS--Agentic-Browser-Harness"
+  }
+}
