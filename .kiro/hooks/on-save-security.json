@@ -1,0 +1,8 @@
+{
+  "name": "security scan on save",
+  "description": "When any JS or JSON file is saved, run the security-guidance plugin check.",
+  "when": "fs:write **/*.{js,mjs,json}",
+  "then": "kiro-cli run security-guidance",
+  "on_failure": "warn",
+  "evidence": true
+}
