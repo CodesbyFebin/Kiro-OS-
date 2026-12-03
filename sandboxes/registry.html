@@ -1,0 +1,138 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>KIRO OS — Registry</title>
+<style>
+:root{--base:#0e0a1a;--s0:#171029;--s1:#211838;--s2:#322450;--text:#ece7f8;--sub:#a99dc6;--over:#6d6190;--mauve:#a878ff;--deep:#7c3aed;--teal:#5fe0d4;--green:#77e0a6;--yellow:#ffcf6b;--red:#ff6f9d;--line:rgba(200,180,255,.10);--line2:rgba(200,180,255,.18);--mono:"IBM Plex Mono",Menlo,monospace;--sans:"IBM Plex Sans",system-ui,sans-serif}
+*{box-sizing:border-box}html,body{height:100%;margin:0}
+body{background:var(--base);color:var(--text);font-family:var(--sans);font-size:12.5px;overflow:hidden;display:flex;flex-direction:column}
+button{font-family:inherit;color:inherit;cursor:pointer}
+::-webkit-scrollbar{width:8px;height:8px}::-webkit-scrollbar-thumb{background:var(--s2);border-radius:6px}
+header{display:flex;align-items:center;gap:8px;padding:8px 11px;border-bottom:1px solid var(--line);flex:0 0 auto;flex-wrap:wrap}
+h2{font-size:11.5px;margin:0;font-weight:600}
+.tag{font-family:var(--mono);font-size:9px;padding:1px 6px;border-radius:999px;border:1px solid var(--line2);color:var(--sub)}
+.tag.ok{color:var(--green);border-color:rgba(119,224,166,.35)}.tag.warn{color:var(--yellow);border-color:rgba(255,207,107,.35)}.tag.mauve{color:var(--mauve);border-color:rgba(168,120,255,.4)}
+.btn{display:inline-flex;align-items:center;gap:5px;padding:3px 8px;border-radius:6px;font-size:10px;border:1px solid var(--line2);background:rgba(50,36,80,.55)}
+.btn:hover{background:rgba(168,120,255,.2)}
+.btn.p{background:linear-gradient(160deg,var(--deep),#5b21b6);border-color:rgba(168,120,255,.6)}
+.btn:disabled{opacity:.45}
+input[type=search]{background:rgba(14,10,26,.9);border:1px solid var(--line2);border-radius:6px;padding:3px 9px;color:var(--text);font-size:10.5px;font-family:var(--mono);outline:none;width:180px}
+#wrap{flex:1;display:grid;grid-template-columns:minmax(0,1.15fr) minmax(0,1fr);gap:10px;padding:10px;min-height:0}
+.card{background:rgba(23,16,41,.7);border:1px solid var(--line);border-radius:10px;display:flex;flex-direction:column;min-height:0;overflow:hidden}
+.card-h{display:flex;align-items:center;gap:8px;padding:8px 11px;border-bottom:1px solid var(--line);font-size:11.5px;font-weight:600;flex:0 0 auto}
+.card-h .right{margin-left:auto;display:flex;gap:5px;align-items:center;font-weight:400}
+.card-b{padding:8px 11px;overflow:auto;min-height:0}
+.pkg{display:grid;grid-template-columns:minmax(0,1fr) auto;gap:8px;align-items:center;padding:6px 0;border-bottom:1px dashed rgba(200,180,255,.08)}
+.pkg:last-child{border:0}
+.pkg .n{font-family:var(--mono);font-size:11.5px;color:#fff}
+.pkg .n span{font-size:9px;color:var(--over);margin-left:5px}
+.pkg .d{font-size:10.5px;color:var(--sub);margin-top:1px}
+.shims{display:flex;flex-wrap:wrap;gap:4px}
+.shim{font-family:var(--mono);font-size:9.5px;padding:2px 6px;border-radius:5px;border:1px solid var(--line);background:rgba(14,10,26,.7);color:var(--sub)}
+.shim.full{color:var(--green);border-color:rgba(119,224,166,.25)}
+.shim.stub{color:var(--over)}
+.note{font-size:10.5px;color:var(--sub);line-height:1.55;background:rgba(14,10,26,.6);border:1px solid var(--line);border-radius:8px;padding:8px 10px;margin-bottom:8px}
+code{font-family:var(--mono);font-size:10px;background:rgba(50,36,80,.7);padding:1px 5px;border-radius:4px}
+.mono{font-family:var(--mono)}
+@media (max-width:800px){#wrap{grid-template-columns:1fr;overflow:auto}}
+</style>
+</head>
+<body>
+<header>
+  <h2>Registry</h2>
+  <span class="tag mauve" id="src">local cache</span>
+  <span class="tag" id="count">—</span>
+  <input type="search" id="q" placeholder="filter packages…">
+  <span style="margin-left:auto"></span>
+  <span class="tag" id="installed">0 installed</span>
+</header>
+<div id="wrap">
+  <div class="card"><div class="card-h">Bundled package cache<span class="right"><span class="tag">offline fallback</span></span></div>
+    <div class="card-b" id="pkgs"></div>
+  </div>
+  <div style="display:grid;grid-template-rows:auto minmax(0,1fr);gap:10px;min-height:0">
+    <div class="card"><div class="card-h">Installed in the vfs<span class="right" id="instlist"></span></div><div class="card-b" id="installedBody"></div></div>
+    <div class="card" style="flex:1"><div class="card-h">Node shims<span class="right"><span class="tag" id="shimcount"></span></span></div><div class="card-b" id="shims"></div></div>
+  </div>
+</div>
+<script>
+var HOST=(function(){try{if(window.parent&&window.parent!==window&&window.parent.KIRO&&window.parent.KIRO.RPC)return window.parent.KIRO;}catch(e){}return null;})();
+function $(id){return document.getElementById(id)}
+function esc(s){return String(s==null?'':s).replace(/[&<>"]/g,function(c){return({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;'})[c]})}
+function M(m,p){ try{ return HOST?HOST.RPC.call(m,p||{}):null; }catch(e){ return null; } }
+var REG=null, installed=[];
+
+var FULL=['path','buffer','fs','url','util','events','os','crypto','querystring','assert','stream','tty','perf_hooks','timers','vm','module','readline','string_decoder','console','constants'];
+var STUB=['net','tls','dns','dgram','http2','cluster','worker_threads','inspector','v8','async_hooks','trace_events','diagnostics_channel','repl'];
+
+async function loadReg(){
+  try{
+    var inline=window.parent&&window.parent.__KIRO_INLINE&&window.parent.__KIRO_INLINE.registry;
+    if(inline){REG=inline;}
+    else{
+      var r=await fetch('../assets/registry.json');
+      REG=await r.json();
+    }
+  }catch(e){ REG={packages:[]}; }
+  renderPkgs();
+}
+function renderPkgs(){
+  var q=($('q').value||'').toLowerCase();
+  var rows=(REG.packages||[]).filter(function(p){return !q||(p.name+' '+p.desc).toLowerCase().indexOf(q)!==-1});
+  $('count').textContent=(REG.packages||[]).length+' packages';
+  $('src').textContent=REG.registry==='kiro-local'?'local cache':'—';
+  $('pkgs').innerHTML=rows.map(function(p){
+    return '<div class="pkg"><div><div class="n">'+esc(p.name)+'<span>v'+esc(p.version)+'</span></div>'+
+      '<div class="d">'+esc(p.desc)+' · '+Math.round(p.bytes/1024)+' kB source</div></div>'+
+      '<button class="btn" data-inst="'+esc(p.name)+'">install</button></div>';
+  }).join('')||'<div class="mono" style="color:var(--over);font-size:11px">nothing matches</div>';
+  document.querySelectorAll('[data-inst]').forEach(function(b){
+    b.onclick=function(){ install(b.dataset.inst,b); };
+  });
+}
+async function install(name,btn){
+  if(!HOST){ if(HOST===null&&window.parent===window){ $('src').textContent='preview'; } }
+  if(!HOST){ btn.textContent='preview'; btn.disabled=true; return; }
+  btn.disabled=true; btn.textContent='resolving…';
+  try{
+    var r=await HOST.RPC.call('runtime.npm.install',{pkg:name});
+    btn.textContent='installed';
+    HOST.Shell.toast(name+'@'+r.version+' via '+r.source,r.source.indexOf('local')===0?'':'ok');
+    renderInstalled();
+  }catch(e){
+    btn.disabled=false;btn.textContent='install';
+    HOST.Shell.toast('install failed: '+e.message,'err');
+  }
+}
+function renderInstalled(){
+  installed=M('runtime.npm.list')||[];
+  $('installed').textContent=installed.length+' installed';
+  $('instlist').textContent=installed.length?installed.length+' pkgs':'';
+  $('installedBody').innerHTML=installed.length?installed.map(function(p){
+    return '<div class="pkg"><div><div class="n">'+esc(p.name)+'<span>v'+esc(p.version)+'</span></div>'+
+      '<div class="d">'+esc(p.source)+(p.note?' · '+esc(p.note):'')+'</div></div>'+
+      '<button class="btn" data-rm="'+esc(p.name)+'">remove</button></div>';
+  }).join(''):'<div class="mono" style="color:var(--over);font-size:11px">nothing installed — press install on a package; it resolves from esm.sh first, then this cache.</div>';
+  document.querySelectorAll('[data-rm]').forEach(function(b){
+    b.onclick=function(){ M('runtime.npm.remove',{pkg:b.dataset.rm}); renderInstalled(); };
+  });
+}
+function renderShims(){
+  var mods=(HOST&&HOST.RPC.shims)||FULL.concat(STUB);
+  $('shimcount').textContent=mods.length+' modules';
+  $('shims').innerHTML=
+    '<div class="note">Resolution order: builtin → relative path in the vfs (<code>.js</code>, <code>.json</code>, <code>/index.js</code>) → <code>/node_modules/&lt;pkg&gt;</code> → dynamic import from esm.sh → this cache. <b>green</b> = working implementation, <b>grey</b> = stub that throws with a reason.</div>'+
+    '<div class="shims">'+mods.map(function(m){
+      var base=m.replace('node:','');
+      var cls=FULL.indexOf(base)!==-1?'full':STUB.indexOf(base)!==-1?'stub':'';
+      return '<span class="shim '+cls+'" title="'+esc(base)+'">'+esc(base)+'</span>';
+    }).join('')+'</div>';
+}
+$('q').addEventListener('input',renderPkgs);
+loadReg();renderInstalled();renderShims();
+window.KIRO_ON_STORE=renderInstalled;
+</script>
+</body>
+</html>

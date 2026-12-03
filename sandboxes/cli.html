@@ -1,0 +1,206 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>KIRO OS — CLI</title>
+<style>
+:root{--base:#0b0716;--s1:#211838;--s2:#322450;--text:#ece7f8;--sub:#a99dc6;--over:#6d6190;--mauve:#a878ff;--teal:#5fe0d4;--green:#77e0a6;--yellow:#ffcf6b;--red:#ff6f9d;--line:rgba(200,180,255,.10);--line2:rgba(200,180,255,.18);--mono:"IBM Plex Mono",Menlo,monospace;--sans:"IBM Plex Sans",system-ui,sans-serif}
+*{box-sizing:border-box}html,body{height:100%;margin:0}
+body{background:var(--base);color:var(--text);font-family:var(--mono);font-size:12px;overflow:hidden;display:flex;flex-direction:column}
+header{display:flex;align-items:center;gap:8px;padding:6px 10px;border-bottom:1px solid var(--line);font-family:var(--sans);font-size:11px;flex:0 0 auto}
+.pill{font-family:var(--mono);font-size:9px;padding:1px 6px;border-radius:999px;border:1px solid var(--line2);color:var(--sub)}
+.pill.ok{color:var(--green);border-color:rgba(119,224,166,.35)}
+#term{flex:1;overflow:auto;padding:10px 12px;line-height:1.62;white-space:pre-wrap;word-break:break-word}
+#term .cmd{color:var(--mauve)}#term .ok{color:var(--green)}#term .err{color:var(--red)}#term .dim{color:var(--over)}#term .warn{color:var(--yellow)}
+#term .out{color:#cfc6e8}
+#line{display:flex;gap:8px;align-items:center;padding:8px 12px;border-top:1px solid var(--line);flex:0 0 auto}
+#prompt{color:var(--teal)}
+#in{flex:1;background:none;border:0;outline:none;color:var(--text);font-family:var(--mono);font-size:12px}
+.hint{color:var(--over);font-size:10px}
+::-webkit-scrollbar{width:8px;height:8px}::-webkit-scrollbar-thumb{background:var(--s2);border-radius:6px}
+</style>
+</head>
+<body>
+<header>
+  <b style="font-weight:600">kirosh</b>
+  <span class="pill" id="rt">runtime: checking</span>
+  <span class="pill" id="cwd">/workspace</span>
+  <span class="pill" id="vfs">vfs</span>
+  <span class="hint" style="margin-left:auto">try: ls · cat SOUL.md · node src/index.js · npm install ms · npm ls · help</span>
+</header>
+<div id="term"></div>
+<div id="line"><span id="prompt">kiro@harness:/workspace$</span><input id="in" autocomplete="off" spellcheck="false" autofocus></div>
+<script>
+var HOST=(function(){try{if(window.parent&&window.parent!==window&&window.parent.KIRO&&window.parent.KIRO.RPC)return window.parent.KIRO;}catch(e){}return null;})();
+function $(id){return document.getElementById(id)}
+function M(m,p){ try{ return HOST?HOST.RPC.call(m,p||{}):null; }catch(e){ return {__err:e.message}; } }
+var term=$('term'), hist=[], hi=-1;
+var DEMOFS={'/workspace/SOUL.md':'# SOUL — Kiro Dev\n\nI read before I write.\n','/workspace/src/index.js':'console.log("hi")'};
+
+function write(text,cls){
+  var d=document.createElement('div');
+  if(cls)d.className=cls;
+  d.textContent=text;
+  term.appendChild(d);term.scrollTop=term.scrollHeight;
+}
+function writeRaw(html){
+  var d=document.createElement('div');d.innerHTML=html;term.appendChild(d);term.scrollTop=term.scrollHeight;
+}
+function banner(){
+  writeRaw('<span class="ok">KIRO OS · kirosh 1.4.0</span> <span class="dim">— browser-native node 20, no server</span>');
+  if(!HOST)write('standalone preview: commands answer from demo data. Open index.html for the live runtime.','warn');
+  else write('runtime worker + '+HOST.RPC.methodCount()+' json-rpc methods attached. Type help.','dim');
+  write('');
+}
+function refresh(){
+  if(!HOST){$('rt').textContent='runtime: preview';return;}
+  var st=M('model.status')||{};
+  var h=M('system.health')||{};
+  $('rt').textContent='runtime: worker · '+h.status;
+  $('rt').className='pill ok';
+  var t=M('file.tree',{dir:'/workspace'})||[];
+  $('vfs').textContent=t.length+' files';
+}
+
+async function run(line){
+  var argv=line.trim().split(/\s+/), cmd=argv[0];
+  if(!cmd)return;
+  var t0=performance.now();
+  switch(cmd){
+    case 'help':
+      write('commands:');
+      write('  ls [dir]              list the virtual filesystem');
+      write('  cat <file>            print a file');
+      write('  echo <text>           print text');
+      write('  mkdir <dir>           create a directory');
+      write('  touch <file>          create an empty file');
+      write('  rm <path>             remove a path');
+      write('  node <file>           execute a file in the worker runtime');
+      write('  npm install <pkg>     install from esm.sh, fall back to the local registry');
+      write('  npm ls                list installed packages');
+      write('  npm run <script>      run a package.json script');
+      write('  session ls            list harness sessions');
+      write('  model status          model engine state');
+      write('  cron ls               cron jobs and next fire');
+      write('  cost                  today against the budget');
+      write('  rpc <method> [json]   call any json-rpc method directly');
+      write('  clear                 clear the screen');
+      break;
+    case 'clear': term.innerHTML=''; break;
+    case 'ls': {
+      var dir=argv[1]?('/workspace/'+argv[1]).replace('//','/'):'/workspace';
+      var rows=M('file.tree',{dir:'/workspace'});
+      if(rows===null||rows&&rows.__err){write('ls: harness not attached','err');break;}
+      if(rows&&rows.length){rows.forEach(function(f){write('  '+f.path.replace('/workspace','')+(f.bytes?'  '+f.bytes+'B':''),'out');});}
+      else Object.keys(DEMOFS).forEach(function(p){write('  '+p.replace('/workspace',''),'out');});
+      break;
+    }
+    case 'cat': {
+      var p=(argv[1]||'').charAt(0)==='/'?argv[1]:'/workspace/'+argv[1];
+      var r=M('file.read',{path:p});
+      if(r&&r.__err){write('cat: '+r.__err,'err');break;}
+      write((r&&r.content!=null)?r.content:(DEMOFS[p]||'cat: '+p+': no such file'),'out');
+      break;
+    }
+    case 'echo': write(argv.slice(1).join(' '),'out'); break;
+    case 'mkdir': { var r=M('file.mkdir',{path:'/workspace/'+argv[1]}); write(r?'created /workspace/'+argv[1]:'preview','ok'); break; }
+    case 'touch': { M('file.write',{path:'/workspace/'+argv[1],content:''}); write('touched','ok'); break; }
+    case 'rm': { var r=M('file.delete',{path:(argv[1]||'').charAt(0)==='/'?argv[1]:'/workspace/'+argv[1]}); write(r?('removed '+r.removed+' entries'):'preview','ok'); break; }
+    case 'node': {
+      var f=(argv[1]||'').charAt(0)==='/'?argv[1]:'/workspace/'+(argv[1]||'src/index.js');
+      var src=(M('file.read',{path:f})||{}).content||DEMOFS[f];
+      if(!src){write('node: '+f+': no such file','err');break;}
+      if(!HOST){write('preview: no worker. Open index.html.','warn');break;}
+      write('$ node '+f,'dim');
+      try{
+        var res=await HOST.Shell.exec(src,f,function(chunk){write(chunk.replace(/\n$/,''),'out');});
+        if(res.exports&&Object.keys(res.exports).length)write('exports '+JSON.stringify(res.exports),'ok');
+        write('exit 0 · '+(res.ms||0)+'ms','ok');
+      }catch(e){write('Error: '+e.message,'err');}
+      break;
+    }
+    case 'npm': {
+      var sub=argv[1]||'ls';
+      if(sub==='install'||sub==='i'){
+        var pkg=argv[2]; if(!pkg){write('usage: npm install <pkg>','err');break;}
+        if(!HOST){write('preview: no registry. Open index.html.','warn');break;}
+        write('resolving '+pkg+' …','dim');
+        try{
+          var r=await HOST.RPC.call('runtime.npm.install',{pkg:pkg});
+          write('added '+r.name+'@'+r.version+' via '+r.source+' ('+Math.round(r.bytes/1024)+' kB)',r.source.indexOf('local')===0?'warn':'ok');
+          if(r.note)write('note: '+r.note,'dim');
+        }catch(e){write('npm ERR! '+e.message,'err');}
+      } else if(sub==='ls'||sub==='list'){
+        var list=M('runtime.npm.list')||[];
+        if(!list.length)write('(no packages installed)','dim');
+        else list.forEach(function(p){write('  '+p.name+'@'+p.version+'  '+p.source,'out');});
+      } else if(sub==='run'){
+        var pj=(M('file.read',{path:'/workspace/package.json'})||{}).content;
+        var script=pj&&JSON.parse(pj).scripts&&JSON.parse(pj).scripts[argv[2]];
+        if(!script){write('npm ERR! missing script: '+argv[2],'err');break;}
+        write('> '+script,'dim');
+        await run(script.replace(/^node\s+/,'node '));
+      } else write('npm: install <pkg> | ls | run <script>','err');
+      break;
+    }
+    case 'session': {
+      var s=M('session.list')||[];
+      s.forEach(function(x){write('  '+x.status.padEnd(9)+x.title+'  '+Math.round((x.tokens.in+x.tokens.out)/1000)+'k tok','out');});
+      break;
+    }
+    case 'model': {
+      var st=M('model.status')||{state:'preview'};
+      write('  model     '+((M('model.active')||{}).id||'—'),'out');
+      write('  state     '+st.state,'out');
+      write('  backend   '+(st.backend||'—'),'out');
+      write('  webgpu    '+(st.webgpu?'available':'not available'),st.webgpu?'ok':'warn');
+      if(st.note)write('  note      '+st.note,'dim');
+      break;
+    }
+    case 'cron': {
+      (M('cron.list')||[]).forEach(function(c){
+        write('  '+c.status.padEnd(6)+c.name.padEnd(20)+c.expr+'  next '+new Date(c.next).toLocaleTimeString('en-IN',{hour12:false}),'out');
+      });
+      break;
+    }
+    case 'cost': {
+      var c=M('cost.today')||{};
+      write('  today '+c.usd+' USD of '+c.budget+' · '+c.tokens+' tokens','out');
+      break;
+    }
+    case 'rpc': {
+      var method=argv[1]; if(!method){write('usage: rpc <method> [json-params]','err');break;}
+      if(!HOST){write('preview: no rpc','warn');break;}
+      try{
+        var params=argv[2]?JSON.parse(argv.slice(2).join(' ')):{};
+        var out=await HOST.RPC.callAsync(method,params);
+        write(JSON.stringify(out,null,2),'out');
+      }catch(e){write('rpc error: '+e.message,'err');}
+      break;
+    }
+    case 'git': write('git: no repository in the vfs — this container is not a checkout','warn'); break;
+    case 'whoami': write('kiro','out'); break;
+    case 'date': write(new Date().toString(),'out'); break;
+    default: write('kirosh: command not found: '+cmd+'  (type help)','err');
+  }
+  writeRaw('<span class="dim">'+((performance.now()-t0).toFixed(1))+'ms</span>');
+}
+
+$('in').addEventListener('keydown',function(e){
+  if(e.key==='Enter'){
+    var v=this.value; this.value='';
+    if(!v.trim())return;
+    hist.push(v); hi=hist.length;
+    writeRaw('<span class="cmd">kiro@harness:/workspace$ </span><span>'+v.replace(/[&<>]/g,function(c){return{'&':'&amp;','<':'&lt;','>':'&gt;'}[c]})+'</span>');
+    run(v);
+  }
+  if(e.key==='ArrowUp'){ if(hi>0){hi--;this.value=hist[hi]||'';} e.preventDefault(); }
+  if(e.key==='ArrowDown'){ if(hi<hist.length-1){hi++;this.value=hist[hi]||'';} else {hi=hist.length;this.value='';} e.preventDefault(); }
+});
+banner();refresh();
+setInterval(refresh,6000);
+document.body.addEventListener('click',function(){ if(window.getSelection().toString()==='')$('in').focus(); });
+</script>
+</body>
+</html>

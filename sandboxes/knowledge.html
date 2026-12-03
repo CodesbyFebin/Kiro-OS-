@@ -1,0 +1,121 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>KIRO OS — Knowledge</title>
+<style>
+:root{--base:#0e0a1a;--s0:#171029;--s1:#211838;--s2:#322450;--text:#ece7f8;--sub:#a99dc6;--over:#6d6190;--mauve:#a878ff;--deep:#7c3aed;--teal:#5fe0d4;--green:#77e0a6;--yellow:#ffcf6b;--red:#ff6f9d;--line:rgba(200,180,255,.10);--line2:rgba(200,180,255,.18);--mono:"IBM Plex Mono",Menlo,monospace;--sans:"IBM Plex Sans",system-ui,sans-serif}
+*{box-sizing:border-box}html,body{height:100%;margin:0}
+body{background:var(--base);color:var(--text);font-family:var(--sans);font-size:12.5px;overflow:hidden;display:flex;flex-direction:column}
+button{font-family:inherit;color:inherit;cursor:pointer}
+::-webkit-scrollbar{width:8px;height:8px}::-webkit-scrollbar-thumb{background:var(--s2);border-radius:6px}
+header{display:flex;align-items:center;gap:8px;padding:8px 11px;border-bottom:1px solid var(--line);flex:0 0 auto;flex-wrap:wrap}
+h2{font-size:11.5px;margin:0;font-weight:600}
+.tag{font-family:var(--mono);font-size:9px;padding:1px 6px;border-radius:999px;border:1px solid var(--line2);color:var(--sub)}
+.tag.ok{color:var(--green);border-color:rgba(119,224,166,.35)}.tag.mauve{color:var(--mauve);border-color:rgba(168,120,255,.4)}
+.btn{display:inline-flex;align-items:center;gap:5px;padding:3px 8px;border-radius:6px;font-size:10px;border:1px solid var(--line2);background:rgba(50,36,80,.55)}
+.btn:hover{background:rgba(168,120,255,.2)}
+.btn.p{background:linear-gradient(160deg,var(--deep),#5b21b6);border-color:rgba(168,120,255,.6)}
+input[type=search]{background:rgba(14,10,26,.9);border:1px solid var(--line2);border-radius:6px;padding:3px 9px;color:var(--text);font-size:10.5px;font-family:var(--mono);outline:none;width:220px}
+#wrap{flex:1;display:grid;grid-template-columns:minmax(0,1.25fr) minmax(0,1fr);gap:10px;padding:10px;min-height:0}
+.card{background:rgba(23,16,41,.7);border:1px solid var(--line);border-radius:10px;display:flex;flex-direction:column;min-height:0;overflow:hidden}
+.card-h{display:flex;align-items:center;gap:8px;padding:8px 11px;border-bottom:1px solid var(--line);font-size:11.5px;font-weight:600;flex:0 0 auto}
+.card-h .right{margin-left:auto;display:flex;gap:5px;align-items:center;font-weight:400}
+.card-b{padding:8px 11px;overflow:auto;min-height:0}
+.ds{border:1px solid var(--line);border-radius:9px;padding:8px 10px;margin-bottom:7px;background:rgba(14,10,26,.55)}
+.ds .n{font-family:var(--mono);font-size:11.5px;color:#fff;display:flex;align-items:center;gap:6px}
+.ds .t{font-size:10.5px;color:var(--sub);margin:3px 0 5px;line-height:1.45}
+.ds .ft{display:flex;gap:5px;align-items:center;flex-wrap:wrap}
+.ds .ft .mono{font-size:9px;color:var(--over)}
+.metric{margin-bottom:9px}
+.metric .l{display:flex;justify-content:space-between;font-size:10.5px;margin-bottom:3px}
+.metric .l span{color:var(--sub)}.metric .l b{font-family:var(--mono)}
+.bar{height:5px;border-radius:4px;background:var(--s1);overflow:hidden}
+.bar i{display:block;height:100%;background:linear-gradient(90deg,var(--deep),var(--teal))}
+.hit{display:grid;grid-template-columns:auto minmax(0,1fr);gap:8px;padding:6px 0;border-bottom:1px dashed rgba(200,180,255,.08);font-size:11px}
+.hit .s{font-family:var(--mono);font-size:9px;color:var(--teal)}
+.hit .sn{color:var(--sub);font-size:10.5px;line-height:1.45}
+.stat{display:flex;justify-content:space-between;padding:4px 0;font-size:11.5px;border-bottom:1px dashed rgba(200,180,255,.08)}
+.stat span{color:var(--sub)}.stat b{font-family:var(--mono)}
+@media (max-width:800px){#wrap{grid-template-columns:1fr;overflow:auto}}
+</style>
+</head>
+<body>
+<header>
+  <h2>Knowledge</h2>
+  <span class="tag mauve" id="dscount">—</span>
+  <input type="search" id="q" placeholder="retrieval query…">
+  <button class="btn p" id="search">search</button>
+  <span style="margin-left:auto"></span>
+  <span class="tag" id="chunks">—</span>
+</header>
+<div id="wrap">
+  <div class="card"><div class="card-h">Corpora<span class="right"><span class="tag">RAG benchmarks</span></span></div><div class="card-b" id="list"></div></div>
+  <div style="display:grid;grid-template-rows:auto minmax(0,1fr) auto;gap:10px;min-height:0">
+    <div class="card"><div class="card-h">RAGAS eval<span class="right"><span class="tag" id="evalset">—</span></span></div><div class="card-b" id="eval"></div></div>
+    <div class="card"><div class="card-h">Retrieval hits<span class="right" id="hitcount"></span></div><div class="card-b" id="hits"></div></div>
+    <div class="card"><div class="card-h">Corpus totals</div><div class="card-b" id="stats"></div></div>
+  </div>
+</div>
+<script>
+var HOST=(function(){try{if(window.parent&&window.parent!==window&&window.parent.KIRO&&window.parent.KIRO.RPC)return window.parent.KIRO;}catch(e){}return null;})();
+function $(id){return document.getElementById(id)}
+function esc(s){return String(s==null?'':s).replace(/[&<>"]/g,function(c){return({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;'})[c]})}
+function M(m,p){ try{ return HOST?HOST.RPC.call(m,p||{}):null; }catch(e){ return null; } }
+var DEMO=[
+ {id:'open_ragbench',name:'open_ragbench',tag:'arXiv, 3k QA pairs',desc:'3,000+ QA pairs sourced from arXiv papers for evaluating RAG systems.',docs:3120,chunks:24100},
+ {id:'financial-rag-embedding',name:'financial-rag-embedding',tag:'NVIDIA, 7k+ QA',desc:'7,000+ financial QA pairs for training RAG embedding models.',docs:7400,chunks:61000},
+ {id:'t2-ragbench',name:'t2-ragbench',tag:'23k+ rows',desc:'RAG benchmark with diverse documents for measuring retrieval quality.',docs:23400,chunks:92000}
+];
+function renderList(){
+  var rows=M('kb.list')||DEMO;
+  $('dscount').textContent=rows.length+' datasets';
+  $('list').innerHTML=rows.map(function(k){
+    return '<div class="ds"><div class="n">'+esc(k.name)+' <span class="tag">'+esc(k.tag)+'</span></div>'+
+      '<div class="t">'+esc(k.desc)+'</div>'+
+      '<div class="ft"><span class="mono">'+k.docs.toLocaleString()+' docs · '+k.chunks.toLocaleString()+' chunks</span>'+
+      '<button class="btn" data-ev="'+esc(k.id)+'" style="margin-left:auto">eval</button>'+
+      '<button class="btn" data-ing="'+esc(k.id)+'">ingest</button></div></div>';
+  }).join('');
+  document.querySelectorAll('[data-ev]').forEach(function(b){b.onclick=function(){renderEval(b.dataset.ev)}});
+  document.querySelectorAll('[data-ing]').forEach(function(b){
+    b.onclick=function(){
+      var k=M('kb.ingest',{id:b.dataset.ing});
+      if(HOST&&HOST.Shell)HOST.Shell.toast(k?('ingested into '+k.id):'preview: no corpus',k?'ok':'');
+      renderList();renderStats();
+    };
+  });
+  var st=M('kb.stats')||{datasets:rows.length,docs:rows.reduce(function(a,k){return a+k.docs},0),chunks:rows.reduce(function(a,k){return a+k.chunks},0)};
+  $('chunks').textContent=st.chunks.toLocaleString()+' chunks';
+  $('stats').innerHTML='<div class="stat"><span>datasets</span><b>'+st.datasets+'</b></div>'+
+    '<div class="stat"><span>documents</span><b>'+st.docs.toLocaleString()+'</b></div>'+
+    '<div class="stat"><span>chunks</span><b>'+st.chunks.toLocaleString()+'</b></div>';
+}
+function renderEval(id){
+  id=id||'open_ragbench';
+  var e=M('kb.eval',{id:id})||{dataset:id,faithfulness:.91,relevancy:.88,precision:.84};
+  $('evalset').textContent=e.dataset;
+  function m(label,val){
+    var pct=Math.round(val*100);
+    return '<div class="metric"><div class="l"><span>'+label+'</span><b style="color:'+(pct>=86?'var(--green)':pct>=75?'var(--yellow)':'var(--red)')+'">'+val.toFixed(3)+'</b></div>'+
+      '<div class="bar"><i style="width:'+pct+'%"></i></div></div>';
+  }
+  $('eval').innerHTML=m('faithfulness',e.faithfulness)+m('answer relevancy',e.relevancy)+m('context precision',e.precision)+
+    '<div class="mono" style="font-size:9.5px;color:var(--over);margin-top:4px">'+esc(e.note||'computed over the loaded slice')+'</div>';
+}
+function search(){
+  var q=$('q').value.trim()||'financial earnings';
+  var hits=M('kb.search',{q:q})||DEMO.map(function(d){return {id:d.id,name:d.name,score:1,chunks:d.chunks,snippet:d.desc}});
+  $('hitcount').textContent=hits.length+' hits';
+  $('hits').innerHTML=hits.map(function(h){
+    return '<div class="hit"><span class="s">'+esc(h.id)+'</span><div><div style="font-family:var(--mono);font-size:10.5px;color:#fff">'+esc(h.name)+'</div>'+
+      '<div class="sn">'+esc(h.snippet)+' · score '+h.score+' · '+h.chunks.toLocaleString()+' chunks</div></div></div>';
+  }).join('')||'<div class="mono" style="color:var(--over);font-size:11px">no corpus matched — the harness reports an empty retrieval rather than answering from memory</div>';
+}
+$('search').onclick=search;
+$('q').addEventListener('keydown',function(e){if(e.key==='Enter')search()});
+renderList();renderEval();search();
+</script>
+</body>
+</html>

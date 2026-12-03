@@ -1,0 +1,80 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<title>KIRO OS — agentic browser harness</title>
+<meta name="description" content="KIRO OS — one browser workspace for the whole agentic lifecycle: sessions, IDE, CLI, browser, mobile, crew, evidence, runtime and models on a single shared harness. Browser-native Node.js runtime with a virtual filesystem and WebGPU local inference.">
+<meta name="theme-color" content="#06030c">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=IBM+Plex+Mono:wght@400;500;600&family=IBM+Plex+Sans:wght@400;500;600;700&display=swap" rel="stylesheet">
+<link rel="stylesheet" href="assets/kiro.css?v=1">
+</head>
+<body>
+
+<div id="desktop">
+  <div id="wall"></div>
+
+  <div id="menubar"></div>
+  <nav id="sidebar" aria-label="harness sections"></nav>
+  <main id="stage" aria-label="sandbox windows"></main>
+  <div id="dock" role="toolbar" aria-label="dock"></div>
+  <div id="toasts" aria-live="polite"></div>
+
+  <div id="boot" role="status" aria-live="polite">
+    <div class="boot-wrap">
+      <div class="boot-head">
+        <span class="orb"></span>
+        <div>
+          <h1>KIRO OS</h1>
+          <div class="sub">AGENTIC BROWSER HARNESS · ALLOCATION</div>
+        </div>
+        <button class="boot-skip" id="boot-skip" style="margin-left:auto">skip ⏎</button>
+      </div>
+      <div id="bootlog"></div>
+      <div class="boot-bar"><i></i></div>
+      <div class="boot-foot">
+        <span id="boot-step">identity</span>
+        <span id="boot-pct">0%</span>
+      </div>
+    </div>
+  </div>
+</div>
+
+<script src="assets/core.js?v=1"></script>
+<script src="assets/rpc.js?v=1"></script>
+<script src="assets/model.js?v=1"></script>
+<script src="assets/boot.js?v=1"></script>
+<script src="assets/shell.js?v=1"></script>
+<script>
+/* small-screen rail toggle (the sidebar is off-canvas under 900px) */
+(function () {
+  document.addEventListener('DOMContentLoaded', function () {
+  var mb = document.getElementById('menubar');
+  var b = document.createElement('button');
+  b.className = 'mb-item';
+  b.id = 'mb-burger';
+  b.textContent = '☰';
+  b.setAttribute('aria-label', 'toggle sections');
+  b.style.display = window.matchMedia('(max-width:900px)').matches ? 'inline-block' : 'none';
+  b.onclick = function () { document.getElementById('sidebar').classList.toggle('open'); };
+  mb.insertBefore(b, mb.children[1] || null);
+  window.addEventListener('resize', function () {
+    b.style.display = window.matchMedia('(max-width:900px)').matches ? 'inline-block' : 'none';
+  });
+  /* global error surface — never swallow a failure silently */
+  });
+  window.addEventListener('error', function (e) {
+    var t = document.getElementById('toasts');
+    if (!t) return;
+    var d = document.createElement('div');
+    d.className = 'toast err';
+    d.textContent = 'shell error: ' + (e.message || 'unknown');
+    t.appendChild(d);
+    setTimeout(function () { d.remove(); }, 6000);
+  });
+})();
+</script>
+</body>
+</html>
