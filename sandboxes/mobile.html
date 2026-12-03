@@ -1,0 +1,178 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>KIRO OS — Mobile</title>
+<style>
+:root{--base:#0e0a1a;--s0:#171029;--s1:#211838;--s2:#322450;--text:#ece7f8;--sub:#a99dc6;--over:#6d6190;--mauve:#a878ff;--deep:#7c3aed;--teal:#5fe0d4;--green:#77e0a6;--yellow:#ffcf6b;--red:#ff6f9d;--line:rgba(200,180,255,.10);--line2:rgba(200,180,255,.18);--mono:"IBM Plex Mono",Menlo,monospace;--sans:"IBM Plex Sans",system-ui,sans-serif}
+*{box-sizing:border-box}html,body{height:100%;margin:0}
+body{background:radial-gradient(600px 400px at 50% 0%,rgba(124,58,237,.25),transparent 70%),#06030c;color:var(--text);font-family:var(--sans);display:grid;place-items:center;overflow:hidden}
+button{font-family:inherit;color:inherit;cursor:pointer}
+::-webkit-scrollbar{width:0}
+#phone{width:min(390px,96vw);height:min(780px,96vh);border-radius:38px;border:1px solid rgba(200,180,255,.22);
+  background:linear-gradient(180deg,#0d0819,#08050f);box-shadow:0 40px 90px -40px #000,inset 0 0 0 8px rgba(10,6,20,.9);
+  position:relative;overflow:hidden;display:flex;flex-direction:column}
+#notch{position:absolute;top:8px;left:50%;transform:translateX(-50%);width:96px;height:20px;border-radius:12px;background:#05030a;border:1px solid rgba(200,180,255,.12);z-index:6}
+#status{display:flex;align-items:center;gap:6px;padding:8px 18px 4px;font-family:var(--mono);font-size:9.5px;color:var(--sub);flex:0 0 auto}
+#status .r{margin-left:auto;display:flex;gap:6px;align-items:center}
+#wall{flex:1;overflow:auto;padding:10px 16px 6px;position:relative}
+#clock{text-align:center;margin:14px 0 16px}
+#clock .h{font-size:38px;font-weight:300;letter-spacing:-.02em;line-height:1}
+#clock .d{font-family:var(--mono);font-size:9.5px;color:var(--over);letter-spacing:.14em;text-transform:uppercase;margin-top:4px}
+#grid{display:grid;grid-template-columns:repeat(4,1fr);gap:14px 10px}
+.app{background:none;border:0;display:flex;flex-direction:column;align-items:center;gap:5px;padding:0}
+.app .ic{width:52px;height:52px;border-radius:15px;display:grid;place-items:center;font-size:20px;
+  background:linear-gradient(160deg,var(--s1),var(--s0));border:1px solid rgba(255,255,255,.07);
+  box-shadow:0 8px 18px -12px #000;transition:transform .12s}
+.app:active .ic{transform:scale(.93)}
+.app .lb{font-size:9.5px;color:var(--sub);letter-spacing:.01em}
+#dock{flex:0 0 auto;display:flex;justify-content:center;gap:12px;padding:9px 14px 12px;background:rgba(23,16,41,.75);border-top:1px solid var(--line);backdrop-filter:blur(18px)}
+#dock .app .ic{width:46px;height:46px;border-radius:13px;font-size:18px}
+#sheet{position:absolute;inset:0;background:rgba(8,5,15,.96);backdrop-filter:blur(14px);z-index:5;display:none;flex-direction:column}
+#sheet.on{display:flex}
+#sheet header{display:flex;align-items:center;gap:8px;padding:26px 14px 10px;border-bottom:1px solid var(--line);flex:0 0 auto}
+#sheet header b{font-size:13px}
+#sheet header button{margin-left:auto;background:none;border:1px solid var(--line2);border-radius:8px;padding:3px 9px;font-size:10px;color:var(--sub)}
+#sheet .body{flex:1;overflow:auto;padding:12px 14px;font-size:12px;line-height:1.6}
+#sheet .body .mono{font-family:var(--mono);font-size:10.5px}
+.row{display:flex;justify-content:space-between;gap:8px;padding:5px 0;border-bottom:1px dashed rgba(200,180,255,.08);font-size:11.5px}
+.row span{color:var(--sub)}.row b{font-family:var(--mono);font-size:10.5px}
+.tag{font-family:var(--mono);font-size:9px;padding:1px 6px;border-radius:999px;border:1px solid var(--line2);color:var(--sub)}
+.tag.ok{color:var(--green);border-color:rgba(119,224,166,.35)}.tag.err{color:var(--red);border-color:rgba(255,111,157,.35)}
+.btn{display:inline-flex;gap:5px;align-items:center;padding:4px 9px;border-radius:7px;font-size:10.5px;border:1px solid var(--line2);background:rgba(50,36,80,.6);margin-top:8px}
+.btn.p{background:linear-gradient(160deg,var(--deep),#5b21b6)}
+#tin{width:100%;background:#0b0716;border:1px solid var(--line2);border-radius:8px;color:var(--text);font-family:var(--mono);font-size:11px;padding:7px 9px;outline:none;margin-top:6px}
+#tout{background:#07040d;border:1px solid var(--line);border-radius:8px;padding:8px;font-family:var(--mono);font-size:10px;white-space:pre-wrap;color:var(--sub);margin-top:8px;min-height:44px;max-height:200px;overflow:auto}
+#hint{position:absolute;bottom:2px;left:50%;transform:translateX(-50%);width:110px;height:4px;border-radius:3px;background:rgba(200,180,255,.35)}
+</style>
+</head>
+<body>
+<div id="phone">
+  <div id="notch"></div>
+  <div id="status">
+    <span id="st-time">--:--</span>
+    <span id="st-net">harness</span>
+    <div class="r"><span id="st-model">model</span><span id="st-batt">▮▮▮</span></div>
+  </div>
+  <div id="wall">
+    <div id="clock"><div class="h" id="cl-h">--:--</div><div class="d" id="cl-d">—</div></div>
+    <div id="grid"></div>
+  </div>
+  <div id="dock"></div>
+  <div id="sheet"><header><b id="sh-title">app</b><button id="sh-close">close</button></header><div class="body" id="sh-body"></div></div>
+  <div id="hint"></div>
+</div>
+<script>
+var HOST=(function(){try{if(window.parent&&window.parent!==window&&window.parent.KIRO&&window.parent.KIRO.RPC)return window.parent.KIRO;}catch(e){}return null;})();
+function $(id){return document.getElementById(id)}
+function esc(s){return String(s==null?'':s).replace(/[&<>"]/g,function(c){return({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;'})[c]})}
+function M(m,p){ try{ return HOST?HOST.RPC.call(m,p||{}):null; }catch(e){ return null; } }
+var D={agents:[{name:'kiro-dev',status:'running',role:'build'},{name:'reviewer',status:'idle',role:'review'}],
+       evidence:[{hash:'4f2a91c0',action:'cron.run',actor:'sentinel'},{hash:'91b7de22',action:'fs.write',actor:'kiro-dev'}],
+       files:['SOUL.md','MEMORY.md','src/index.js']};
+
+var APPS=[
+ {id:'terminal',ic:'❯',lb:'Terminal'},
+ {id:'agents',ic:'⚑',lb:'Agents'},
+ {id:'ledger',ic:'⛓',lb:'Ledger'},
+ {id:'code',ic:'⌨',lb:'Code'},
+ {id:'files',ic:'▤',lb:'Files'},
+ {id:'webcontainers',ic:'⛁',lb:'Runtime'},
+ {id:'model',ic:'◈',lb:'Model'},
+ {id:'cost',ic:'$',lb:'Cost'},
+ {id:'sessions',ic:'☰',lb:'Sessions'},
+ {id:'cron',ic:'◔',lb:'Cron'},
+ {id:'mcp',ic:'⌬',lb:'MCP'},
+ {id:'kb',ic:'❖',lb:'Knowledge'}
+];
+
+function tile(a){
+  return '<button class="app" data-app="'+a.id+'"><span class="ic">'+a.ic+'</span><span class="lb">'+esc(a.lb)+'</span></button>';
+}
+$('grid').innerHTML=APPS.slice(0,8).map(tile).join('');
+$('dock').innerHTML=APPS.slice(8).map(tile).join('');
+document.querySelectorAll('.app').forEach(function(b){b.onclick=function(){openApp(b.dataset.app)}});
+
+function tick(){
+  var d=new Date();
+  var t=String(d.getHours()).padStart(2,'0')+':'+String(d.getMinutes()).padStart(2,'0');
+  $('st-time').textContent=t;$('cl-h').textContent=t;
+  $('cl-d').textContent=d.toLocaleDateString('en-IN',{weekday:'long',day:'numeric',month:'long'});
+  var st=HOST?M('model.status')||{}:{state:'preview'};
+  $('st-model').textContent=st.state==='ready'?'1.5B ready':st.state==='downloading'?'1.5B '+st.pct+'%':'stub';
+  $('st-model').className='tag '+(st.state==='ready'?'ok':'');
+}
+setInterval(tick,10000);tick();
+
+function openApp(id){
+  $('sheet').classList.add('on');
+  var a=APPS.filter(function(x){return x.id===id})[0]||{lb:id};
+  $('sh-title').textContent=a.lb;
+  var b=$('sh-body');
+  if(id==='terminal'){
+    b.innerHTML='<div class="mono" style="color:var(--over)">kirosh · /workspace</div><div id="tout">type a command: ls · cat SOUL.md · node src/index.js</div>'+
+      '<input id="tin" placeholder="ls" autocomplete="off">';
+    $('tin').addEventListener('keydown',function(e){
+      if(e.key!=='Enter')return;
+      var v=this.value.trim();this.value='';
+      var o=$('tout');o.textContent+='\n$ '+v+'\n';
+      if(!HOST){o.textContent+='preview: no runtime\n';return;}
+      if(v==='ls'){ (M('file.tree',{dir:'/workspace'})||[]).forEach(function(f){o.textContent+=f.path.replace('/workspace','')+'\n'}); }
+      else if(v.indexOf('cat ')==='0'){ var r=M('file.read',{path:'/workspace/'+v.slice(4)}); o.textContent+=(r?r.content:'no such file')+'\n'; }
+      else if(v.indexOf('node ')==='0'){
+        var src=(M('file.read',{path:'/workspace/'+v.slice(5)})||{}).content||'';
+        HOST.Shell.exec(src,'/workspace/'+v.slice(5),function(c){o.textContent+=c;o.scrollTop=1e9;}).catch(function(err){o.textContent+='error: '+err.message+'\n'});
+      }
+      else o.textContent+='kirosh: not supported on mobile — open the CLI section\n';
+      o.scrollTop=1e9;
+    });
+    setTimeout(function(){var i=$('tin');i&&i.focus()},80);
+  }
+  else if(id==='agents'){
+    var rows=M('agent.list')||D.agents;
+    b.innerHTML=rows.map(function(a){
+      return '<div class="row"><span>'+esc(a.name)+' <span class="tag '+(a.status==='running'?'ok':'')+'">'+esc(a.status)+'</span></span><b>'+esc(a.role)+'</b></div>';
+    }).join('')+'<div class="mono" style="margin-top:8px;color:var(--over)">'+rows.length+' agents bound to '+(HOST?(M('personality.active')||{}).name:'Kiro Dev')+'</div>';
+  }
+  else if(id==='ledger'){
+    var ev=M('evidence.list',{limit:14})||D.evidence;
+    var v=M('evidence.verify')||{valid:true,entries:ev.length};
+    b.innerHTML='<div class="row"><span>chain</span><b style="color:'+(v.valid?'var(--green)':'var(--red)')+'">'+(v.valid?'valid':'broken')+' · '+v.entries+'</b></div>'+
+      ev.map(function(e){return '<div class="row"><span class="mono">'+esc(e.hash)+'</span><b>'+esc(e.action)+'</b></div>'}).join('');
+  }
+  else if(id==='code'){
+    b.innerHTML='<div class="mono" style="color:var(--over)">run javascript in the worker</div>'+
+      '<textarea id="tin" style="height:120px;font-family:var(--mono);font-size:11px;background:#0b0716;border:1px solid var(--line2);border-radius:8px;color:var(--text);padding:8px;width:100%;margin-top:6px">const path=require("path");\nconsole.log(path.join("/a","b","..","c"));\nmodule.exports={ok:true};</textarea>'+
+      '<button class="btn p" id="run">run in worker</button><div id="tout"></div>';
+    $('run').onclick=function(){
+      var code=$('tin').value,o=$('tout');o.textContent='';
+      if(!HOST){o.textContent='preview: no worker';return;}
+      HOST.Shell.exec(code,'/workspace/mobile.js',function(c){o.textContent+=c}).then(function(r){o.textContent+='exports '+JSON.stringify(r.exports||{})+'\n';}).catch(function(e){o.textContent+='error: '+e.message;});
+    };
+  }
+  else if(id==='files'){
+    var files=(M('file.tree',{dir:'/workspace'})||[]).map(function(f){return f.path});
+    if(!files.length)files=D.files.map(function(f){return '/workspace/'+f});
+    b.innerHTML=files.map(function(p){return '<div class="row"><span class="mono">'+esc(p.replace('/workspace',''))+'</span></div>'}).join('');
+  }
+  else if(id==='webcontainers'||id==='model'||id==='cost'||id==='sessions'||id==='cron'||id==='mcp'||id==='kb'){
+    var h=M('system.health')||{},st=HOST?M('model.status')||{}:{};
+    b.innerHTML=
+      '<div class="row"><span>harness</span><b>'+(HOST?'attached':'preview')+'</b></div>'+
+      '<div class="row"><span>runtime</span><b>browser-native node 20</b></div>'+
+      '<div class="row"><span>shims</span><b>'+(HOST?HOST.RPC.shims.length:'42')+' modules</b></div>'+
+      '<div class="row"><span>rpc</span><b>'+(HOST?HOST.RPC.methodCount():'86')+' methods</b></div>'+
+      '<div class="row"><span>model</span><b>'+(st.state||'unloaded')+'</b></div>'+
+      '<div class="row"><span>nodes</span><b>'+(h.nodesUp||0)+'/'+(h.nodes||0)+' up</b></div>'+
+      '<div class="row"><span>cost today</span><b>'+((M('cost.today')||{}).usd||0)+' USD</b></div>'+
+      '<div class="row"><span>sessions</span><b>'+(M('session.list')||[]).length+'</b></div>'+
+      '<div class="row"><span>corpora</span><b>'+(M('kb.list')||[]).length+'</b></div>'+
+      '<button class="btn" id="opensec">open full section</button>';
+    $('opensec').onclick=function(){ if(HOST&&HOST.Shell)HOST.Shell.open(id==='kb'?'knowledge':id==='webcontainers'?'registry':id); };
+  }
+}
+$('sh-close').onclick=function(){$('sheet').classList.remove('on')};
+</script>
+</body>
+</html>
