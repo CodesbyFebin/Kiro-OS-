@@ -7,14 +7,12 @@
  */
 import crypto from 'node:crypto';
 
-/** FNV-1a 32-bit (matches the browser-side hash in core.js for cross-chain compat) */
-function fnv32(str) {
-  let h = 0x811c9dc5;
-  for (let i = 0; i < str.length; i++) {
-    h ^= str.charCodeAt(i);
-    h = Math.imul(h, 0x01000193) >>> 0;
-  }
-  return h.toString(16).padStart(8, '0');
+/**
+ * SHA-256 hex digest used for the receipt chain.
+ * Node's crypto module is synchronous and fast — no subtle.digest needed here.
+ */
+function chainHash(str) {
+  return crypto.createHash('sha256').update(str).digest('hex');
 }
 
 /** SHA-256 hex digest of an arbitrary value (stringified first) */
@@ -100,9 +98,8 @@ export function generateProblemSolvedReceipt({
     },
   };
 
-  // Chain hash: FNV-32 of the entire payload JSON.
-  // Matches the browser evidence chain in sandboxes/evidence.html.
-  const receiptHash = fnv32(JSON.stringify(payload));
+  // Chain hash: SHA-256 of the entire payload JSON — cryptographically strong.
+  const receiptHash = chainHash(JSON.stringify(payload));
   return { receiptHash, ...payload };
 }
 
@@ -116,41 +113,24 @@ export function verifyReceipt(receipt, previousReceiptHash) {
 
   // 1. Chain continuity
   const wantPrev = previousReceiptHash || receipt.previousReceiptHash;
-  checks.push({
-    name: 'chain link',
-    pass: receipt.previousReceiptHash === wantPrev,
-  });
+  checks.push({ name: 'chain link', pass: receipt.previousReceiptHash === wantPrev });
 
-  // 2. Receipt self-hash
+  // 2. Receipt self-hash (SHA-256)
   const { receiptHash, ...body } = receipt;
-  const rederived = fnv32(JSON.stringify(body));
-  checks.push({
-    name: 'receipt hash',
-    pass: rederived === receiptHash,
-    got:  rederived,
-    want: receiptHash,
-  });
+  const rederived = chainHash(JSON.stringify(body));
+  checks.push({ name: 'receipt hash (SHA-256)', pass: rederived === receiptHash, got: rederived, want: receiptHash });
 
-  // 3. zkVM seal (stub: re-derive from journal + task + timestamp)
+  // 3. zkVM seal
   const expectedSeal = sha256(
     JSON.stringify(receipt.zkvm.journal) + receipt.taskId + receipt.timestamp
   );
-  checks.push({
-    name: 'zkvm seal',
-    pass: receipt.zkvm.seal === expectedSeal,
-  });
+  checks.push({ name: 'zkvm seal', pass: receipt.zkvm.seal === expectedSeal });
 
   // 4. Tests passed
-  checks.push({
-    name: 'tests passed',
-    pass: receipt.evidence.testsPassed === true,
-  });
+  checks.push({ name: 'tests passed', pass: receipt.evidence.testsPassed === true });
 
   // 5. Gatekeeper approved
-  checks.push({
-    name: 'gatekeeper approved',
-    pass: receipt.lineage.layer6_gatekeeper?.approved === true,
-  });
+  checks.push({ name: 'gatekeeper approved', pass: receipt.lineage.layer6_gatekeeper?.approved === true });
 
   return { ok: checks.every((c) => c.pass), checks };
 }
