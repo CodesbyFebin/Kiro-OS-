@@ -164,7 +164,7 @@ Bridges the IDE, CLI, and Crew sandboxes to a real `kiro-cli acp` process on you
 
 - WebGPU inference is untested without a physical GPU. The loader, progress bars, and fallback path are wired.
 - The zkVM seal is an off-chain stub. Production replaces it with a RISC Zero Bonsai `prove()` call — the verification interface is identical.
-- WebVM apps show a placeholder until the external Firecracker bridge is wired.
+- WebVM apps boot Alpine Linux 3.19 via v86 WASM emulator (x86 → WASM, runs in-browser). Images load from CDN on first use (~30 MB). Requires network on first boot; cached after.
 - `http.createServer` and `child_process` throw inside the browser runtime (by design).
 
 ---
