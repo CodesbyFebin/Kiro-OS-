@@ -1,0 +1,182 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>KIRO OS — Crew</title>
+<style>
+:root{--base:#0e0a1a;--s0:#171029;--s1:#211838;--s2:#322450;--text:#ece7f8;--sub:#a99dc6;--over:#6d6190;--mauve:#a878ff;--deep:#7c3aed;--teal:#5fe0d4;--green:#77e0a6;--yellow:#ffcf6b;--red:#ff6f9d;--line:rgba(200,180,255,.10);--line2:rgba(200,180,255,.18);--mono:"IBM Plex Mono",Menlo,monospace;--sans:"IBM Plex Sans",system-ui,sans-serif}
+*{box-sizing:border-box}html,body{height:100%;margin:0}
+body{background:var(--base);color:var(--text);font-family:var(--sans);font-size:12.5px;overflow:hidden;display:flex;flex-direction:column}
+button{font-family:inherit;color:inherit;cursor:pointer}
+::-webkit-scrollbar{width:8px;height:8px}::-webkit-scrollbar-thumb{background:var(--s2);border-radius:6px}
+header{display:flex;align-items:center;gap:8px;padding:8px 11px;border-bottom:1px solid var(--line);flex:0 0 auto}
+h2{font-size:11.5px;margin:0;font-weight:600}
+.tag{font-family:var(--mono);font-size:9px;padding:1px 6px;border-radius:999px;border:1px solid var(--line2);color:var(--sub)}
+.tag.ok{color:var(--green);border-color:rgba(119,224,166,.35)}.tag.warn{color:var(--yellow);border-color:rgba(255,207,107,.35)}.tag.err{color:var(--red);border-color:rgba(255,111,157,.35)}
+.tag.mauve{color:var(--mauve);border-color:rgba(168,120,255,.4);background:rgba(168,120,255,.12)}
+.btn{display:inline-flex;align-items:center;gap:5px;padding:4px 9px;border-radius:6px;font-size:10.5px;border:1px solid var(--line2);background:rgba(50,36,80,.55)}
+.btn:hover{background:rgba(168,120,255,.2);border-color:rgba(168,120,255,.5)}
+.btn.p{background:linear-gradient(160deg,var(--deep),#5b21b6);border-color:rgba(168,120,255,.6)}
+#wrap{flex:1;display:grid;grid-template-columns:minmax(0,1.1fr) minmax(0,1fr);gap:10px;padding:10px;min-height:0}
+.col{display:flex;flex-direction:column;gap:10px;min-height:0}
+.card{background:rgba(23,16,41,.7);border:1px solid var(--line);border-radius:10px;display:flex;flex-direction:column;min-height:0;overflow:hidden}
+.card-h{display:flex;align-items:center;gap:8px;padding:8px 11px;border-bottom:1px solid var(--line);font-size:11.5px;font-weight:600;flex:0 0 auto}
+.card-h .right{margin-left:auto;display:flex;gap:5px;align-items:center;font-weight:400}
+.card-b{padding:9px 11px;overflow:auto;min-height:0}
+.pcard{border:1px solid var(--line);border-radius:9px;padding:9px 10px;margin-bottom:8px;background:rgba(14,10,26,.6);position:relative;overflow:hidden}
+.pcard:before{content:"";position:absolute;left:0;top:0;bottom:0;width:2px;background:var(--ac,var(--mauve))}
+.pcard.on{border-color:rgba(168,120,255,.5);background:rgba(168,120,255,.08)}
+.pcard .nm{font-weight:600;font-size:12.5px;display:flex;align-items:center;gap:6px}
+.pcard .bl{color:var(--sub);font-size:11px;margin:4px 0 6px;line-height:1.45}
+.pcard .ft{display:flex;gap:5px;align-items:center;flex-wrap:wrap}
+.agent{display:grid;grid-template-columns:26px minmax(0,1fr) auto;gap:8px;align-items:center;padding:6px 0;border-bottom:1px dashed rgba(200,180,255,.08)}
+.agent:last-child{border:0}
+.agent .av{width:26px;height:26px;border-radius:8px;display:grid;place-items:center;font-family:var(--mono);font-size:10px;background:rgba(168,120,255,.16);border:1px solid rgba(168,120,255,.3);color:var(--mauve)}
+.agent .n{font-size:12px;font-weight:600}
+.agent .r{font-family:var(--mono);font-size:9.5px;color:var(--over)}
+.agent .acts{display:flex;gap:3px}
+.agent .acts button{font-size:9px;padding:2px 6px;border-radius:5px;border:1px solid var(--line2);background:rgba(50,36,80,.5)}
+.skill{display:grid;grid-template-columns:minmax(0,1fr) auto auto;gap:8px;align-items:center;padding:4px 0;font-size:11.5px}
+.skill .g{font-family:var(--mono);font-size:8.5px;color:var(--over);text-transform:uppercase;letter-spacing:.1em}
+.skill .runs{font-family:var(--mono);font-size:9px;color:var(--over)}
+.sw{width:28px;height:15px;border-radius:99px;background:var(--s2);border:1px solid var(--line2);position:relative;padding:0}
+.sw i{position:absolute;top:1.5px;left:2px;width:10px;height:10px;border-radius:50%;background:var(--over);transition:.15s}
+.sw.on{background:rgba(168,120,255,.35);border-color:rgba(168,120,255,.6)}
+.sw.on i{left:14px;background:var(--mauve)}
+input[type=search]{background:rgba(14,10,26,.9);border:1px solid var(--line2);border-radius:6px;padding:3px 8px;color:var(--text);font-size:10.5px;font-family:var(--mono);outline:none;width:130px}
+.mono{font-family:var(--mono)}
+@media (max-width:800px){#wrap{grid-template-columns:1fr;overflow:auto}}
+</style>
+</head>
+<body>
+<header>
+  <h2>Crew</h2>
+  <span class="tag mauve" id="active">—</span>
+  <span class="tag" id="counts">—</span>
+  <span style="margin-left:auto"></span>
+  <button class="btn p" id="spawn">+ spawn agent</button>
+</header>
+<div id="wrap">
+  <div class="col">
+    <div class="card" style="flex:1"><div class="card-h">Personalities<span class="right"><span class="tag">system prompt + workspace + skills</span></span></div><div class="card-b" id="personalities"></div></div>
+  </div>
+  <div class="col">
+    <div class="card"><div class="card-h">Agents<span class="right" id="toktot"></span></div><div class="card-b" id="agents"></div></div>
+    <div class="card" style="flex:1"><div class="card-h">Skills<span class="right"><input type="search" id="q" placeholder="filter…"><span class="tag" id="skcount"></span></span></div><div class="card-b" id="skills"></div></div>
+  </div>
+</div>
+<script>
+var HOST=(function(){try{if(window.parent&&window.parent!==window&&window.parent.KIRO&&window.parent.KIRO.RPC)return window.parent.KIRO;}catch(e){}return null;})();
+function $(id){return document.getElementById(id)}
+function esc(s){return String(s==null?'':s).replace(/[&<>"]/g,function(c){return({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;'})[c]})}
+function M(m,p){ try{ return HOST?HOST.RPC.call(m,p||{}):null; }catch(e){ return null; } }
+function nf(n){return n>=1000?(n/1000).toFixed(1)+'k':String(n)}
+var DEMO={
+ personalities:[{id:'kiro-dev',name:'Kiro Dev',tag:'build',accent:'#a878ff',blurb:'Full-stack build agent.',model:'webgpu-local-1.5b',agents:2,skills:5,active:true},
+  {id:'research',name:'Research Node',tag:'retrieval',accent:'#5fe0d4',blurb:'RAG-first analyst.',model:'webgpu-local-1.5b',agents:2,skills:4,active:false}],
+ agents:[{id:'a1',name:'kiro-dev',role:'build',status:'running',tokens:{in:4200,out:900}},{id:'a2',name:'reviewer',role:'diff review',status:'idle',tokens:{in:7300,out:1600}}],
+ skills:[{id:'repo-map',name:'repo-map',group:'dev',desc:'Index the workspace.',enabled:true,runs:37},{id:'test-driven',name:'test-driven',group:'dev',desc:'Failing test first.',enabled:true,runs:12},{id:'ragas-eval',name:'ragas-eval',group:'research',desc:'Faithfulness scoring.',enabled:false,runs:4}]
+};
+
+function renderPersonalities(){
+  var rows=M('personality.list')||DEMO.personalities;
+  $('personalities').innerHTML=rows.map(function(p){
+    return '<div class="pcard'+(p.active?' on':'')+'" style="--ac:'+esc(p.accent)+'">'+
+      '<div class="nm">'+esc(p.name)+' <span class="tag">'+esc(p.tag)+'</span>'+(p.active?' <span class="tag ok">active</span>':'')+'</div>'+
+      '<div class="bl">'+esc(p.blurb)+'</div>'+
+      '<div class="ft"><span class="tag mono">'+esc(p.model)+'</span><span class="tag">'+p.agents+' agents</span><span class="tag">'+p.skills+' skills</span>'+
+      (p.active?'':'<button class="btn" data-apply="'+esc(p.id)+'" style="margin-left:auto">apply</button>')+'</div></div>';
+  }).join('');
+  document.querySelectorAll('[data-apply]').forEach(function(b){
+    b.onclick=function(){
+      M('personality.apply',{id:b.dataset.apply});
+      if(HOST&&HOST.Shell)HOST.Shell.toast('personality applied — workspace and crew rebuilt','ok');
+      renderAll();
+    };
+  });
+  var act=rows.filter(function(p){return p.active})[0]||rows[0];
+  $('active').textContent=act?act.name:'—';
+  $('counts').textContent=rows.length+' personalities';
+}
+
+function renderAgents(){
+  var rows=M('agent.list')||DEMO.agents;
+  var tot=(M('agent.tokens')||{in:0,out:0});
+  $('toktot').innerHTML='<span class="tag">'+nf(tot.in+tot.out)+' tok</span>';
+  $('agents').innerHTML=rows.map(function(a){
+    return '<div class="agent"><div class="av">'+esc(a.name.slice(0,2))+'</div>'+
+      '<div><div class="n">'+esc(a.name)+' <span class="tag '+(a.status==='running'?'ok':a.status==='paused'?'warn':'')+'">'+esc(a.status)+'</span></div>'+
+      '<div class="r">'+esc(a.role)+' · '+esc(a.task||'')+' · '+nf(a.tokens.in+a.tokens.out)+' tok</div></div>'+
+      '<div class="acts"><button data-act="pause" data-id="'+esc(a.id)+'">pause</button>'+
+      '<button data-act="resume" data-id="'+esc(a.id)+'">resume</button>'+
+      '<button data-act="kill" data-id="'+esc(a.id)+'">kill</button></div></div>';
+  }).join('')||'<div class="mono" style="color:var(--over);font-size:11px">no agents</div>';
+  document.querySelectorAll('[data-act]').forEach(function(b){
+    b.onclick=function(){
+      var act=b.dataset.act,id=b.dataset.id;
+      if(act==='pause')M('agent.pause',{id:id});
+      if(act==='resume')M('agent.resume',{id:id});
+      if(act==='kill')M('agent.kill',{id:id});
+      renderAll();
+    };
+  });
+}
+
+function renderSkills(){
+  var q=($('q').value||'').toLowerCase();
+  var rows=(M('skill.list')||DEMO.skills).filter(function(s){
+    return !q||(s.name+' '+s.desc+' '+s.group).toLowerCase().indexOf(q)!==-1;
+  });
+  $('skcount').textContent=rows.filter(function(s){return s.enabled}).length+'/'+rows.length;
+  $('skills').innerHTML=rows.map(function(s){
+    return '<div class="skill"><div><span>'+esc(s.name)+'</span> <span class="g">'+esc(s.group)+'</span>'+
+      '<div class="runs">'+esc(s.desc)+'</div></div>'+
+      '<span class="runs">'+s.runs+' runs</span>'+
+      '<button class="sw'+(s.enabled?' on':'')+'" data-sk="'+esc(s.id)+'" aria-label="toggle '+esc(s.id)+'"><i></i></button></div>';
+  }).join('')||'<div class="mono" style="color:var(--over);font-size:11px">nothing matches "'+esc(q)+'"</div>';
+  document.querySelectorAll('[data-sk]').forEach(function(b){
+    b.onclick=function(){
+      var on=b.classList.contains('on');
+      M(on?'skill.disable':'skill.enable',{id:b.dataset.sk});
+      renderAll();
+    };
+  });
+}
+$('q').addEventListener('input',renderSkills);
+$('spawn').onclick=function(){
+  var a=M('agent.spawn',{name:'agent-'+Math.floor(Math.random()*900+100),role:'task',task:'allocated from crew view'});
+  if(HOST&&HOST.Shell)HOST.Shell.toast(a?('spawned '+a.name):'preview: no crew',a?'ok':'');
+  renderAll();
+};
+function renderAll(){renderPersonalities();renderAgents();renderSkills();}
+renderAll();
+window.KIRO_ON_STORE=renderAll;
+</script>
+
+<!-- kiro bridge panel -->
+<div id="kb" style="position:fixed;right:10px;bottom:10px;width:340px;max-width:calc(100% - 20px);background:#0a0614;border:1px solid rgba(200,180,255,.18);border-radius:10px;font:12px ui-monospace,Menlo,monospace;color:#ece7f8;z-index:50">
+ <div id="kb-h" style="padding:6px 10px;cursor:pointer;display:flex;justify-content:space-between"><span>Kiro agent · crew</span><span id="kb-s" style="color:#a99dc6">not attached</span></div>
+ <div id="kb-b" style="display:none;padding:0 10px 10px">
+  <div style="display:flex;gap:6px;margin-bottom:6px"><input id="kb-t" type="password" placeholder="bridge token" style="flex:1;background:#06030c;color:inherit;border:1px solid rgba(200,180,255,.18);border-radius:6px;padding:4px 6px"><button id="kb-c" style="background:#7c3aed;color:#fff;border:0;border-radius:6px;padding:4px 10px;cursor:pointer">Attach</button></div>
+  <div style="display:flex;gap:6px;margin-bottom:6px"><input id="kb-p" placeholder="ask the agent…" style="flex:1;background:#06030c;color:inherit;border:1px solid rgba(200,180,255,.18);border-radius:6px;padding:4px 6px"><button id="kb-g" style="background:#1d1433;color:#ece7f8;border:1px solid rgba(200,180,255,.18);border-radius:6px;padding:4px 10px;cursor:pointer">Send</button></div>
+  <label style="color:#a99dc6"><input id="kb-a" type="checkbox"> allow tool use for this prompt</label>
+  <pre id="kb-o" style="margin:6px 0 0;max-height:150px;overflow:auto;white-space:pre-wrap;color:#a99dc6"></pre>
+  <div style="color:#6d6190;margin-top:4px">needs tools/kiro-bridge.mjs running locally</div>
+ </div>
+</div>
+<script>
+(function(){var SB='crew',$=function(i){return document.getElementById(i)},H=null;
+try{if(window.parent&&window.parent!==window&&window.parent.KIRO&&window.parent.KIRO.RPC)H=window.parent.KIRO}catch(e){}
+$('kb-h').onclick=function(){var b=$('kb-b');b.style.display=b.style.display==='none'?'block':'none'};
+function out(t){$('kb-o').textContent=t}
+if(!H){$('kb-s').textContent='preview (no harness)';$('kb-c').disabled=$('kb-g').disabled=true;return}
+$('kb-c').onclick=async function(){out('connecting…');var r=await H.RPC.callAsync('bridge.connect',{sandbox:SB,token:$('kb-t').value});
+ if(r.error){out(r.error.message);return}$('kb-s').textContent='attached';$('kb-s').style.color='#77e0a6';$('kb-t').value='';out('session '+r.result.sessionId+'\ncwd '+r.result.cwd)};
+$('kb-g').onclick=async function(){var t=$('kb-p').value.trim();if(!t)return;out('waiting for the agent…');
+ var r=await H.RPC.callAsync('bridge.prompt',{sandbox:SB,text:t,allowTools:$('kb-a').checked});
+ out(r.error?r.error.message:(r.result.text||'(no text)')+'\n— '+r.result.stopReason)};
+})();
+</script>
+</body>
+</html>
