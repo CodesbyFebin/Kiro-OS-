@@ -1,0 +1,100 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>KIRO OS — MCP</title>
+<style>
+:root{--base:#0e0a1a;--s0:#171029;--s1:#211838;--s2:#322450;--text:#ece7f8;--sub:#a99dc6;--over:#6d6190;--mauve:#a878ff;--deep:#7c3aed;--teal:#5fe0d4;--green:#77e0a6;--yellow:#ffcf6b;--red:#ff6f9d;--line:rgba(200,180,255,.10);--line2:rgba(200,180,255,.18);--mono:"IBM Plex Mono",Menlo,monospace;--sans:"IBM Plex Sans",system-ui,sans-serif}
+*{box-sizing:border-box}html,body{height:100%;margin:0}
+body{background:var(--base);color:var(--text);font-family:var(--sans);font-size:12.5px;overflow:hidden;display:flex;flex-direction:column}
+button{font-family:inherit;color:inherit;cursor:pointer}
+::-webkit-scrollbar{width:8px;height:8px}::-webkit-scrollbar-thumb{background:var(--s2);border-radius:6px}
+header{display:flex;align-items:center;gap:8px;padding:8px 11px;border-bottom:1px solid var(--line);flex:0 0 auto}
+h2{font-size:11.5px;margin:0;font-weight:600}
+.tag{font-family:var(--mono);font-size:9px;padding:1px 6px;border-radius:999px;border:1px solid var(--line2);color:var(--sub)}
+.tag.ok{color:var(--green);border-color:rgba(119,224,166,.35)}.tag.mauve{color:var(--mauve);border-color:rgba(168,120,255,.4)}
+.btn{display:inline-flex;align-items:center;gap:5px;padding:3px 8px;border-radius:6px;font-size:10px;border:1px solid var(--line2);background:rgba(50,36,80,.55)}
+.btn:hover{background:rgba(168,120,255,.2)}
+.btn.p{background:linear-gradient(160deg,var(--deep),#5b21b6);border-color:rgba(168,120,255,.6)}
+#wrap{flex:1;display:grid;grid-template-columns:minmax(0,1.1fr) minmax(0,1fr);gap:10px;padding:10px;min-height:0}
+.card{background:rgba(23,16,41,.7);border:1px solid var(--line);border-radius:10px;display:flex;flex-direction:column;min-height:0;overflow:hidden}
+.card-h{display:flex;align-items:center;gap:8px;padding:8px 11px;border-bottom:1px solid var(--line);font-size:11.5px;font-weight:600;flex:0 0 auto}
+.card-h .right{margin-left:auto;display:flex;gap:5px;align-items:center;font-weight:400}
+.card-b{padding:8px 11px;overflow:auto;min-height:0}
+.srv{border:1px solid var(--line);border-radius:9px;padding:7px 9px;margin-bottom:6px;background:rgba(14,10,26,.55);cursor:pointer}
+.srv:hover{border-color:rgba(168,120,255,.35)}
+.srv.on{border-color:rgba(168,120,255,.55);background:rgba(168,120,255,.08)}
+.srv .n{display:flex;align-items:center;gap:6px;font-size:11.5px;font-weight:600}
+.srv .n .dot{width:6px;height:6px;border-radius:50%;background:var(--over)}
+.srv .n .dot.up{background:var(--green);box-shadow:0 0 6px var(--green)}
+.srv .d{font-size:10.5px;color:var(--sub);margin-top:2px}
+.srv .m{font-family:var(--mono);font-size:9px;color:var(--over);margin-top:3px;display:flex;gap:8px}
+.tool{display:grid;grid-template-columns:minmax(0,1fr) auto;gap:8px;align-items:center;padding:5px 0;border-bottom:1px dashed rgba(200,180,255,.08);font-family:var(--mono);font-size:10.5px}
+pre{font-family:var(--mono);font-size:9.5px;white-space:pre-wrap;word-break:break-all;color:var(--sub);background:#07040d;border:1px solid var(--line);border-radius:8px;padding:8px;margin:8px 0 0;max-height:150px;overflow:auto}
+@media (max-width:800px){#wrap{grid-template-columns:1fr;overflow:auto}}
+</style>
+</head>
+<body>
+<header>
+  <h2>MCP</h2>
+  <span class="tag mauve" id="conn">—</span>
+  <span class="tag" id="tools">—</span>
+  <span style="margin-left:auto"></span>
+  <span class="tag">browser transport · JSON-RPC</span>
+</header>
+<div id="wrap">
+  <div class="card"><div class="card-h">Servers<span class="right"><span class="tag">click to inspect</span></span></div><div class="card-b" id="servers"></div></div>
+  <div class="card"><div class="card-h">Tools<span class="right" id="selname"></span></div><div class="card-b" id="toolsBody"></div></div>
+</div>
+<script>
+var HOST=(function(){try{if(window.parent&&window.parent!==window&&window.parent.KIRO&&window.parent.KIRO.RPC)return window.parent.KIRO;}catch(e){}return null;})();
+function $(id){return document.getElementById(id)}
+function esc(s){return String(s==null?'':s).replace(/[&<>"]/g,function(c){return({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;'})[c]})}
+function M(m,p){ try{ return HOST?HOST.RPC.call(m,p||{}):null; }catch(e){ return null; } }
+var DEMO=[{id:'brave-search',name:'Brave Search',desc:'web + local search',connected:true,tools:8,calls:12},
+ {id:'filesystem',name:'Filesystem',desc:'read, write, list directories',connected:true,tools:6,calls:40},
+ {id:'puppeteer',name:'Puppeteer',desc:'headless chrome automation',connected:true,tools:10,calls:7},
+ {id:'github',name:'GitHub (official)',desc:'repos, issues, PRs',connected:true,tools:14,calls:22},
+ {id:'playwright',name:'Playwright',desc:'browser automation + a11y',connected:false,tools:11,calls:0}];
+var sel=null;
+function render(){
+  var rows=M('mcp.list')||DEMO;
+  $('conn').textContent=rows.filter(function(r){return r.connected}).length+'/'+rows.length+' connected';
+  $('tools').textContent=rows.reduce(function(a,r){return a+(r.connected?r.tools:0)},0)+' tools live';
+  if(!sel&&rows[0])sel=rows[0].id;
+  $('servers').innerHTML=rows.map(function(r){
+    return '<div class="srv'+(r.id===sel?' on':'')+'" data-id="'+esc(r.id)+'">'+
+      '<div class="n"><span class="dot'+(r.connected?' up':'')+'"></span>'+esc(r.name)+
+      '<span class="tag" style="margin-left:auto">'+(r.connected?'connected':'idle')+'</span></div>'+
+      '<div class="d">'+esc(r.desc)+'</div>'+
+      '<div class="m"><span>'+r.tools+' tools</span><span>'+r.calls+' calls</span><span>'+esc(r.id)+'</span></div></div>';
+  }).join('');
+  document.querySelectorAll('.srv').forEach(function(n){n.onclick=function(){sel=n.dataset.id;render();}});
+  var cur=rows.filter(function(r){return r.id===sel})[0]||rows[0];
+  $('selname').innerHTML=cur?('<span class="tag '+(cur.connected?'ok':'')+'">'+esc(cur.id)+'</span>'):'';
+  var tools=cur?(M('mcp.tools',{id:cur.id})||[]):[];
+  $('toolsBody').innerHTML=
+    '<div style="display:flex;gap:6px;margin-bottom:8px">'+
+      '<button class="btn '+(cur&&cur.connected?'':'p')+'" id="toggle">'+(cur&&cur.connected?'disconnect':'connect')+'</button>'+
+      '<span class="tag">'+(cur?cur.tools:0)+' exposed</span></div>'+
+    (tools.length?tools.map(function(t){
+      return '<div class="tool"><span>'+esc(t.name)+'</span><button class="btn" data-call="'+esc(t.name)+'">call</button></div>';
+    }).join(''):'<div class="tool" style="border:0;color:var(--over)">connect the server to list its tools</div>')+
+    '<pre id="out">no call yet</pre>';
+  $('toggle').onclick=function(){
+    if(!cur)return;
+    M(cur.connected?'mcp.disconnect':'mcp.connect',{id:cur.id});
+    render();
+  };
+  document.querySelectorAll('[data-call]').forEach(function(b){
+    b.onclick=function(){
+      var r=M('mcp.call',{tool:b.dataset.call});
+      $('out').textContent=r?JSON.stringify(r,null,2):'preview: no transport';
+    };
+  });
+}
+render();
+</script>
+</body>
+</html>
