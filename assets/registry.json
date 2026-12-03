@@ -1,0 +1,139 @@
+{
+ "registry": "kiro-local",
+ "generated": "2026-12-04",
+ "packages": [
+  {
+   "name": "ms",
+   "version": "2.1.3",
+   "desc": "Tiny millisecond conversion",
+   "bytes": 1902,
+   "source": "module.exports = function ms(val, options) {\n  options = options || {};\n  if (typeof val === 'string' && val.length > 0) return parse(val);\n  if (typeof val === 'number' && isFinite(val)) return options.long ? fmtLong(val) : fmtShort(val);\n  throw new Error('val is not a non-empty string or a valid number. val=' + JSON.stringify(val));\n};\nfunction parse(str) {\n  str = String(str);\n  if (str.length > 100) return;\n  var m = /^(-?(?:\\d+)?\\.?\\d+) *(milliseconds?|msecs?|ms|seconds?|secs?|s|minutes?|mins?|m|hours?|hrs?|h|days?|d|weeks?|w|years?|yrs?|y)?$/i.exec(str);\n  if (!m) return;\n  var n = parseFloat(m[1]), t = (m[2] || 'ms').toLowerCase();\n  switch (t) {\n    case 'years': case 'year': case 'yrs': case 'yr': case 'y': return n * 31557600000;\n    case 'weeks': case 'week': case 'w': return n * 604800000;\n    case 'days': case 'day': case 'd': return n * 86400000;\n    case 'hours': case 'hour': case 'hrs': case 'hr': case 'h': return n * 3600000;\n    case 'minutes': case 'minute': case 'mins': case 'min': case 'm': return n * 60000;\n    case 'seconds': case 'second': case 'secs': case 'sec': case 's': return n * 1000;\n    default: return n;\n  }\n}\nfunction fmtShort(ms) {\n  var a = Math.abs(ms);\n  if (a >= 86400000) return Math.round(ms / 86400000) + 'd';\n  if (a >= 3600000) return Math.round(ms / 3600000) + 'h';\n  if (a >= 60000) return Math.round(ms / 60000) + 'm';\n  if (a >= 1000) return Math.round(ms / 1000) + 's';\n  return ms + 'ms';\n}\nfunction fmtLong(ms) {\n  var a = Math.abs(ms);\n  if (a >= 86400000) return plural(ms, a, 86400000, 'day');\n  if (a >= 3600000) return plural(ms, a, 3600000, 'hour');\n  if (a >= 60000) return plural(ms, a, 60000, 'minute');\n  if (a >= 1000) return plural(ms, a, 1000, 'second');\n  return ms + ' ms';\n}\nfunction plural(ms, a, n, name) {\n  if (a < n * 1.5) return Math.round(ms / n) + ' ' + name;\n  return Math.ceil(ms / n) + ' ' + name + 's';\n}"
+  },
+  {
+   "name": "nanoid",
+   "version": "5.0.7",
+   "desc": "Tiny unique id generator",
+   "bytes": 804,
+   "source": "var url = 'useandom-26T198340PX75pxJACKVERYMINDBUSHWOLF_GQZbfghjklqvwyzrict';\nfunction random(bytes) {\n  var b = new Uint8Array(bytes);\n  var c = (typeof globalThis !== 'undefined' && globalThis.crypto) || (typeof self !== 'undefined' && self.crypto);\n  if (c && c.getRandomValues) c.getRandomValues(b);\n  else for (var i = 0; i < bytes; i++) b[i] = Math.floor(Math.random() * 256);\n  return b;\n}\nfunction nanoid(size) {\n  size = size || 21;\n  var id = '', bytes = random(size);\n  while (size--) id += url[(bytes[size] & 63)];\n  return id;\n}\nmodule.exports = nanoid;\nmodule.exports.nanoid = nanoid;\nmodule.exports.customAlphabet = function (alphabet, def) {\n  return function (size) {\n    var id = '', b = random(size || def || 21);\n    while (size--) id += alphabet[b[size] & 63];\n    return id;\n  };\n};"
+  },
+  {
+   "name": "is-odd",
+   "version": "3.0.1",
+   "desc": "Returns true if a number is odd",
+   "bytes": 252,
+   "source": "module.exports = function isOdd(v) {\n  if (typeof v === 'number' && !isNaN(v)) return Math.abs(v % 2) === 1;\n  if (typeof v === 'string' && v.trim() !== '') return isOdd(Number(v));\n  throw new TypeError('is-odd expects a number or numeric string');\n};"
+  },
+  {
+   "name": "is-even",
+   "version": "1.0.0",
+   "desc": "Returns true if a number is even",
+   "bytes": 200,
+   "source": "var isOdd = require('is-odd');\nmodule.exports = function isEven(v) {\n  if (typeof v !== 'number') v = Number(v);\n  if (isNaN(v)) throw new TypeError('is-even expects a number');\n  return !isOdd(v);\n};"
+  },
+  {
+   "name": "left-pad",
+   "version": "1.3.0",
+   "desc": "String left pad",
+   "bytes": 287,
+   "source": "module.exports = function leftPad(str, len, ch) {\n  str = String(str);\n  if (str.length >= len) return str;\n  ch = ch === undefined ? ' ' : String(ch);\n  if (!ch) ch = ' ';\n  var pad = '';\n  var n = len - str.length;\n  while (pad.length < n) pad += ch;\n  return pad.slice(0, n) + str;\n};"
+  },
+  {
+   "name": "camelcase",
+   "version": "8.0.0",
+   "desc": "Convert a dash/dot/underscore/space string to camelCase",
+   "bytes": 308,
+   "source": "module.exports = function camelCase(input) {\n  var s = String(input).replace(/^[_.\\- ]+/, '');\n  if (/^[a-z][A-Z0-9]*$/.test(s)) return s;\n  return s.toLowerCase().replace(/[_.\\- ]+(\\w|$)/g, function (_, p) { return p.toUpperCase(); })\n    .replace(/\\d+(\\w|$)/g, function (m) { return m.toUpperCase(); });\n};"
+  },
+  {
+   "name": "kebab-case",
+   "version": "1.0.2",
+   "desc": "Convert a string to kebab-case",
+   "bytes": 216,
+   "source": "module.exports = function kebabCase(input) {\n  return String(input)\n    .replace(/([a-z0-9])([A-Z])/g, '$1-$2')\n    .replace(/[_\\s.]+/g, '-')\n    .replace(/-+/g, '-')\n    .replace(/^-|-$/g, '')\n    .toLowerCase();\n};"
+  },
+  {
+   "name": "slugify",
+   "version": "1.6.6",
+   "desc": "Slugify a string",
+   "bytes": 358,
+   "source": "module.exports = function slugify(input, opts) {\n  opts = opts || {};\n  var s = String(input).normalize('NFKD').replace(/[\\u0300-\\u036f]/g, '');\n  s = s.replace(/[^A-Za-z0-9\\s-_]/g, '').trim().replace(/[\\s_]+/g, '-').replace(/-+/g, '-');\n  s = opts.lower !== false ? s.toLowerCase() : s;\n  if (opts.trim !== false) s = s.replace(/^-|-$/g, '');\n  return s;\n};"
+  },
+  {
+   "name": "clamp",
+   "version": "1.0.1",
+   "desc": "Clamp a number between min and max",
+   "bytes": 195,
+   "source": "module.exports = function clamp(v, min, max) {\n  if (min === undefined) { min = 0; max = 1; }\n  if (max === undefined) { max = min; min = 0; }\n  return Math.min(Math.max(Number(v), min), max);\n};"
+  },
+  {
+   "name": "deep-merge",
+   "version": "4.2.5",
+   "desc": "Recursive object merge",
+   "bytes": 494,
+   "source": "function isObj(o) { return o !== null && typeof o === 'object' && !Array.isArray(o); }\nmodule.exports = function deepMerge() {\n  var out = {};\n  for (var i = 0; i < arguments.length; i++) {\n    var src = arguments[i];\n    if (!isObj(src)) continue;\n    Object.keys(src).forEach(function (k) {\n      if (isObj(src[k])) out[k] = deepMerge(isObj(out[k]) ? out[k] : {}, src[k]);\n      else if (Array.isArray(src[k])) out[k] = src[k].slice();\n      else out[k] = src[k];\n    });\n  }\n  return out;\n};"
+  },
+  {
+   "name": "title-case",
+   "version": "1.0.0",
+   "desc": "Title case a sentence",
+   "bytes": 393,
+   "source": "var SMALL = ['a','an','and','as','at','but','by','for','in','nor','of','on','or','so','the','to','up','yet'];\nmodule.exports = function titleCase(str) {\n  var words = String(str).toLowerCase().split(/\\s+/);\n  return words.map(function (w, i) {\n    if (i !== 0 && i !== words.length - 1 && SMALL.indexOf(w) !== -1) return w;\n    return w.charAt(0).toUpperCase() + w.slice(1);\n  }).join(' ');\n};"
+  },
+  {
+   "name": "truncate",
+   "version": "1.0.0",
+   "desc": "Truncate a string with an ellipsis",
+   "bytes": 236,
+   "source": "module.exports = function truncate(str, len, end) {\n  str = String(str); len = len || 80; end = end === undefined ? '\u2026' : end;\n  if (str.length <= len) return str;\n  return str.slice(0, Math.max(0, len - end.length)).trimEnd() + end;\n};"
+  },
+  {
+   "name": "pick",
+   "version": "1.0.0",
+   "desc": "Pick keys from an object",
+   "bytes": 228,
+   "source": "module.exports = function pick(obj, keys) {\n  keys = Array.isArray(keys) ? keys : Array.prototype.slice.call(arguments, 1);\n  var out = {};\n  keys.forEach(function (k) { if (obj && k in obj) out[k] = obj[k]; });\n  return out;\n};"
+  },
+  {
+   "name": "omit",
+   "version": "1.0.0",
+   "desc": "Omit keys from an object",
+   "bytes": 253,
+   "source": "module.exports = function omit(obj, keys) {\n  keys = Array.isArray(keys) ? keys : Array.prototype.slice.call(arguments, 1);\n  var out = {};\n  Object.keys(obj || {}).forEach(function (k) { if (keys.indexOf(k) === -1) out[k] = obj[k]; });\n  return out;\n};"
+  },
+  {
+   "name": "unique",
+   "version": "1.0.0",
+   "desc": "Deduplicate an array, order preserved",
+   "bytes": 179,
+   "source": "module.exports = function unique(arr) {\n  var seen = new Set(), out = [];\n  (arr || []).forEach(function (v) { if (!seen.has(v)) { seen.add(v); out.push(v); } });\n  return out;\n};"
+  },
+  {
+   "name": "debounce",
+   "version": "1.0.0",
+   "desc": "Debounce a function",
+   "bytes": 284,
+   "source": "module.exports = function debounce(fn, ms) {\n  var t;\n  function wrapped() {\n    var self = this, args = arguments;\n    clearTimeout(t);\n    t = setTimeout(function () { fn.apply(self, args); }, ms || 100);\n  }\n  wrapped.cancel = function () { clearTimeout(t); };\n  return wrapped;\n};"
+  },
+  {
+   "name": "throttle",
+   "version": "1.0.0",
+   "desc": "Throttle a function",
+   "bytes": 377,
+   "source": "module.exports = function throttle(fn, ms) {\n  var last = 0, t;\n  return function () {\n    var self = this, args = arguments, now = Date.now(), left = (ms || 100) - (now - last);\n    if (left <= 0) { clearTimeout(t); t = null; last = now; fn.apply(self, args); }\n    else if (!t) t = setTimeout(function () { last = Date.now(); t = null; fn.apply(self, args); }, left);\n  };\n};"
+  },
+  {
+   "name": "uuid",
+   "version": "9.0.1",
+   "desc": "RFC 4122 v4 uuid",
+   "bytes": 785,
+   "source": "function rnd(n) {\n  var b = new Uint8Array(n);\n  var c = globalThis.crypto || self.crypto;\n  if (c && c.getRandomValues) c.getRandomValues(b);\n  else for (var i = 0; i < n; i++) b[i] = Math.floor(Math.random() * 256);\n  return b;\n}\nfunction v4() {\n  var b = rnd(16);\n  b[6] = (b[6] & 0x0f) | 0x40;\n  b[8] = (b[8] & 0x3f) | 0x80;\n  var h = Array.prototype.map.call(b, function (x) { return (x + 0x100).toString(16).slice(1); }).join('');\n  return h.slice(0, 8) + '-' + h.slice(8, 12) + '-' + h.slice(12, 16) + '-' + h.slice(16, 20) + '-' + h.slice(20);\n}\nmodule.exports = { v4: v4, validate: function (s) { return /^[0-9a-f]{8}-[0-9a-f]{4}-4[0-9a-f]{3}-[89ab][0-9a-f]{3}-[0-9a-f]{12}$/i.test(s); }, NIL: '00000000-0000-4000-8000-000000000000' };\nmodule.exports.default = module.exports;"
+  },
+  {
+   "name": "events",
+   "version": "3.3.0",
+   "desc": "Node-compatible EventEmitter",
+   "bytes": 952,
+   "source": "function EE() { this._events = Object.create(null); }\nEE.prototype.on = EE.prototype.addListener = function (n, f) { (this._events[n] = this._events[n] || []).push(f); return this; };\nEE.prototype.once = function (n, f) { var s = this; function w() { s.off(n, w); f.apply(s, arguments); } return this.on(n, w); };\nEE.prototype.off = EE.prototype.removeListener = function (n, f) { this._events[n] = (this._events[n] || []).filter(function (x) { return x !== f; }); return this; };\nEE.prototype.emit = function (n) { var a = Array.prototype.slice.call(arguments, 1), l = this._events[n] || []; l.slice().forEach(function (f) { f.apply(this, a); }, this); return l.length > 0; };\nEE.prototype.listeners = function (n) { return (this._events[n] || []).slice(); };\nEE.prototype.removeAllListeners = function (n) { if (n) delete this._events[n]; else this._events = Object.create(null); return this; };\nmodule.exports = EE; module.exports.EventEmitter = EE;"
+  }
+ ]
+}
