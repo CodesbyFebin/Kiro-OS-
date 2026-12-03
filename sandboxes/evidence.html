@@ -1,0 +1,143 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>KIRO OS — Evidence</title>
+<style>
+:root{--base:#0e0a1a;--s0:#171029;--s1:#211838;--s2:#322450;--text:#ece7f8;--sub:#a99dc6;--over:#6d6190;--mauve:#a878ff;--deep:#7c3aed;--teal:#5fe0d4;--green:#77e0a6;--yellow:#ffcf6b;--red:#ff6f9d;--line:rgba(200,180,255,.10);--line2:rgba(200,180,255,.18);--mono:"IBM Plex Mono",Menlo,monospace;--sans:"IBM Plex Sans",system-ui,sans-serif}
+*{box-sizing:border-box}html,body{height:100%;margin:0}
+body{background:var(--base);color:var(--text);font-family:var(--sans);font-size:12.5px;overflow:hidden;display:flex;flex-direction:column}
+button{font-family:inherit;color:inherit;cursor:pointer}
+::-webkit-scrollbar{width:8px;height:8px}::-webkit-scrollbar-thumb{background:var(--s2);border-radius:6px}
+header{display:flex;align-items:center;gap:8px;padding:8px 11px;border-bottom:1px solid var(--line);flex:0 0 auto;flex-wrap:wrap}
+h2{font-size:11.5px;margin:0;font-weight:600}
+.tag{font-family:var(--mono);font-size:9px;padding:1px 6px;border-radius:999px;border:1px solid var(--line2);color:var(--sub)}
+.tag.ok{color:var(--green);border-color:rgba(119,224,166,.35)}.tag.err{color:var(--red);border-color:rgba(255,111,157,.35)}.tag.warn{color:var(--yellow);border-color:rgba(255,207,107,.35)}.tag.mauve{color:var(--mauve);border-color:rgba(168,120,255,.4)}
+.btn{display:inline-flex;align-items:center;gap:5px;padding:4px 9px;border-radius:6px;font-size:10.5px;border:1px solid var(--line2);background:rgba(50,36,80,.55)}
+.btn:hover{background:rgba(168,120,255,.2)}
+.btn.p{background:linear-gradient(160deg,var(--deep),#5b21b6);border-color:rgba(168,120,255,.6)}
+#wrap{flex:1;display:grid;grid-template-columns:minmax(0,1.4fr) minmax(0,1fr);gap:10px;padding:10px;min-height:0}
+.card{background:rgba(23,16,41,.7);border:1px solid var(--line);border-radius:10px;display:flex;flex-direction:column;min-height:0;overflow:hidden}
+.card-h{display:flex;align-items:center;gap:8px;padding:8px 11px;border-bottom:1px solid var(--line);font-size:11.5px;font-weight:600;flex:0 0 auto}
+.card-h .right{margin-left:auto;display:flex;gap:5px;align-items:center;font-weight:400}
+.card-b{padding:9px 11px;overflow:auto;min-height:0}
+.ev{display:grid;grid-template-columns:52px 62px minmax(0,1fr) 70px;gap:8px;padding:4px 0;font-family:var(--mono);font-size:10px;border-bottom:1px dashed rgba(200,180,255,.07);align-items:center}
+.ev .t{color:var(--over)}.ev .a{color:var(--mauve)}.ev .d{color:var(--sub);overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+.ev .h{color:var(--teal);text-align:right}
+.ev.head{background:rgba(95,224,212,.07)}
+.pol{margin-bottom:8px}
+.pol .k{font-family:var(--mono);font-size:9px;letter-spacing:.14em;text-transform:uppercase;color:var(--over);margin-bottom:4px}
+.chip{display:inline-flex;gap:4px;align-items:center;padding:1.5px 7px;margin:2px 3px 2px 0;border-radius:999px;font-family:var(--mono);font-size:9.5px;border:1px solid var(--line2);color:var(--sub)}
+.chip.allow{color:var(--green);border-color:rgba(119,224,166,.35)}
+.chip.deny{color:var(--red);border-color:rgba(255,111,157,.35)}
+.chip.approval{color:var(--yellow);border-color:rgba(255,207,107,.35)}
+#strip{height:26px;display:flex;gap:2px;align-items:flex-end;padding:0 0 2px}
+#strip i{flex:1;border-radius:2px 2px 0 0;background:var(--mauve);opacity:.75}
+#strip i.bad{background:var(--red)}
+pre{font-family:var(--mono);font-size:9.5px;white-space:pre-wrap;word-break:break-all;color:var(--sub);background:#07040d;border:1px solid var(--line);border-radius:8px;padding:8px;max-height:180px;overflow:auto;margin:0}
+.mono{font-family:var(--mono)}
+@media (max-width:780px){#wrap{grid-template-columns:1fr;overflow:auto}}
+</style>
+</head>
+<body>
+<header>
+  <h2>Evidence</h2>
+  <span class="tag" id="head">—</span>
+  <span class="tag" id="count">—</span>
+  <span style="margin-left:auto"></span>
+  <button class="btn p" id="verify">verify chain</button>
+  <button class="btn" id="append">append entry</button>
+  <button class="btn" id="export">export jsonl</button>
+</header>
+<div id="wrap">
+  <div class="card"><div class="card-h">Hash chain<span class="right"><span class="tag" id="verdict">unverified</span></span></div>
+    <div class="card-b" style="display:flex;flex-direction:column;gap:8px">
+      <div id="strip"></div>
+      <div id="evlist" style="overflow:auto;min-height:0"></div>
+    </div>
+  </div>
+  <div style="display:grid;grid-template-rows:auto minmax(0,1fr);gap:10px;min-height:0">
+    <div class="card"><div class="card-h">Policy<span class="right"><span class="tag" id="polcount"></span></span></div><div class="card-b" id="policy"></div></div>
+    <div class="card"><div class="card-h">Approvals + export<span class="right"><span class="tag" id="apcount"></span></span></div><div class="card-b" id="approvals"></div></div>
+  </div>
+</div>
+<script>
+var HOST=(function(){try{if(window.parent&&window.parent!==window&&window.parent.KIRO&&window.parent.KIRO.RPC)return window.parent.KIRO;}catch(e){}return null;})();
+function $(id){return document.getElementById(id)}
+function esc(s){return String(s==null?'':s).replace(/[&<>"]/g,function(c){return({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;'})[c]})}
+function M(m,p){ try{ return HOST?HOST.RPC.call(m,p||{}):null; }catch(e){ return null; } }
+function hhmm(t){var d=new Date(t);return String(d.getHours()).padStart(2,'0')+':'+String(d.getMinutes()).padStart(2,'0')}
+var DEMO={ev:[{id:'e1',ts:Date.now()-30000,actor:'sentinel',action:'cron.run',hash:'4f2a91c0'},{id:'e2',ts:Date.now(),actor:'kiro-dev',action:'fs.write',hash:'91b7de22'}],
+  policy:[{id:'p1',kind:'allow',rules:['fs:read','fs:write','npm:install']},{id:'p2',kind:'deny',rules:['net:raw-socket']},{id:'p3',kind:'approval',rules:['npm:install']}],
+  verify:{valid:true,entries:2,head:'91b7de22'}};
+
+function renderChain(){
+  var rows=M('evidence.list',{limit:80})||DEMO.ev;
+  var v=M('evidence.verify')||DEMO.verify;
+  $('verdict').textContent=v.valid?'valid':'BROKEN';
+  $('verdict').className='tag '+(v.valid?'ok':'err');
+  $('head').textContent='head '+(v.head||'—');
+  $('count').textContent=v.entries+' entries';
+  $('strip').innerHTML=rows.slice(0,60).reverse().map(function(e){
+    var h=parseInt(e.hash.slice(0,2),16)/255;
+    return '<i style="height:'+Math.max(3,Math.round(h*24))+'px"></i>';
+  }).join('');
+  $('evlist').innerHTML=rows.map(function(e,i){
+    return '<div class="ev'+(i===0?' head':'')+'"><span class="t">'+hhmm(e.ts)+'</span><span class="a">'+esc(e.actor)+'</span>'+
+      '<span class="d" title="'+esc(e.detail||'')+'">'+esc(e.action)+(e.detail?' · '+esc(e.detail):'')+'</span>'+
+      '<span class="h">'+esc(e.hash)+'</span></div>';
+  }).join('')||'<div class="mono" style="color:var(--over);font-size:11px">no entries yet</div>';
+}
+
+function renderPolicy(){
+  var pol=M('policy.list')||DEMO.policy;
+  $('polcount').textContent=pol.length+' groups';
+  $('policy').innerHTML=pol.map(function(p){
+    return '<div class="pol"><div class="k">'+esc(p.kind)+'</div>'+
+      p.rules.map(function(r){return '<span class="chip '+esc(p.kind)+'">'+esc(r)+'</span>'}).join('')+'</div>';
+  }).join('')||'<div class="mono" style="color:var(--over);font-size:11px">no policy</div>';
+}
+
+function renderApprovals(){
+  var pend=M('policy.pending')||[];
+  $('apcount').textContent=pend.length+' pending';
+  var ex=(M('evidence.export')||{entries:0});
+  $('approvals').innerHTML=
+    (pend.length?pend.map(function(a){
+      return '<div class="ev" style="grid-template-columns:minmax(0,1fr) auto"><span class="d">'+esc(a.action)+'</span>'+
+        '<span><button class="btn" data-ap="'+esc(a.action)+'">approve</button></span></div>';
+    }).join(''):'<div class="mono" style="color:var(--over);font-size:11px;margin-bottom:8px">nothing waiting on you</div>')+
+    '<div class="k" style="font-family:var(--mono);font-size:9px;letter-spacing:.14em;text-transform:uppercase;color:var(--over);margin:10px 0 4px">chain head</div>'+
+    '<pre>'+esc(JSON.stringify({head:(M('evidence.head')||{}).head||'—',entries:ex.entries||0,format:'jsonl'},null,2))+'</pre>';
+  document.querySelectorAll('[data-ap]').forEach(function(b){
+    b.onclick=function(){ M('policy.approve',{action:b.dataset.ap}); renderAll(); };
+  });
+}
+
+$('verify').onclick=function(){
+  var v=M('evidence.verify')||DEMO.verify;
+  $('verdict').textContent=v.valid?'valid':'BROKEN';
+  $('verdict').className='tag '+(v.valid?'ok':'err');
+  if(HOST&&HOST.Shell)HOST.Shell.toast('chain verify: '+(v.valid?'valid':'broken')+' · '+v.entries+' entries',v.valid?'ok':'err');
+  renderAll();
+};
+$('append').onclick=function(){
+  var e=M('evidence.append',{actor:'operator',action:'note',detail:'manual anchor from the evidence view'});
+  if(HOST&&HOST.Shell)HOST.Shell.toast(e?('anchored '+e.hash):'preview: no chain',e?'ok':'');
+  renderAll();
+};
+$('export').onclick=function(){
+  var ex=M('evidence.export');
+  if(!ex){ if(HOST&&HOST.Shell)HOST.Shell.toast('preview: no chain'); return; }
+  var blob=new Blob([ex.body],{type:'application/x-ndjson'});
+  var a=document.createElement('a');
+  a.href=URL.createObjectURL(blob);a.download='kiro-evidence.jsonl';a.click();
+  if(HOST&&HOST.Shell)HOST.Shell.toast('exported '+ex.entries+' entries','ok');
+};
+function renderAll(){renderChain();renderPolicy();renderApprovals();}
+renderAll();
+window.KIRO_ON_STORE=renderAll;
+</script>
+</body>
+</html>
