@@ -240,11 +240,10 @@ async function decide(approved) {
 async function verifyLastReceipt() {
   if (!lastLedger.length) return;
   const hash = lastLedger[lastLedger.length - 1].receiptHash;
+  const receipt = lastLedger[lastLedger.length - 1];
 
   if (isStandalone()) {
-    // Browser-side re-derive
-    const receipt = lastLedger[lastLedger.length - 1];
-    const checks  = standaloneVerify(receipt);
+    const checks = await standaloneVerify(receipt);
     renderChecks(checks);
     return;
   }
@@ -455,8 +454,8 @@ async function runStandaloneSwarm(repoUrl, proxyChoice) {
   await delay(700); burn(1800);
   log('[VerifierAgent] 14 tests passed — screenshot hash captured.', 'l4');
 
-  // Build receipt in-browser (mirrors server-side generateProblemSolvedReceipt)
-  const prevHash = lastLedger.length ? lastLedger[lastLedger.length - 1].receiptHash : '00000000';
+  // Build receipt in-browser (SHA-256 chain — matches server-side generateProblemSolvedReceipt)
+  const prevHash = lastLedger.length ? lastLedger[lastLedger.length - 1].receiptHash : '0'.repeat(64);
   const ts       = new Date().toISOString();
   const decision = { approved: true, operator: 'operator@metabos', timestamp: ts };
 
@@ -485,8 +484,8 @@ async function runStandaloneSwarm(repoUrl, proxyChoice) {
     },
   };
 
-  // FNV-32 hash (matches core.js)
-  const receiptHash = fnv32(JSON.stringify(payload));
+  // SHA-256 chain hash
+  const receiptHash = await sha256hex(JSON.stringify(payload));
   const receipt     = { receiptHash, ...payload };
   lastLedger.push(receipt);
 
@@ -497,22 +496,21 @@ async function runStandaloneSwarm(repoUrl, proxyChoice) {
   renderReceipt();
 }
 
-function standaloneVerify(receipt) {
+async function sha256hex(str) {
+  const buf = await crypto.subtle.digest('SHA-256', new TextEncoder().encode(str));
+  return Array.from(new Uint8Array(buf)).map(b => b.toString(16).padStart(2,'0')).join('');
+}
+
+async function standaloneVerify(receipt) {
   const { receiptHash, ...body } = receipt;
-  const rederived = fnv32(JSON.stringify(body));
+  const rederived = await sha256hex(JSON.stringify(body));
   return [
     { name: 'chain link (prev hash present)',   pass: receipt.previousReceiptHash !== undefined },
-    { name: 'receipt hash integrity',           pass: rederived === receiptHash },
+    { name: 'receipt hash (SHA-256)',           pass: rederived === receiptHash },
     { name: 'zkvm status',                      pass: receipt.zkvm?.status?.startsWith('VERIFIED') },
     { name: 'tests passed',                     pass: receipt.evidence?.testsPassed === true },
     { name: 'gatekeeper approved',              pass: receipt.lineage?.layer6_gatekeeper?.approved === true },
   ];
-}
-
-function fnv32(str) {
-  let h = 0x811c9dc5;
-  for (let i = 0; i < str.length; i++) { h ^= str.charCodeAt(i); h = Math.imul(h, 0x01000193) >>> 0; }
-  return h.toString(16).padStart(8, '0');
 }
 
 /* ── init ──────────────────────────────────────────────────── */
