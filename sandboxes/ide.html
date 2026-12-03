@@ -1,0 +1,186 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>KIRO OS — IDE</title>
+<style>
+:root{--base:#0e0a1a;--s0:#171029;--s1:#211838;--s2:#322450;--text:#ece7f8;--sub:#a99dc6;--over:#6d6190;--mauve:#a878ff;--deep:#7c3aed;--teal:#5fe0d4;--green:#77e0a6;--yellow:#ffcf6b;--red:#ff6f9d;--line:rgba(200,180,255,.10);--line2:rgba(200,180,255,.18);--sans:"IBM Plex Sans",system-ui,sans-serif;--mono:"IBM Plex Mono",Menlo,monospace}
+*{box-sizing:border-box}html,body{height:100%;margin:0}
+body{background:var(--base);color:var(--text);font-family:var(--sans);font-size:12.5px;overflow:hidden}
+button{font-family:inherit;color:inherit;cursor:pointer}
+.mono{font-family:var(--mono)}
+::-webkit-scrollbar{width:8px;height:8px}::-webkit-scrollbar-thumb{background:var(--s2);border-radius:6px}
+#app{display:grid;grid-template-columns:206px minmax(0,1fr);grid-template-rows:minmax(0,1fr) 168px;height:100%}
+#tree{border-right:1px solid var(--line);overflow:auto;background:rgba(23,16,41,.6);padding:6px}
+.tree-h{font-family:var(--mono);font-size:9px;letter-spacing:.16em;text-transform:uppercase;color:var(--over);padding:6px 6px 4px}
+.f{display:flex;gap:6px;align-items:center;padding:3px 6px;border-radius:5px;font-family:var(--mono);font-size:10.5px;color:var(--sub);cursor:pointer;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.f:hover{background:rgba(168,120,255,.12);color:var(--text)}
+.f.on{background:rgba(168,120,255,.18);color:#fff}
+.f .sz{margin-left:auto;font-size:8.5px;color:var(--over)}
+#main{display:flex;flex-direction:column;min-width:0;min-height:0}
+#tabs{display:flex;gap:1px;background:rgba(23,16,41,.7);border-bottom:1px solid var(--line);overflow-x:auto;flex:0 0 auto}
+.tab{padding:6px 12px;font-family:var(--mono);font-size:10.5px;color:var(--sub);background:none;border:0;border-right:1px solid var(--line);white-space:nowrap}
+.tab.on{color:#fff;background:var(--base);box-shadow:inset 0 -2px 0 var(--mauve)}
+#bar{display:flex;align-items:center;gap:6px;padding:6px 9px;border-bottom:1px solid var(--line);flex:0 0 auto;flex-wrap:wrap}
+.btn{display:inline-flex;align-items:center;gap:5px;padding:4px 9px;border-radius:6px;font-size:10.5px;border:1px solid var(--line2);background:rgba(50,36,80,.55)}
+.btn:hover{background:rgba(168,120,255,.2);border-color:rgba(168,120,255,.5)}
+.btn.p{background:linear-gradient(160deg,var(--deep),#5b21b6);border-color:rgba(168,120,255,.6)}
+.btn:disabled{opacity:.45}
+.tag{font-family:var(--mono);font-size:9px;padding:1px 6px;border-radius:999px;border:1px solid var(--line2);color:var(--sub)}
+.tag.ok{color:var(--green);border-color:rgba(119,224,166,.35)}.tag.err{color:var(--red);border-color:rgba(255,111,157,.35)}
+#editwrap{flex:1;display:grid;grid-template-columns:42px minmax(0,1fr);min-height:0;background:#0b0716}
+#gutter{padding:10px 6px;text-align:right;font-family:var(--mono);font-size:11px;line-height:1.55;color:var(--over);background:rgba(23,16,41,.5);overflow:hidden;user-select:none}
+#code{width:100%;height:100%;resize:none;border:0;outline:none;background:transparent;color:#e6dffb;font-family:var(--mono);font-size:11.5px;line-height:1.55;padding:10px 12px;tab-size:2}
+#out{grid-column:1/-1;border-top:1px solid var(--line);background:#08050f;overflow:auto;padding:8px 10px;font-family:var(--mono);font-size:10.5px;line-height:1.6;color:var(--sub)}
+#out .l{white-space:pre-wrap;word-break:break-word}
+#out .e{color:var(--red)}#out .g{color:var(--green)}#out .m{color:var(--mauve)}
+.ghost{opacity:.5}
+</style>
+</head>
+<body>
+<div id="app">
+  <div id="tree"><div class="tree-h">/workspace</div><div id="files"></div></div>
+  <div id="main">
+    <div id="tabs"></div>
+    <div id="bar">
+      <button class="btn p" id="run">▶ run file</button>
+      <button class="btn" id="save">⌘S save</button>
+      <button class="btn" id="snap">snapshot</button>
+      <button class="btn" id="ts">strip types</button>
+      <span class="tag" id="stamp">—</span>
+      <span style="margin-left:auto" class="mono" id="path" style="font-size:10px;color:var(--over)"></span>
+    </div>
+    <div id="editwrap"><div id="gutter">1</div><textarea id="code" spellcheck="false" placeholder="// open a file on the left"></textarea>
+      <div id="out"><div class="l ghost">runtime output appears here — this editor writes through the JSON-RPC file.* methods into the virtual filesystem.</div></div>
+    </div>
+  </div>
+</div>
+<script>
+var HOST=(function(){try{if(window.parent&&window.parent!==window&&window.parent.KIRO&&window.parent.KIRO.RPC)return window.parent.KIRO;}catch(e){}return null;})();
+var DEMO={
+ '/workspace/src/index.js':"const path = require('path');\nconst fs = require('fs');\n\nconst dir = path.join('/workspace', 'notes');\nfs.mkdirSync(dir, { recursive: true });\nfs.writeFileSync(path.join(dir, 'boot.md'), '# booted');\nconsole.log('workspace ready:', fs.readdirSync(dir));\nmodule.exports = { ok: true };\n",
+ '/workspace/src/test.js':"const assert = require('assert');\nassert.equal(require('path').join('a','b','../c'), 'a/c');\nconsole.log('1 assertion passed');\n",
+ '/workspace/SOUL.md':'# SOUL\n\nI read before I write.\n',
+ '/workspace/MEMORY.md':'# MEMORY\n\n- runtime is browser-native node 20\n',
+ '/workspace/package.json':'{\n  "name": "kiro-workspace",\n  "scripts": { "test": "node src/test.js" }\n}\n'
+};
+function $(id){return document.getElementById(id)}
+function esc(s){return String(s==null?'':s).replace(/[&<>"]/g,function(c){return({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;'})[c]})}
+function M(m,p){ try{ return HOST?HOST.RPC.call(m,p||{}):null; }catch(e){ return null; } }
+var files=[], tabs=[], cur=null, dirty=false;
+
+function loadTree(){
+  files=(M('file.tree',{dir:'/workspace'})||[]).map(function(f){return f.path});
+  if(!files.length)files=Object.keys(DEMO);
+  $('files').innerHTML=files.map(function(p){
+    var name=p.replace('/workspace/','');
+    return '<div class="f'+(p===cur?' on':'')+'" data-p="'+esc(p)+'" title="'+esc(p)+'">'+esc(name)+'</div>';
+  }).join('');
+  document.querySelectorAll('.f').forEach(function(n){n.onclick=function(){openFile(n.dataset.p)}});
+}
+function readFile(p){
+  var r=M('file.read',{path:p}); if(r&&r.content!=null)return r.content;
+  return DEMO[p]!=null?DEMO[p]:'';
+}
+function openFile(p){
+  cur=p;
+  if(tabs.indexOf(p)===-1)tabs.push(p);
+  $('code').value=readFile(p);
+  $('path').textContent=p;
+  $('stamp').textContent='loaded '+new Date().toLocaleTimeString('en-IN',{hour12:false});
+  $('stamp').className='tag';
+  renderTabs();loadTree();gutter();
+}
+function renderTabs(){
+  $('tabs').innerHTML=tabs.map(function(p){
+    return '<button class="tab'+(p===cur?' on':'')+'" data-p="'+esc(p)+'">'+esc(p.split('/').pop())+'</button>';
+  }).join('');
+  document.querySelectorAll('.tab').forEach(function(n){n.onclick=function(){openFile(n.dataset.p)}});
+}
+function gutter(){
+  var n=$('code').value.split('\n').length;
+  $('gutter').innerHTML=Array.from({length:n},function(_,i){return i+1}).join('<br>');
+}
+function log(text,cls){
+  var d=document.createElement('div');d.className='l '+(cls||'');d.textContent=text;
+  $('out').appendChild(d);$('out').scrollTop=1e9;
+}
+$('code').addEventListener('input',function(){dirty=true;gutter();});
+$('code').addEventListener('scroll',function(){$('gutter').scrollTop=$('code').scrollTop;});
+$('code').addEventListener('keydown',function(e){
+  if((e.metaKey||e.ctrlKey)&&e.key==='s'){e.preventDefault();save();}
+  if(e.key==='Tab'){e.preventDefault();var s=this.selectionStart;this.value=this.value.slice(0,s)+'  '+this.value.slice(this.selectionEnd);this.selectionStart=this.selectionEnd=s+2;}
+});
+function save(){
+  if(!cur)return;
+  var r=M('file.write',{path:cur,content:$('code').value});
+  dirty=false;
+  $('stamp').textContent=r?('saved · '+r.bytes+' B'):'preview (not saved)';
+  $('stamp').className='tag '+(r?'ok':'');
+  log((r?'wrote ':'preview: ')+cur,'g');
+}
+$('save').onclick=save;
+$('snap').onclick=function(){
+  var r=M('file.snapshot');
+  log(r?('snapshot taken · '+r.files+' files'):'preview: no snapshot','m');
+};
+$('ts').onclick=function(){
+  var r=M('runtime.transform',{code:$('code').value});
+  if(!r){log('preview: type-strip needs the harness','e');return;}
+  $('code').value=r.code;gutter();
+  log('types stripped · changed='+r.changed+' — '+r.note,'m');
+};
+$('run').onclick=function(){
+  if(!cur)return;
+  save();
+  var name=cur.split('/').pop();
+  if(name.slice(-3)==='.md'||name.slice(-5)==='.json'){
+    log('not executable: '+name,'e');return;
+  }
+  log('$ node '+cur,'m');
+  var btn=this;btn.disabled=true;
+  if(!HOST){
+    setTimeout(function(){log('preview: no runtime worker attached. Open index.html to run this in the sandboxed worker.','e');btn.disabled=false;},260);
+    return;
+  }
+  /* stream through the shell worker so stdout lands here live */
+  HOST.Shell.exec($('code').value,cur,function(chunk){log(chunk.replace(/\n$/,''),'')})
+    .then(function(r){
+      if(r.exports&&Object.keys(r.exports).length)log('exports: '+JSON.stringify(r.exports),'g');
+      log('exit 0 · '+(r.ms||0)+'ms · '+r.files+' files in vfs','g');
+      btn.disabled=false;
+    })
+    .catch(function(e){log('error: '+e.message,'e');btn.disabled=false;});
+};
+loadTree();
+openFile(files[0]||'/workspace/src/index.js');
+window.KIRO_ON_STORE=function(){loadTree();};
+</script>
+
+<!-- kiro bridge panel -->
+<div id="kb" style="position:fixed;right:10px;bottom:10px;width:340px;max-width:calc(100% - 20px);background:#0a0614;border:1px solid rgba(200,180,255,.18);border-radius:10px;font:12px ui-monospace,Menlo,monospace;color:#ece7f8;z-index:50">
+ <div id="kb-h" style="padding:6px 10px;cursor:pointer;display:flex;justify-content:space-between"><span>Kiro agent · ide</span><span id="kb-s" style="color:#a99dc6">not attached</span></div>
+ <div id="kb-b" style="display:none;padding:0 10px 10px">
+  <div style="display:flex;gap:6px;margin-bottom:6px"><input id="kb-t" type="password" placeholder="bridge token" style="flex:1;background:#06030c;color:inherit;border:1px solid rgba(200,180,255,.18);border-radius:6px;padding:4px 6px"><button id="kb-c" style="background:#7c3aed;color:#fff;border:0;border-radius:6px;padding:4px 10px;cursor:pointer">Attach</button></div>
+  <div style="display:flex;gap:6px;margin-bottom:6px"><input id="kb-p" placeholder="ask the agent…" style="flex:1;background:#06030c;color:inherit;border:1px solid rgba(200,180,255,.18);border-radius:6px;padding:4px 6px"><button id="kb-g" style="background:#1d1433;color:#ece7f8;border:1px solid rgba(200,180,255,.18);border-radius:6px;padding:4px 10px;cursor:pointer">Send</button></div>
+  <label style="color:#a99dc6"><input id="kb-a" type="checkbox"> allow tool use for this prompt</label>
+  <pre id="kb-o" style="margin:6px 0 0;max-height:150px;overflow:auto;white-space:pre-wrap;color:#a99dc6"></pre>
+  <div style="color:#6d6190;margin-top:4px">needs tools/kiro-bridge.mjs running locally</div>
+ </div>
+</div>
+<script>
+(function(){var SB='ide',$=function(i){return document.getElementById(i)},H=null;
+try{if(window.parent&&window.parent!==window&&window.parent.KIRO&&window.parent.KIRO.RPC)H=window.parent.KIRO}catch(e){}
+$('kb-h').onclick=function(){var b=$('kb-b');b.style.display=b.style.display==='none'?'block':'none'};
+function out(t){$('kb-o').textContent=t}
+if(!H){$('kb-s').textContent='preview (no harness)';$('kb-c').disabled=$('kb-g').disabled=true;return}
+$('kb-c').onclick=async function(){out('connecting…');var r=await H.RPC.callAsync('bridge.connect',{sandbox:SB,token:$('kb-t').value});
+ if(r.error){out(r.error.message);return}$('kb-s').textContent='attached';$('kb-s').style.color='#77e0a6';$('kb-t').value='';out('session '+r.result.sessionId+'\ncwd '+r.result.cwd)};
+$('kb-g').onclick=async function(){var t=$('kb-p').value.trim();if(!t)return;out('waiting for the agent…');
+ var r=await H.RPC.callAsync('bridge.prompt',{sandbox:SB,text:t,allowTools:$('kb-a').checked});
+ out(r.error?r.error.message:(r.result.text||'(no text)')+'\n— '+r.result.stopReason)};
+})();
+</script>
+</body>
+</html>
