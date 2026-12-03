@@ -1,0 +1,203 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>KIRO OS — Settings</title>
+<style>
+:root{--base:#0e0a1a;--s0:#171029;--s1:#211838;--s2:#322450;--text:#ece7f8;--sub:#a99dc6;--over:#6d6190;--mauve:#a878ff;--deep:#7c3aed;--teal:#5fe0d4;--green:#77e0a6;--yellow:#ffcf6b;--red:#ff6f9d;--line:rgba(200,180,255,.10);--line2:rgba(200,180,255,.18);--mono:"IBM Plex Mono",Menlo,monospace;--sans:"IBM Plex Sans",system-ui,sans-serif}
+*{box-sizing:border-box}html,body{height:100%;margin:0}
+body{background:var(--base);color:var(--text);font-family:var(--sans);font-size:12.5px;overflow:hidden;display:flex;flex-direction:column}
+button{font-family:inherit;color:inherit;cursor:pointer}
+::-webkit-scrollbar{width:8px;height:8px}::-webkit-scrollbar-thumb{background:var(--s2);border-radius:6px}
+header{display:flex;align-items:center;gap:8px;padding:8px 11px;border-bottom:1px solid var(--line);flex:0 0 auto}
+h2{font-size:11.5px;margin:0;font-weight:600}
+.tag{font-family:var(--mono);font-size:9px;padding:1px 6px;border-radius:999px;border:1px solid var(--line2);color:var(--sub);white-space:nowrap}
+.tag.ok{color:var(--green);border-color:rgba(119,224,166,.35)}.tag.warn{color:var(--yellow);border-color:rgba(255,207,107,.35)}.tag.err{color:var(--red);border-color:rgba(255,111,157,.35)}.tag.mauve{color:var(--mauve);border-color:rgba(168,120,255,.4);background:rgba(168,120,255,.12)}
+.btn{display:inline-flex;align-items:center;gap:5px;padding:4px 9px;border-radius:6px;font-size:10.5px;border:1px solid var(--line2);background:rgba(50,36,80,.55)}
+.btn:hover{background:rgba(168,120,255,.2)}
+.btn.p{background:linear-gradient(160deg,var(--deep),#5b21b6);border-color:rgba(168,120,255,.6)}
+.btn:disabled{opacity:.45;cursor:not-allowed}
+#wrap{flex:1;display:grid;grid-template-columns:minmax(0,1.15fr) minmax(0,1fr);gap:10px;padding:10px;min-height:0;overflow:hidden}
+.col{display:flex;flex-direction:column;gap:10px;min-height:0}
+.card{background:rgba(23,16,41,.7);border:1px solid var(--line);border-radius:10px;display:flex;flex-direction:column;min-height:0;overflow:hidden}
+.card-h{display:flex;align-items:center;gap:8px;padding:8px 11px;border-bottom:1px solid var(--line);font-size:11.5px;font-weight:600;flex:0 0 auto}
+.card-h .right{margin-left:auto;display:flex;gap:5px;align-items:center;font-weight:400}
+.card-b{padding:9px 11px;overflow:auto;min-height:0}
+.model{border:1px solid var(--line);border-radius:9px;padding:8px 10px;margin-bottom:7px;background:rgba(14,10,26,.55);position:relative}
+.model.on{border-color:rgba(168,120,255,.55);background:rgba(168,120,255,.08)}
+.model .n{display:flex;align-items:center;gap:6px;font-size:12px;font-weight:600}
+.model .n .tag{margin-left:auto}
+.model .d{font-size:10.5px;color:var(--sub);margin:3px 0 6px;line-height:1.45}
+.model .ft{display:flex;gap:5px;align-items:center;flex-wrap:wrap}
+#prog{height:3px;background:var(--s1);border-radius:3px;overflow:hidden;margin-top:6px;display:none}
+#prog i{display:block;height:100%;width:0;background:linear-gradient(90deg,var(--deep),var(--teal));transition:width .3s}
+input[type=text],input[type=password],input[type=number]{background:rgba(14,10,26,.9);border:1px solid var(--line2);border-radius:6px;padding:4px 8px;color:var(--text);font-size:10.5px;font-family:var(--mono);outline:none;width:100%}
+input:focus{border-color:rgba(168,120,255,.55)}
+label{display:block;font-family:var(--mono);font-size:9px;letter-spacing:.12em;text-transform:uppercase;color:var(--over);margin:8px 0 3px}
+pre{font-family:var(--mono);font-size:9.5px;white-space:pre-wrap;word-break:break-all;color:var(--sub);background:#07040d;border:1px solid var(--line);border-radius:8px;padding:8px;margin:0;max-height:170px;overflow:auto}
+.kv{display:flex;justify-content:space-between;gap:8px;padding:3px 0;font-size:11px;border-bottom:1px dashed rgba(200,180,255,.08)}
+.kv span{color:var(--sub)}.kv b{font-family:var(--mono);font-size:10.5px}
+.methods{display:flex;flex-wrap:wrap;gap:3px;max-height:120px;overflow:auto}
+.m{font-family:var(--mono);font-size:9px;padding:1px 5px;border-radius:4px;border:1px solid var(--line);color:var(--sub);background:rgba(14,10,26,.6)}
+@media (max-width:820px){#wrap{grid-template-columns:1fr;overflow:auto}}
+</style>
+</head>
+<body>
+<header>
+  <h2>Settings</h2>
+  <span class="tag mauve" id="build">—</span>
+  <span class="tag" id="webgpu">webgpu</span>
+  <span style="margin-left:auto"></span>
+  <button class="btn" id="reset">reset harness</button>
+</header>
+<div id="wrap">
+  <div class="col">
+    <div class="card" style="flex:1"><div class="card-h">Models<span class="right"><span class="tag" id="mstate">unloaded</span></span></div>
+      <div class="card-b" id="models"></div>
+      <div style="padding:0 11px 9px"><div id="prog"><i></i></div></div>
+    </div>
+    <div class="card"><div class="card-h">Budget + keys<span class="right"><span class="tag" id="budgetTag"></span></span></div><div class="card-b" id="budget"></div></div>
+  </div>
+  <div class="col">
+    <div class="card"><div class="card-h">JSON-RPC console<span class="right"><span class="tag" id="rpcCount"></span></span></div>
+      <div class="card-b">
+        <div style="display:flex;gap:5px"><input type="text" id="method" value="system.health"><button class="btn p" id="invoke">invoke</button></div>
+        <label>params (json)</label>
+        <input type="text" id="params" value="{}">
+        <pre id="rpcOut" style="margin-top:8px">—</pre>
+        <label>methods</label>
+        <div class="methods" id="methods"></div>
+      </div>
+    </div>
+    <div class="card"><div class="card-h">Build + limits<span class="right"><span class="tag" id="ver"></span></span></div><div class="card-b" id="about"></div></div>
+  </div>
+</div>
+<script>
+var HOST=(function(){try{if(window.parent&&window.parent!==window&&window.parent.KIRO&&window.parent.KIRO.RPC)return window.parent.KIRO;}catch(e){}return null;})();
+function $(id){return document.getElementById(id)}
+function esc(s){return String(s==null?'':s).replace(/[&<>"]/g,function(c){return({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;'})[c]})}
+function M(m,p){ try{ return HOST?HOST.RPC.call(m,p||{}):null; }catch(e){ return null; } }
+var DEMO=[
+ {id:'webgpu-local-1.5b',name:'WebGPU Local (1.5B)',params:'1.5B',quant:'q4',size:'~900 MB',needs:'Chrome 113+ / WebGPU',needsKey:false,state:'unloaded',note:'Qwen2.5-Coder 1.5B, 4-bit. WebGPU compute shaders. No API key, no network after the first download.',active:true},
+ {id:'local-stub',name:'Local Stub (0 MB)',params:'—',quant:'—',size:'0 MB',needs:'any browser',needsKey:false,state:'ready',note:'Deterministic offline planner. No weights.',active:false},
+ {id:'glm-5',name:'GLM-5 (Z.ai)',params:'—',quant:'—',size:'hosted',needs:'API key',needsKey:true,state:'unloaded',note:'Long-horizon agent workflows. Needs a key.',active:false}
+];
+function renderModels(){
+  var rows=M('model.list')||DEMO;
+  var st=HOST?M('model.status')||{}:{state:'preview',webgpu:!!navigator.gpu};
+  $('mstate').textContent=st.state+(st.pct?(' '+st.pct+'%'):'');
+  $('mstate').className='tag '+(st.state==='ready'?'ok':st.state==='error'?'err':st.state==='downloading'?'warn':'');
+  $('models').innerHTML=rows.map(function(m){
+    var active=m.active;
+    return '<div class="model'+(active?' on':'')+'">'+
+      '<div class="n">'+esc(m.name)+'<span class="tag '+(active?'ok':'')+'">'+(active?'selected':esc(m.vendor||'local'))+'</span></div>'+
+      '<div class="d">'+esc(m.note)+'</div>'+
+      '<div class="ft"><span class="tag">'+esc(m.params)+'</span><span class="tag">'+esc(m.quant)+'</span><span class="tag">'+esc(m.size)+'</span>'+
+      '<span class="tag '+(m.needsKey?'warn':'ok')+'">'+esc(m.needs)+'</span>'+
+      '<span style="margin-left:auto"></span>'+
+      (active?'':'<button class="btn" data-sel="'+esc(m.id)+'">select</button>')+
+      (m.id==='local-stub'?'':'<button class="btn p" data-load="'+esc(m.id)+'">'+(m.needsKey?'load':'download weights')+'</button>')+
+      '</div></div>';
+  }).join('');
+  document.querySelectorAll('[data-sel]').forEach(function(b){
+    b.onclick=function(){ M('model.select',{id:b.dataset.sel}); renderModels(); };
+  });
+  document.querySelectorAll('[data-load]').forEach(function(b){
+    b.onclick=function(){ load(b.dataset.load,b); };
+  });
+}
+function load(id,btn){
+  if(!HOST){ $('rpcOut').textContent='preview: no model engine. Open index.html.'; return; }
+  btn.disabled=true;btn.textContent='starting…';
+  $('prog').style.display='block';
+  HOST.Model.on('progress',function(p){
+    $('prog').firstElementChild.style.width=(p.pct||0)+'%';
+    $('mstate').textContent='downloading '+(p.pct||0)+'%';
+    $('mstate').className='tag warn';
+  });
+  HOST.Model.load(id).then(function(st){
+    btn.disabled=false;btn.textContent='reload weights';
+    $('prog').style.display='none';
+    $('mstate').textContent='ready';$('mstate').className='tag ok';
+    HOST.Shell.toast('weights ready on '+st.backend,'ok');
+    renderModels();
+  }).catch(function(e){
+    btn.disabled=false;btn.textContent='download weights';
+    $('prog').style.display='none';
+    $('mstate').textContent='error';$('mstate').className='tag err';
+    $('rpcOut').textContent='model load failed: '+e.message;
+    HOST.Shell.toast('model load failed — '+e.message,'err');
+  });
+}
+function renderBudget(){
+  var b=M('cost.budget')||{daily:12};
+  var t=M('cost.today')||{usd:0,tokens:0};
+  $('budgetTag').textContent=(t.usd||0)+' / '+b.daily+' USD';
+  var keys=(HOST&&HOST.Store&&HOST.Store.data.keys)||{};
+  $('budget').innerHTML=
+    '<label>daily ceiling (USD)</label><input type="number" id="budgetIn" value="'+b.daily+'" step="0.5">'+
+    '<label>GLM-5 api key</label><input type="password" id="keyGlm" placeholder="'+(keys['glm-5']?'stored':'paste a key to enable')+'" value="'+esc(keys['glm-5']||'')+'">'+
+    '<label>Qwen2.5 api key</label><input type="password" id="keyQwen" placeholder="'+(keys['qwen2.5']?'stored':'paste a key to enable')+'" value="'+esc(keys['qwen2.5']||'')+'">'+
+    '<div style="display:flex;gap:6px;margin-top:9px"><button class="btn p" id="saveB">save</button>'+
+    '<span class="tag">keys stay in localStorage, never sent anywhere by this page</span></div>'+
+    '<div class="kv" style="margin-top:8px"><span>today</span><b>'+(t.usd||0)+' USD · '+(t.tokens||0)+' tokens</b></div>';
+  $('saveB').onclick=function(){
+    M('cost.budget.set',{daily:Number($('budgetIn').value)||12});
+    if(HOST&&HOST.Store){
+      HOST.Store.data.keys=HOST.Store.data.keys||{};
+      if($('keyGlm').value)HOST.Store.data.keys['glm-5']=$('keyGlm').value;
+      if($('keyQwen').value)HOST.Store.data.keys['qwen2.5']=$('keyQwen').value;
+      HOST.Store.persist();
+      HOST.Shell.toast('settings saved','ok');
+    }
+    renderBudget();
+  };
+}
+function renderRpc(){
+  var n=HOST?HOST.RPC.methodCount():0;
+  $('rpcCount').textContent=n?n+' methods':'preview';
+  var methods=HOST?Object.keys(HOST.RPC.methods).sort():['system.ping','system.health','session.list','runtime.exec'];
+  $('methods').innerHTML=methods.map(function(m){return '<span class="m" data-m="'+esc(m)+'">'+esc(m)+'</span>'}).join('');
+  document.querySelectorAll('[data-m]').forEach(function(s){
+    s.onclick=function(){ $('method').value=s.dataset.m; $('invoke').click(); };
+  });
+}
+$('invoke').onclick=async function(){
+  var method=$('method').value.trim(), params={};
+  try{ params=$('params').value.trim()?JSON.parse($('params').value):{}; }
+  catch(e){ $('rpcOut').textContent='params must be json: '+e.message; return; }
+  if(!HOST){ $('rpcOut').textContent='preview: no gateway'; return; }
+  try{
+    var r=await HOST.RPC.callAsync(method,params);
+    $('rpcOut').textContent=JSON.stringify(r,null,2).slice(0,4000);
+  }catch(e){ $('rpcOut').textContent='error: '+e.message; }
+};
+function renderAbout(){
+  var v=M('system.version')||{build:'kiro-os/1.6.0 (2026-12-04)',runtime:'browser-native node 20'};
+  var met=M('system.metrics')||{};
+  $('build').textContent=v.build;
+  $('ver').textContent=v.runtime;
+  $('webgpu').textContent=navigator.gpu?'webgpu: available':'webgpu: missing';
+  $('webgpu').className='tag '+(navigator.gpu?'ok':'warn');
+  $('about').innerHTML=
+    '<div class="kv"><span>build</span><b>'+esc(v.build)+'</b></div>'+
+    '<div class="kv"><span>runtime</span><b>'+esc(v.runtime)+'</b></div>'+
+    '<div class="kv"><span>rpc methods</span><b>'+(HOST?HOST.RPC.methodCount():'86')+'</b></div>'+
+    '<div class="kv"><span>node shims</span><b>'+(HOST?HOST.RPC.shims.length:'42')+'</b></div>'+
+    '<div class="kv"><span>rpc calls</span><b>'+(met.calls||0)+' · '+(met.errors||0)+' errors</b></div>'+
+    '<div class="kv"><span>avg latency</span><b>'+(met.avgLatencyMs||0)+' ms</b></div>'+
+    '<div style="margin-top:8px;font-size:10.5px;color:var(--sub);line-height:1.55">'+
+    'Not available by design: listening sockets, host processes, raw sockets, zlib sync codecs, SHA-1/MD5. '+
+    'WebGPU inference needs Chrome 113+ and a ~900 MB first download; after that the weights come from the browser cache and no network is used.</div>';
+}
+$('reset').onclick=function(){
+  if(!HOST)return;
+  if(!confirm('Reset the harness store? Sessions, files and the evidence chain return to the seed state.'))return;
+  M('system.reset');location.reload();
+};
+renderModels();renderBudget();renderRpc();renderAbout();
+if(HOST&&HOST.Model)HOST.Model.on('status',renderModels);
+</script>
+</body>
+</html>
