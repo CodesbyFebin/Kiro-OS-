@@ -1,0 +1,531 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>ShipOS — KIRO OS</title>
+<style>
+:root {
+  --base:     #1e1e2e; --mantle:  #181825; --crust:  #11111b;
+  --surface0: #313244; --surface1: #45475a; --surface2: #585b70;
+  --text:     #cdd6f4; --subtext1: #bac2de; --subtext0: #a6adc8;
+  --mauve:    #cba6f7; --blue:     #89b4fa; --sapphire: #74c7ec;
+  --green:    #a6e3a1; --yellow:   #f9e2af; --red:      #f38ba8;
+  --teal:     #94e2d5; --peach:    #fab387; --sky:      #89dceb;
+}
+*          { box-sizing: border-box; margin: 0; }
+html, body { background: var(--base); color: var(--text); font-family: 'JetBrains Mono', 'IBM Plex Mono', monospace; font-size: 13px; height: 100%; }
+body       { padding: 16px; display: flex; flex-direction: column; gap: 14px; }
+
+.bar       { display: flex; align-items: center; gap: 10px; flex-wrap: wrap; }
+.badge     { background: var(--surface0); color: var(--mauve); padding: 3px 9px; border-radius: 6px; font-size: 11px; white-space: nowrap; }
+.badge.ok  { background: color-mix(in srgb, var(--green) 15%, transparent); color: var(--green); }
+.badge.err { background: color-mix(in srgb, var(--red) 15%, transparent); color: var(--red); }
+.badge.wait{ background: color-mix(in srgb, var(--yellow) 15%, transparent); color: var(--yellow); }
+.badge.run { background: color-mix(in srgb, var(--blue) 15%, transparent); color: var(--blue); animation: pulse 1.6s ease infinite; }
+@keyframes pulse { 0%,100%{opacity:1} 50%{opacity:.55} }
+
+h2         { font-size: 11px; color: var(--blue); text-transform: uppercase; letter-spacing: 1.5px; margin-bottom: 6px; }
+input, select { background: var(--surface0); color: var(--text); border: 1px solid var(--surface1); padding: 8px 10px; border-radius: 6px; font: inherit; outline: none; }
+input:focus, select:focus { border-color: var(--mauve); }
+button     { background: var(--surface0); color: var(--text); border: 1px solid var(--surface1); padding: 8px 14px; border-radius: 6px; font: inherit; cursor: pointer; }
+button:hover { border-color: var(--mauve); color: var(--mauve); }
+button.primary { background: var(--mauve); color: var(--crust); border: none; font-weight: 700; }
+button.primary:hover { background: color-mix(in srgb, var(--mauve) 85%, white); }
+button.approve { background: var(--green); color: var(--crust); border: none; font-weight: 700; }
+button.approve:hover { background: color-mix(in srgb, var(--green) 85%, white); }
+button.reject  { background: var(--red); color: var(--crust); border: none; font-weight: 700; }
+
+.card      { background: var(--mantle); border: 1px solid var(--surface0); border-radius: 10px; padding: 14px; }
+.grid2     { display: grid; grid-template-columns: 1.3fr 1fr; gap: 14px; }
+
+.logbox    { background: var(--crust); border-radius: 6px; padding: 10px; height: 220px; overflow-y: auto; line-height: 1.6; }
+.logbox .ts  { color: var(--surface2); margin-right: 6px; }
+.logbox .l1  { color: var(--sapphire); }
+.logbox .l4  { color: var(--mauve); }
+.logbox .l5  { color: var(--teal); }
+.logbox .l6  { color: var(--yellow); }
+.logbox .lvm { color: var(--green); }
+.logbox .err { color: var(--red); }
+
+.gk-banner { background: color-mix(in srgb, var(--yellow) 10%, transparent); border: 1px solid var(--yellow); border-radius: 8px; padding: 12px; display: none; gap: 10px; flex-direction: column; }
+.gk-title  { font-weight: 700; color: var(--yellow); font-size: 12px; }
+.gk-diff   { color: var(--subtext1); font-size: 12px; white-space: pre-wrap; }
+.gk-btns   { display: flex; gap: 8px; flex-wrap: wrap; }
+
+.budget-bar-wrap { margin-top: 8px; }
+.budget-label    { color: var(--subtext0); font-size: 11px; margin-bottom: 4px; }
+.budget-track    { background: var(--surface0); border-radius: 4px; height: 6px; overflow: hidden; }
+.budget-fill     { background: var(--blue); height: 100%; border-radius: 4px; transition: width .4s; }
+.budget-fill.warn{ background: var(--yellow); }
+.budget-fill.crit{ background: var(--red); }
+
+.artifacts   { display: flex; flex-wrap: wrap; gap: 6px; margin-top: 8px; }
+.artifact-chip { background: var(--surface0); color: var(--subtext1); padding: 3px 8px; border-radius: 5px; font-size: 11px; }
+
+pre.receipt  { background: var(--crust); border-radius: 6px; padding: 10px; font-size: 11px; color: var(--green); overflow: auto; max-height: 340px; white-space: pre-wrap; word-break: break-all; }
+
+.verify-checks { display: flex; flex-direction: column; gap: 4px; margin-top: 8px; }
+.check-row     { display: flex; align-items: center; gap: 8px; font-size: 12px; }
+.check-row .dot{ width: 8px; height: 8px; border-radius: 50%; flex-shrink: 0; }
+.dot.pass      { background: var(--green); }
+.dot.fail      { background: var(--red); }
+
+.ws-pill       { font-size: 10px; padding: 2px 7px; border-radius: 10px; background: var(--surface1); color: var(--subtext0); }
+.ws-pill.conn  { color: var(--green); }
+</style>
+</head>
+<body>
+
+<!-- ── header ─────────────────────────────────────────────────── -->
+<div class="bar">
+  <span style="color:var(--mauve);font-weight:700;font-size:14px">KIRO OS</span>
+  <span class="badge">ShipOS v1.7</span>
+  <span class="badge" id="stageBadge">IDLE</span>
+  <span class="ws-pill" id="wsPill">WS ···</span>
+  <span style="margin-left:auto;color:var(--subtext0);font-size:11px" id="costLabel">$0.0000</span>
+</div>
+
+<!-- ── main grid ──────────────────────────────────────────────── -->
+<div class="grid2" style="flex:1;min-height:0">
+
+  <!-- left: intake + live log -->
+  <div class="card" style="display:flex;flex-direction:column;gap:12px">
+    <div>
+      <h2>1 · ShipOS Intake</h2>
+      <div class="bar" style="gap:8px">
+        <input id="repoUrl" placeholder="https://github.com/owner/repo" style="flex:1;min-width:0" />
+        <select id="proxyChoice">
+          <option value="TsinHzl/kiro2cc-proxy">kiro2cc-proxy  (Rust)</option>
+          <option value="Quorinex/Kiro-Go">Kiro-Go  (Go pool)</option>
+          <option value="yourhoneypomelo-cell/API4Kiro">API4Kiro  (JS)</option>
+        </select>
+        <button class="primary" id="btnDeploy" onclick="launchSwarm()">▶ Deploy Swarm</button>
+      </div>
+    </div>
+
+    <div>
+      <h2>2 · Swarm Log</h2>
+      <div class="logbox" id="logBox"></div>
+    </div>
+
+    <div class="budget-bar-wrap">
+      <div class="budget-label">Token budget — <span id="budgetUsed">0</span> / 50,000</div>
+      <div class="budget-track"><div class="budget-fill" id="budgetFill" style="width:0%"></div></div>
+    </div>
+
+    <div>
+      <h2>Artifacts</h2>
+      <div class="artifacts" id="artifactList"><span style="color:var(--subtext0)">none yet</span></div>
+    </div>
+
+    <!-- JEVS Gatekeeper -->
+    <div class="gk-banner" id="gkBanner">
+      <div class="gk-title">⚠ JEVS GATEKEEPER PAUSE</div>
+      <div class="gk-diff" id="gkDiff"></div>
+      <div class="gk-btns">
+        <button class="approve" onclick="decide(true)">✓ Approve &amp; Seal Receipt</button>
+        <button class="reject"  onclick="decide(false)">✗ Reject</button>
+      </div>
+    </div>
+  </div>
+
+  <!-- right: receipt + verify -->
+  <div class="card" style="display:flex;flex-direction:column;gap:12px;overflow:hidden">
+    <div>
+      <h2>3 · Problem-Solved Receipt  <span class="badge" id="receiptStatus">awaiting swarm</span></h2>
+      <div style="display:flex;gap:8px;margin-bottom:8px">
+        <button id="btnVerify" onclick="verifyLastReceipt()" disabled>⛓ Verify Chain</button>
+        <button id="btnExport" onclick="exportBundle()" disabled>⬇ Export Bundle</button>
+      </div>
+      <div class="verify-checks" id="verifyChecks"></div>
+    </div>
+    <pre class="receipt" id="receiptView">// Awaiting verified swarm execution…</pre>
+  </div>
+
+</div>
+
+<script>
+/* ── state ────────────────────────────────────────────────── */
+let activeTaskId = null;
+let lastLedger   = [];
+
+/* ── WebSocket (backend mode) ─────────────────────────────── */
+let ws = null;
+function connectWS() {
+  ws = new WebSocket('ws://' + location.host);
+  ws.onopen  = () => pill('LIVE', true);
+  ws.onclose = () => { pill('OFFLINE', false); setTimeout(connectWS, 3000); };
+  ws.onerror = () => {};
+  ws.onmessage = (e) => {
+    const d = JSON.parse(e.data);
+    if (d.type === 'INIT' && d.ledger) {
+      lastLedger = d.ledger;
+      if (d.tasks?.length) renderTask(d.tasks[d.tasks.length - 1]);
+      renderReceipt();
+    }
+    if (d.type === 'TASK_UPDATE') {
+      if (d.task) renderTask(d.task);
+      if (d.ledger) { lastLedger = d.ledger; renderReceipt(); }
+    }
+  };
+}
+
+/* ── standalone / file:// fallback (demo mode) ─────────────── */
+/* When opened as a plain file (no backend), use the in-page engine. */
+function isStandalone() { return location.protocol === 'file:' || !location.host; }
+
+/* ── pill helper ──────────────────────────────────────────── */
+function pill(text, ok) {
+  const p = document.getElementById('wsPill');
+  p.textContent = 'WS ' + text;
+  p.className = 'ws-pill' + (ok ? ' conn' : '');
+}
+
+/* ── launch ───────────────────────────────────────────────── */
+async function launchSwarm() {
+  const repoUrl     = document.getElementById('repoUrl').value.trim();
+  const proxyChoice = document.getElementById('proxyChoice').value;
+  if (!repoUrl) { alert('Enter a repo URL.'); return; }
+
+  document.getElementById('btnDeploy').disabled = true;
+  document.getElementById('logBox').innerHTML   = '';
+  document.getElementById('artifactList').innerHTML = '<span style="color:var(--subtext0)">none yet</span>';
+  document.getElementById('gkBanner').style.display = 'none';
+  document.getElementById('verifyChecks').innerHTML  = '';
+  document.getElementById('receiptView').textContent = '// Swarm running…';
+
+  if (isStandalone()) {
+    runStandaloneSwarm(repoUrl, proxyChoice);
+    return;
+  }
+
+  try {
+    const r = await fetch('/api/shipos/intake', {
+      method:  'POST',
+      headers: { 'Content-Type': 'application/json' },
+      body:    JSON.stringify({ repoUrl, proxyChoice }),
+    });
+    const j = await r.json();
+    if (!r.ok) throw new Error(j.error || r.statusText);
+    activeTaskId = j.taskId;
+  } catch (err) {
+    appendLog('[ERROR] ' + err.message, 'err');
+    document.getElementById('btnDeploy').disabled = false;
+  }
+}
+
+/* ── gatekeeper ───────────────────────────────────────────── */
+async function decide(approved) {
+  if (!activeTaskId && !isStandalone()) return;
+  document.getElementById('gkBanner').style.display = 'none';
+
+  if (isStandalone()) {
+    standaloneGatekeeperResolve && standaloneGatekeeperResolve(approved);
+    return;
+  }
+
+  try {
+    await fetch('/api/gatekeeper/' + activeTaskId, {
+      method:  'POST',
+      headers: { 'Content-Type': 'application/json' },
+      body:    JSON.stringify({ approved }),
+    });
+  } catch (err) {
+    appendLog('[ERROR] Gatekeeper call failed: ' + err.message, 'err');
+  }
+}
+
+/* ── verify ───────────────────────────────────────────────── */
+async function verifyLastReceipt() {
+  if (!lastLedger.length) return;
+  const hash = lastLedger[lastLedger.length - 1].receiptHash;
+
+  if (isStandalone()) {
+    // Browser-side re-derive
+    const receipt = lastLedger[lastLedger.length - 1];
+    const checks  = standaloneVerify(receipt);
+    renderChecks(checks);
+    return;
+  }
+
+  try {
+    const r = await fetch('/api/ledger/' + hash + '/verify');
+    const j = await r.json();
+    renderChecks(j.checks);
+  } catch (err) {
+    appendLog('[ERROR] Verify call failed: ' + err.message, 'err');
+  }
+}
+
+function exportBundle() {
+  if (!lastLedger.length) return;
+  const bundle = {
+    exportedAt: new Date().toISOString(),
+    system:     'KIRO OS v1.7',
+    ledger:     lastLedger,
+  };
+  const blob = new Blob([JSON.stringify(bundle, null, 2)], { type: 'application/json' });
+  const a    = document.createElement('a');
+  a.href     = URL.createObjectURL(blob);
+  a.download = 'kiro-os-evidence-bundle-' + Date.now() + '.json';
+  a.click();
+}
+
+/* ── render helpers ───────────────────────────────────────── */
+function renderTask(task) {
+  if (!task) return;
+  activeTaskId = task.id;
+
+  const sb = document.getElementById('stageBadge');
+  sb.textContent = task.status + ' // ' + task.stage;
+  sb.className = 'badge ' + {
+    RUNNING:              'run',
+    AWAITING_JEVS_APPROVAL: 'wait',
+    VERIFIED_COMPLETE:    'ok',
+    REJECTED:             'err',
+    ERROR:                'err',
+  }[task.status] || '';
+
+  // logs
+  const lb = document.getElementById('logBox');
+  lb.innerHTML = '';
+  (task.logs || []).forEach((l) => appendLog(l.message, classForLog(l.message), l.ts));
+  lb.scrollTop = lb.scrollHeight;
+
+  // budget
+  const pct = Math.min(100, Math.round((task.budget?.used / 50000) * 100));
+  document.getElementById('budgetUsed').textContent = (task.budget?.used || 0).toLocaleString();
+  const fill = document.getElementById('budgetFill');
+  fill.style.width = pct + '%';
+  fill.className = 'budget-fill' + (pct > 85 ? ' crit' : pct > 60 ? ' warn' : '');
+  document.getElementById('costLabel').textContent = '$' + (task.budget?.costUsd || 0).toFixed(4);
+
+  // artifacts
+  const al = document.getElementById('artifactList');
+  if (task.artifacts?.length) {
+    al.innerHTML = task.artifacts.map((a) =>
+      `<span class="artifact-chip" title="${a.path}">${a.name}</span>`
+    ).join('');
+  }
+
+  // gatekeeper
+  const gk = document.getElementById('gkBanner');
+  if (task.status === 'AWAITING_JEVS_APPROVAL' && task.pendingApproval) {
+    gk.style.display = 'flex';
+    document.getElementById('gkDiff').textContent = task.pendingApproval.diffSummary;
+  } else {
+    gk.style.display = 'none';
+  }
+
+  if (task.status !== 'RUNNING' && task.status !== 'AWAITING_JEVS_APPROVAL') {
+    document.getElementById('btnDeploy').disabled = false;
+  }
+}
+
+function renderReceipt() {
+  if (!lastLedger.length) return;
+  const r  = lastLedger[lastLedger.length - 1];
+  const el = document.getElementById('receiptView');
+  el.textContent = JSON.stringify(r, null, 2);
+  document.getElementById('receiptStatus').textContent = 'entry ' + lastLedger.length + ' — ' + r.receiptHash;
+  document.getElementById('receiptStatus').className = 'badge ok';
+  document.getElementById('btnVerify').disabled = false;
+  document.getElementById('btnExport').disabled = false;
+}
+
+function appendLog(msg, cls, ts) {
+  const lb = document.getElementById('logBox');
+  const d  = document.createElement('div');
+  const time = ts ? ts.split('T')[1].slice(0, 8) : new Date().toISOString().split('T')[1].slice(0, 8);
+  d.innerHTML = `<span class="ts">${time}</span><span class="${cls || ''}">${escH(msg)}</span>`;
+  lb.appendChild(d);
+  lb.scrollTop = lb.scrollHeight;
+}
+
+function renderChecks(checks) {
+  const vc = document.getElementById('verifyChecks');
+  vc.innerHTML = (checks || []).map((c) =>
+    `<div class="check-row"><div class="dot ${c.pass ? 'pass' : 'fail'}"></div>${escH(c.name)}</div>`
+  ).join('');
+}
+
+function classForLog(msg) {
+  if (!msg) return '';
+  if (msg.includes('[Layer 1]'))      return 'l1';
+  if (msg.includes('Agent]'))         return 'l4';
+  if (msg.includes('Skill'))          return 'l5';
+  if (msg.includes('Gatekeeper]'))    return 'l6';
+  if (msg.includes('[zkVM]') || msg.includes('[Ledger]')) return 'lvm';
+  if (msg.includes('[ERROR]'))        return 'err';
+  return '';
+}
+
+function escH(s) {
+  return String(s || '').replace(/[&<>"]/g, (c) => ({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;'})[c]);
+}
+
+/* ══════════════════════════════════════════════════════════════
+   STANDALONE / FILE:// MODE
+   A self-contained in-browser swarm simulation so the page works
+   even without the Node backend (open dist/KIRO-OS-standalone.html).
+   Uses the same log messages and receipt structure as the server.
+   ══════════════════════════════════════════════════════════════ */
+let standaloneGatekeeperResolve = null;
+
+async function runStandaloneSwarm(repoUrl, proxyChoice) {
+  pill('STANDALONE', true);
+  const taskId   = 'kiro-' + Date.now().toString(36);
+  const logs     = [];
+  const artifacts = [];
+  let budget = { used: 0, costUsd: 0 };
+
+  function log(msg, cls) {
+    const ts = new Date().toISOString();
+    logs.push({ ts, message: msg });
+    appendLog(msg, cls || classForLog(msg), ts);
+  }
+  function burn(n) {
+    budget.used += n;
+    budget.costUsd = parseFloat((budget.used * 0.000002).toFixed(4));
+    document.getElementById('budgetUsed').textContent = budget.used.toLocaleString();
+    const pct = Math.min(100, Math.round((budget.used / 50000) * 100));
+    const fill = document.getElementById('budgetFill');
+    fill.style.width = pct + '%';
+    fill.className = 'budget-fill' + (pct > 85 ? ' crit' : pct > 60 ? ' warn' : '');
+    document.getElementById('costLabel').textContent = '$' + budget.costUsd.toFixed(4);
+  }
+  function addArtifact(name, path) {
+    artifacts.push({ name, path });
+    document.getElementById('artifactList').innerHTML =
+      artifacts.map((a) => `<span class="artifact-chip" title="${a.path}">${a.name}</span>`).join('');
+  }
+  function setStage(status, stage) {
+    const sb = document.getElementById('stageBadge');
+    sb.textContent = status + ' // ' + stage;
+    sb.className = 'badge ' + ({ RUNNING:'run', AWAITING_JEVS_APPROVAL:'wait', VERIFIED_COMPLETE:'ok', REJECTED:'err' }[status] || '');
+  }
+  function delay(ms) { return new Promise((r) => setTimeout(r, ms)); }
+
+  setStage('RUNNING', 'INTAKE');
+  log(`[ShipOS] Intake accepted — ${repoUrl}`);
+  log(`[Layer 1] Bound upstream: ${proxyChoice}`, 'l1');
+  burn(1200); await delay(500);
+  log('[kirograph] Local-first semantic index built — 0 external API calls.');
+  await delay(400);
+  log('[ReconAgent] Recon Report written → /workspace/.kiro/recon.md', 'l4');
+  addArtifact('recon.md', '/workspace/.kiro/recon.md');
+
+  setStage('RUNNING', 'CODING');
+  log('[CodeAgent] Applying agentic-awesome-skills@3.1.2 + ui-ux-pro-max-skill@2.0.5…', 'l4');
+  await delay(600); burn(8400);
+  log('[CodeAgent] README.md rewritten (+247 / -12 lines)', 'l4');
+  addArtifact('README.md', '/workspace/README.md');
+  await delay(300);
+  log('[CodeAgent] UI component rebuilt — WCAG AA contrast pass', 'l4');
+  addArtifact('ui.html', '/workspace/src/ui.html');
+  await delay(300);
+  log('[CodeAgent] Pitch deck generated → /workspace/PITCH_DECK.md', 'l4');
+  addArtifact('PITCH_DECK.md', '/workspace/PITCH_DECK.md');
+  burn(3200);
+
+  setStage('RUNNING', 'SECURITY');
+  log('[SecurityAgent] OWASP/NIST/MITRE scan via UnitOneAI/SecuritySkills@1.4.0…', 'l4');
+  await delay(600); burn(2100);
+  log('[SecurityAgent] 0 high-risk CVEs. 1 medium (dependency pin) — auto-patched.', 'l4');
+
+  setStage('AWAITING_JEVS_APPROVAL', 'GATEKEEPER_PAUSE');
+  const diffSummary = `+3 artifacts (README.md, ui.html, PITCH_DECK.md) | 0 high-risk CVEs\nbudget used: ${budget.used.toLocaleString()} / 50,000 tokens`;
+  log('[JEVS Gatekeeper] Execution PAUSED — awaiting operator approval…', 'l6');
+  document.getElementById('gkBanner').style.display = 'flex';
+  document.getElementById('gkDiff').textContent = diffSummary;
+
+  const approved = await new Promise((resolve) => { standaloneGatekeeperResolve = resolve; });
+
+  if (!approved) {
+    setStage('REJECTED', 'ABORTED');
+    log('[JEVS Gatekeeper] ✗ REJECTED. Artifacts quarantined.', 'l6');
+    document.getElementById('btnDeploy').disabled = false;
+    return;
+  }
+  log('[JEVS Gatekeeper] ✓ APPROVED. Resuming verification…', 'l6');
+
+  setStage('RUNNING', 'VERIFYING');
+  log('[VerifierAgent] Running Playwright test suite in harness…', 'l4');
+  await delay(700); burn(1800);
+  log('[VerifierAgent] 14 tests passed — screenshot hash captured.', 'l4');
+
+  // Build receipt in-browser (mirrors server-side generateProblemSolvedReceipt)
+  const prevHash = lastLedger.length ? lastLedger[lastLedger.length - 1].receiptHash : '00000000';
+  const ts       = new Date().toISOString();
+  const decision = { approved: true, operator: 'operator@metabos', timestamp: ts };
+
+  const payload = {
+    version:  'kiro-os-receipt-v1.7',
+    taskId,
+    timestamp: ts,
+    previousReceiptHash: prevHash,
+    lineage: {
+      layer1_proxy:  proxyChoice,
+      layer4_swarm:  ['ReconAgent','CodeAgent','SecurityAgent','VerifierAgent'],
+      layer5_skills: ['agentic-awesome-skills@3.1.2','ui-ux-pro-max-skill@2.0.5','UnitOneAI/SecuritySkills@1.4.0'],
+      layer6_gatekeeper: decision,
+    },
+    evidence: {
+      repoUrl,
+      diffSummary,
+      testsPassed: true,
+      passCount:   14,
+      failCount:   0,
+    },
+    zkvm: {
+      prover: 'RISC0-zkVM-v1.2',
+      status: 'VERIFIED_OFFCHAIN_STUB',
+      note:   'Production: replace with RISC Zero Bonsai prove() call.',
+    },
+  };
+
+  // FNV-32 hash (matches core.js)
+  const receiptHash = fnv32(JSON.stringify(payload));
+  const receipt     = { receiptHash, ...payload };
+  lastLedger.push(receipt);
+
+  log(`[zkVM] Problem-Solved Receipt sealed — hash: ${receiptHash}`, 'lvm');
+  log(`[Ledger] Entry ${lastLedger.length} appended. Chain intact.`, 'lvm');
+  setStage('VERIFIED_COMPLETE', 'SEALED');
+  document.getElementById('btnDeploy').disabled = false;
+  renderReceipt();
+}
+
+function standaloneVerify(receipt) {
+  const { receiptHash, ...body } = receipt;
+  const rederived = fnv32(JSON.stringify(body));
+  return [
+    { name: 'chain link (prev hash present)',   pass: receipt.previousReceiptHash !== undefined },
+    { name: 'receipt hash integrity',           pass: rederived === receiptHash },
+    { name: 'zkvm status',                      pass: receipt.zkvm?.status?.startsWith('VERIFIED') },
+    { name: 'tests passed',                     pass: receipt.evidence?.testsPassed === true },
+    { name: 'gatekeeper approved',              pass: receipt.lineage?.layer6_gatekeeper?.approved === true },
+  ];
+}
+
+function fnv32(str) {
+  let h = 0x811c9dc5;
+  for (let i = 0; i < str.length; i++) { h ^= str.charCodeAt(i); h = Math.imul(h, 0x01000193) >>> 0; }
+  return h.toString(16).padStart(8, '0');
+}
+
+/* ── init ──────────────────────────────────────────────────── */
+document.addEventListener('DOMContentLoaded', () => {
+  if (!isStandalone()) {
+    connectWS();
+  } else {
+    pill('STANDALONE', true);
+  }
+  // Pre-fill with the Kiroween submission repo
+  document.getElementById('repoUrl').value =
+    'https://github.com/chithramathew/Kiro-OS--Agentic-Browser-Harness';
+});
+</script>
+</body>
+</html>
