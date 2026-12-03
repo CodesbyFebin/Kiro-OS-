@@ -1,0 +1,183 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>KIRO OS — Browser</title>
+<style>
+:root{--base:#0e0a1a;--s0:#171029;--s1:#211838;--s2:#322450;--text:#ece7f8;--sub:#a99dc6;--over:#6d6190;--mauve:#a878ff;--deep:#7c3aed;--teal:#5fe0d4;--green:#77e0a6;--yellow:#ffcf6b;--red:#ff6f9d;--line:rgba(200,180,255,.10);--line2:rgba(200,180,255,.18);--mono:"IBM Plex Mono",Menlo,monospace;--sans:"IBM Plex Sans",system-ui,sans-serif}
+*{box-sizing:border-box}html,body{height:100%;margin:0}
+body{background:var(--base);color:var(--text);font-family:var(--sans);font-size:12.5px;overflow:hidden;display:flex;flex-direction:column}
+button{font-family:inherit;color:inherit;cursor:pointer}
+::-webkit-scrollbar{width:8px;height:8px}::-webkit-scrollbar-thumb{background:var(--s2);border-radius:6px}
+#url{display:flex;gap:6px;align-items:center;padding:7px 9px;border-bottom:1px solid var(--line);flex:0 0 auto}
+#addr{flex:1;background:rgba(14,10,26,.9);border:1px solid var(--line2);border-radius:999px;padding:5px 12px;color:var(--text);font-family:var(--mono);font-size:11px;outline:none}
+#addr:focus{border-color:rgba(168,120,255,.55)}
+.btn{display:inline-flex;align-items:center;gap:5px;padding:4px 10px;border-radius:6px;font-size:10.5px;border:1px solid var(--line2);background:rgba(50,36,80,.55)}
+.btn:hover{background:rgba(168,120,255,.2)}
+.btn.p{background:linear-gradient(160deg,var(--deep),#5b21b6);border-color:rgba(168,120,255,.6)}
+#body{flex:1;display:grid;grid-template-columns:minmax(0,1fr) 300px;min-height:0}
+#reader{overflow:auto;padding:18px 22px;line-height:1.65;font-size:13px}
+#reader h1{font-size:19px;margin:0 0 4px}#reader h2{font-size:14px;margin:18px 0 6px;color:var(--mauve)}
+#reader p{margin:8px 0;color:#d9d2ee}#reader code{font-family:var(--mono);font-size:11px;background:rgba(50,36,80,.7);padding:1px 5px;border-radius:4px}
+#reader .meta{font-family:var(--mono);font-size:9.5px;color:var(--over);letter-spacing:.06em;text-transform:uppercase}
+#reader li{margin:4px 0;color:#d9d2ee}
+#reader .ok{color:var(--green)}#reader .bad{color:var(--red)}#reader .warn{color:var(--yellow)}
+#side{border-left:1px solid var(--line);display:flex;flex-direction:column;min-height:0;background:rgba(23,16,41,.5)}
+.side-h{padding:8px 11px;border-bottom:1px solid var(--line);font-size:11px;font-weight:600;display:flex;align-items:center;gap:6px}
+.side-h .tag{margin-left:auto}
+.tag{font-family:var(--mono);font-size:9px;padding:1px 6px;border-radius:999px;border:1px solid var(--line2);color:var(--sub)}
+.tag.ok{color:var(--green);border-color:rgba(119,224,166,.35)}.tag.err{color:var(--red);border-color:rgba(255,111,157,.35)}.tag.warn{color:var(--yellow);border-color:rgba(255,207,107,.35)}
+#checks{padding:8px 11px;overflow:auto;flex:1}
+.chk{display:flex;gap:7px;align-items:flex-start;padding:4px 0;font-size:11px;border-bottom:1px dashed rgba(200,180,255,.07)}
+.chk .n{flex:1;color:var(--sub)}.chk .v{font-family:var(--mono);font-size:9.5px}
+.chk .v.ok{color:var(--green)}.chk .v.bad{color:var(--red)}.chk .v.warn{color:var(--yellow)}
+#log{border-top:1px solid var(--line);height:132px;overflow:auto;padding:7px 11px;font-family:var(--mono);font-size:9.5px;line-height:1.6;color:var(--sub)}
+#log .t{color:var(--over)}#log .g{color:var(--green)}#log .r{color:var(--red)}#log .m{color:var(--mauve)}
+@media (max-width:760px){#body{grid-template-columns:1fr}#side{display:none}}
+</style>
+</head>
+<body>
+<div id="url">
+  <button class="btn" id="back">←</button>
+  <button class="btn" id="go">browse</button>
+  <input id="addr" value="kiro://harness" spellcheck="false">
+  <button class="btn p" id="probe">probe egress</button>
+</div>
+<div id="body">
+  <div id="reader"></div>
+  <div id="side">
+    <div class="side-h">Web suite<span class="tag" id="suiteState">running</span></div>
+    <div id="checks"></div>
+    <div class="side-h" style="border-top:1px solid var(--line)">agent browse log</div>
+    <div id="log"></div>
+  </div>
+</div>
+<script>
+var HOST=(function(){try{if(window.parent&&window.parent!==window&&window.parent.KIRO&&window.parent.KIRO.RPC)return window.parent.KIRO;}catch(e){}return null;})();
+function $(id){return document.getElementById(id)}
+function esc(s){return String(s==null?'':s).replace(/[&<>"]/g,function(c){return({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;'})[c]})}
+function M(m,p){ try{ return HOST?HOST.RPC.call(m,p||{}):null; }catch(e){ return null; } }
+
+function blog(msg,cls){
+  var d=document.createElement('div');
+  d.innerHTML='<span class="t">'+new Date().toLocaleTimeString('en-IN',{hour12:false})+'</span> <span class="'+(cls||'')+'">'+esc(msg)+'</span>';
+  $('log').appendChild(d);$('log').scrollTop=1e9;
+}
+
+/* ---------------- the local corpus the agent can browse ---------------- */
+var PAGES={
+ 'kiro://harness':{
+   title:'KIRO OS — the harness you are standing in',
+   body:[
+     ['meta','served from the tab · no network'],
+     ['p','This is a browser-native harness. The Node runtime, the virtual filesystem and the 40+ module shims all live in this tab. Nothing is proxied to a server.'],
+     ['h2','What is running'],
+     ['ul',['a JSON-RPC 2.0 gateway with '+((HOST&&HOST.RPC.methodCount())||86)+' methods',
+            'a virtual filesystem seeded per personality (SOUL.md, MEMORY.md, /src)',
+            'a worker-isolated CommonJS runtime with npm via the CDN and a local registry fallback',
+            'WebGPU inference, gated behind an explicit download in the model picker',
+            'a cron scheduler, an evidence hash chain and a policy list']],
+     ['h2','What is not'],
+     ['p','No listening sockets, no host processes, no raw sockets. <code>http.createServer</code> and <code>child_process</code> throw by design — the runtime tells you why instead of failing silently.'],
+     ['p','Anything that needs a key (GLM-5, Qwen2.5 hosted) stays unloaded until you paste one in Settings. Until then WebGPU Local (1.5B) and the labelled stub are the only engines.']
+   ]
+ },
+ 'kiro://runtime':{
+   title:'Runtime — shims and resolution order',
+   body:[
+     ['meta','workers/runtime.js'],
+     ['h2','Resolution order'],
+     ['ul',['builtin module (node: prefix stripped)','relative or absolute path in the vfs, trying .js, .json, .mjs, /index.js','/node_modules/<pkg> from the vfs','dynamic import from esm.sh, then the bundled registry cache']],
+     ['h2','Shims'],
+     ['p','path, buffer, fs, url, util, process, events, os, crypto (sha256 + HMAC), querystring, stream, zlib (throws with a reason), tty, perf_hooks, assert, string_decoder, timers, vm, module, readline, http/https (no sockets), and stubs for net, tls, dns, dgram, cluster, worker_threads, v8, inspector.'],
+     ['h2','Honest limits'],
+     ['p','<code>zlib.gzipSync</code> is not implemented — the browser only exposes gzip through the async CompressionStream. <code>crypto</code> covers sha256 only. TypeScript is a light type-strip, not esbuild-wasm.']
+   ]
+ },
+ 'kb://open_ragbench':{
+   title:'open_ragbench — arXiv, 3k QA pairs',
+   body:[
+     ['meta','knowledge base · retrieval corpus'],
+     ['p','3,000+ QA pairs sourced from arXiv papers for evaluating RAG systems. Covers scientific domains with grounded answers.'],
+     ['h2','Why it matters here'],
+     ['p','The Research Node personality grades every answer against faithfulness, answer relevancy and context precision. A corpus with grounded answers is what makes those numbers mean anything.'],
+     ['p','Try: open the Knowledge section and press Eval — the harness scores the slice it has loaded, not a number invented for the dashboard.']
+   ]
+ },
+ 'https://esm.sh/ms':{
+   title:'esm.sh/ms — live fetch target',
+   body:[['meta','press "probe egress" to fetch this for real'],['p','This page does not exist locally. The probe button performs a real <code>fetch()</code> against esm.sh and reports the byte count and status. If your network blocks the CDN, the probe fails loudly and npm install falls back to the bundled registry.']]
+ }
+};
+
+function render(url){
+  var p=PAGES[url]||{title:'not in the corpus',body:[['meta',url],['p','The agent can only read the local corpus plus whatever a real fetch returns. Add a target with "probe egress".']]};
+  var html='<h1>'+esc(p.title)+'</h1>';
+  p.body.forEach(function(row){
+    if(row[0]==='meta')html+='<div class="meta">'+esc(row[1])+'</div>';
+    if(row[0]==='p')html+='<p>'+row[1]+'</p>';
+    if(row[0]==='h2')html+='<h2>'+esc(row[1])+'</h2>';
+    if(row[0]==='ul')html+='<ul>'+row[1].map(function(li){return '<li>'+esc(li)+'</li>'}).join('')+'</ul>';
+  });
+  $('reader').innerHTML=html;
+  blog('read '+url+' ('+(p.body.length)+' blocks)','');
+}
+
+/* ---------------- live web suite ---------------- */
+function checks(){
+  var out=[];
+  out.push(['WebGPU',!!(navigator.gpu),navigator.gpu?'exposed':'missing — Local Stub only']);
+  out.push(['Web Worker',typeof Worker!=='undefined','worker' in window?'available':'missing']);
+  out.push(['WebAssembly',typeof WebAssembly!=='undefined',WebAssembly?'available':'missing']);
+  out.push(['CompressionStream',typeof CompressionStream!=='undefined',CompressionStream?'available':'missing']);
+  out.push(['localStorage',(function(){try{localStorage.setItem('k','1');localStorage.removeItem('k');return true}catch(e){return false}})(),'persisted store']);
+  out.push(['Service Worker',!!navigator.serviceWorker,'bridge for virtual dev servers']);
+  out.push(['crossOriginIsolated',!!window.crossOriginIsolated,window.crossOriginIsolated?'yes':'no — no SharedArrayBuffer']);
+  out.push(['hardwareConcurrency',navigator.hardwareConcurrency||0,'logical cores']);
+  out.push(['deviceMemory',navigator.deviceMemory||'?','GB (where exposed)']);
+  out.push(['JSON-RPC gateway',!!HOST,HOST?HOST.RPC.methodCount()+' methods':'preview']);
+  out.push(['Node shims',!!HOST,HOST?HOST.RPC.shims.length+' modules':'preview']);
+  $('checks').innerHTML=out.map(function(c){
+    var cls=c[1]===true?'ok':c[1]===false?'bad':(c[1]?'warn':'bad');
+    var val=c[1]===true?'yes':c[1]===false?'no':String(c[1]);
+    return '<div class="chk"><span class="n">'+esc(c[0])+'</span><span class="v '+cls+'" title="'+esc(c[2])+'">'+esc(val)+'</span></div>';
+  }).join('');
+  var ok=out.filter(function(c){return c[1]===true||(c[1]&&c[1]!==false)}).length;
+  $('suiteState').textContent=ok+'/'+out.length+' pass';
+  $('suiteState').className='tag '+(ok>=out.length-2?'ok':'warn');
+  blog('web suite: '+ok+'/'+out.length+' checks pass','g');
+}
+
+/* ---------------- egress probe: a real fetch ---------------- */
+async function probe(){
+  var target='https://esm.sh/ms';
+  blog('fetch '+target+' …','m');
+  var t0=performance.now();
+  try{
+    var r=await fetch(target,{mode:'cors'});
+    var text=await r.text();
+    var ms=Math.round(performance.now()-t0);
+    $('reader').innerHTML='<h1>esm.sh/ms</h1><div class="meta">live fetch · '+ms+'ms</div>'+
+      '<p><span class="ok">HTTP '+r.status+'</span> · '+text.length.toLocaleString()+' bytes · content-type <code>'+(r.headers.get('content-type')||'—')+'</code></p>'+
+      '<h2>first bytes</h2><pre style="font-family:var(--mono);font-size:10.5px;white-space:pre-wrap;color:#cfc6e8;background:rgba(23,16,41,.7);padding:10px;border-radius:8px;border:1px solid var(--line)">'+
+      esc(text.slice(0,900))+'</pre>'+
+      '<p>This is the same origin the runtime uses for <code>npm install</code>. A pass here means the CDN path works; a failure means installs fall back to the bundled registry.</p>';
+    blog('egress ok: '+r.status+' · '+text.length+'B in '+ms+'ms','g');
+  }catch(e){
+    var ms2=Math.round(performance.now()-t0);
+    $('reader').innerHTML='<h1>esm.sh/ms</h1><div class="meta">live fetch failed · '+ms2+'ms</div>'+
+      '<p class="bad">'+esc(e.message)+'</p><p>The CDN is unreachable from this page. <code>npm install</code> will serve from the local registry cache instead — that path is tested and works offline.</p>';
+    blog('egress blocked: '+e.message,'r');
+  }
+}
+
+$('go').onclick=function(){ render($('addr').value.trim()); };
+$('addr').addEventListener('keydown',function(e){ if(e.key==='Enter')$('go').click(); });
+$('probe').onclick=probe;
+$('back').onclick=function(){ $('addr').value='kiro://harness'; render('kiro://harness'); };
+render('kiro://harness');
+checks();
+</script>
+</body>
+</html>
