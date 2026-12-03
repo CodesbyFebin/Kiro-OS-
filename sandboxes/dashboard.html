@@ -1,0 +1,317 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>KIRO OS — Sessions</title>
+<style>
+:root{--crust:#06030c;--base:#0e0a1a;--s0:#171029;--s1:#211838;--s2:#322450;--text:#ece7f8;--sub:#a99dc6;--over:#6d6190;
+--mauve:#a878ff;--deep:#7c3aed;--blue:#7fa6ff;--teal:#5fe0d4;--green:#77e0a6;--yellow:#ffcf6b;--red:#ff6f9d;
+--line:rgba(200,180,255,.10);--line2:rgba(200,180,255,.18);
+--sans:"IBM Plex Sans",ui-sans-serif,system-ui,sans-serif;--mono:"IBM Plex Mono",ui-monospace,Menlo,monospace}
+*{box-sizing:border-box}
+html,body{height:100%;margin:0}
+body{background:var(--base);color:var(--text);font-family:var(--sans);font-size:12.5px;overflow:hidden}
+button{font-family:inherit;color:inherit;cursor:pointer}
+::-webkit-scrollbar{width:8px;height:8px}::-webkit-scrollbar-thumb{background:var(--s2);border-radius:6px}
+.mono{font-family:var(--mono)}
+.eyebrow{font-family:var(--mono);font-size:9px;letter-spacing:.16em;text-transform:uppercase;color:var(--over)}
+.card{background:rgba(23,16,41,.7);border:1px solid var(--line);border-radius:10px;display:flex;flex-direction:column;min-height:0;overflow:hidden}
+.card-h{display:flex;align-items:center;gap:8px;padding:8px 11px;border-bottom:1px solid var(--line);font-size:11.5px;font-weight:600;flex:0 0 auto}
+.card-h .right{margin-left:auto;display:flex;gap:5px;align-items:center;font-weight:400}
+.card-b{padding:10px 11px;overflow:auto;min-height:0;flex:1}
+.tag{display:inline-flex;align-items:center;gap:4px;padding:1px 6px;border-radius:999px;font-family:var(--mono);font-size:9px;border:1px solid var(--line2);color:var(--sub);white-space:nowrap}
+.tag.ok{color:var(--green);border-color:rgba(119,224,166,.35);background:rgba(119,224,166,.08)}
+.tag.warn{color:var(--yellow);border-color:rgba(255,207,107,.35);background:rgba(255,207,107,.08)}
+.tag.err{color:var(--red);border-color:rgba(255,111,157,.35);background:rgba(255,111,157,.08)}
+.tag.mauve{color:var(--mauve);border-color:rgba(168,120,255,.4);background:rgba(168,120,255,.12)}
+.btn{display:inline-flex;align-items:center;gap:5px;padding:4px 9px;border-radius:6px;font-size:10.5px;border:1px solid var(--line2);background:rgba(50,36,80,.55)}
+.btn:hover{background:rgba(168,120,255,.2);border-color:rgba(168,120,255,.5)}
+.btn.p{background:linear-gradient(160deg,var(--deep),#5b21b6);border-color:rgba(168,120,255,.6)}
+.btn:disabled{opacity:.45;cursor:not-allowed}
+.bar{height:4px;border-radius:4px;background:var(--s1);overflow:hidden}
+.bar i{display:block;height:100%;background:linear-gradient(90deg,var(--deep),var(--mauve))}
+.kv{display:flex;justify-content:space-between;gap:8px;padding:3px 0;font-size:11px;border-bottom:1px dashed rgba(200,180,255,.07)}
+.kv:last-child{border:0}.kv span{color:var(--sub)}.kv b{font-family:var(--mono);font-weight:600}
+.empty{padding:14px;text-align:center;color:var(--over);font-size:11px}
+
+#wrap{display:grid;grid-template-columns:minmax(0,1.35fr) minmax(0,1fr);gap:10px;height:100%;padding:10px}
+#left{display:grid;grid-template-rows:auto minmax(0,1fr);gap:10px;min-height:0}
+#right{display:grid;grid-template-rows:auto auto auto auto minmax(0,1fr);gap:10px;min-height:0}
+#sessions .card-b{padding:6px 7px}
+.sess{display:grid;grid-template-columns:minmax(0,1fr) 96px;gap:8px;align-items:center;padding:7px 8px;border-radius:8px;cursor:pointer;border:1px solid transparent}
+.sess:hover{background:rgba(168,120,255,.08)}
+.sess.on{background:rgba(168,120,255,.14);border-color:rgba(168,120,255,.35)}
+.sess .t{font-size:12px;font-weight:600;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.sess .m{font-family:var(--mono);font-size:9.5px;color:var(--over);display:flex;gap:7px;margin-top:2px}
+.sess .tok{font-family:var(--mono);font-size:9.5px;color:var(--sub);text-align:right}
+#chat .card-b{padding:0;display:flex;flex-direction:column}
+#msgs{flex:1;overflow:auto;padding:12px;display:flex;flex-direction:column;gap:10px}
+.msg{max-width:86%;padding:8px 11px;border-radius:10px;font-size:12.5px;line-height:1.55;white-space:pre-wrap;word-break:break-word}
+.msg.u{align-self:flex-end;background:linear-gradient(160deg,rgba(124,58,237,.5),rgba(91,33,182,.4));border:1px solid rgba(168,120,255,.4)}
+.msg.a{align-self:flex-start;background:rgba(33,24,56,.75);border:1px solid var(--line2)}
+.msg.a .meta{display:block;font-family:var(--mono);font-size:9px;color:var(--over);margin-bottom:4px}
+.msg.a b{color:#fff}
+#composer{display:flex;gap:7px;padding:9px;border-top:1px solid var(--line);flex:0 0 auto;align-items:flex-end}
+#input{flex:1;min-height:34px;max-height:96px;resize:none;background:rgba(14,10,26,.9);border:1px solid var(--line2);border-radius:8px;padding:8px 10px;font-family:var(--sans);font-size:12.5px;color:var(--text);outline:none}
+#input:focus{border-color:rgba(168,120,255,.55)}
+#modelbar{display:flex;align-items:center;gap:6px;padding:7px 9px;border-bottom:1px solid var(--line);flex:0 0 auto;flex-wrap:wrap}
+select{background:rgba(14,10,26,.9);color:var(--text);border:1px solid var(--line2);border-radius:6px;padding:3px 6px;font-size:10.5px;font-family:var(--mono)}
+#prog{display:none;height:3px;background:var(--s1);flex:0 0 auto}
+#prog i{display:block;height:100%;width:0;background:linear-gradient(90deg,var(--deep),var(--teal));transition:width .3s}
+.agent{display:flex;align-items:center;gap:8px;padding:5px 0}
+.agent .av{width:22px;height:22px;border-radius:7px;display:grid;place-items:center;font-family:var(--mono);font-size:10px;background:rgba(168,120,255,.18);border:1px solid rgba(168,120,255,.35);color:var(--mauve)}
+.agent .nm{font-size:11.5px;font-weight:600}.agent .tk{font-family:var(--mono);font-size:9px;color:var(--over)}
+.skillrow{display:flex;align-items:center;gap:6px;padding:3px 0;font-size:11px}
+.dot{width:5px;height:5px;border-radius:50%;background:var(--green);flex:0 0 auto}
+.dot.off{background:var(--over)}
+.log{font-family:var(--mono);font-size:10px;line-height:1.65;display:grid;grid-template-columns:38px 46px minmax(0,1fr);gap:6px}
+.log .l{color:var(--over)}.log .s{color:var(--mauve)}.log .m{color:var(--sub);overflow:hidden;text-overflow:ellipsis}
+.log .lv-warn .m{color:var(--yellow)}.log .lv-err .m{color:var(--red)}
+.cron{display:grid;grid-template-columns:minmax(0,1fr) auto;gap:6px;padding:4px 0;font-size:11px;align-items:center;border-bottom:1px dashed rgba(200,180,255,.07)}
+.cron:last-child{border:0}
+.banner{display:none;padding:6px 10px;background:rgba(255,207,107,.1);border-bottom:1px solid rgba(255,207,107,.3);color:var(--yellow);font-family:var(--mono);font-size:9.5px}
+@media (max-width:820px){#wrap{grid-template-columns:1fr;grid-template-rows:auto minmax(0,1fr);overflow:auto}#right{grid-template-rows:none}#left{min-height:420px}}
+</style>
+</head>
+<body>
+<div id="wrap">
+  <div id="left">
+    <div class="card" id="sessions">
+      <div class="card-h">Sessions<span class="right"><span class="tag mauve" id="livecount">0 live</span><button class="btn" id="newsess">+ new</button></span></div>
+      <div class="card-b" id="sesslist"></div>
+    </div>
+    <div class="card" id="chat">
+      <div class="card-h">Streaming chat<span class="right"><span class="tag" id="engine">stub</span><span class="tag" id="tokmeter">0 tok</span></span></div>
+      <div id="modelbar">
+        <span class="eyebrow">model</span>
+        <select id="modelsel"></select>
+        <button class="btn p" id="dl">Download weights</button>
+        <span class="tag" id="mstate">unloaded</span>
+      </div>
+      <div id="prog"><i></i></div>
+      <div class="card-b"><div id="msgs"></div>
+        <div id="composer"><textarea id="input" rows="1" placeholder="Ask the harness — or press Download to put 1.5B on the GPU"></textarea><button class="btn p" id="send">send</button></div>
+      </div>
+    </div>
+  </div>
+
+  <div id="right">
+    <div class="card"><div class="card-h">Agent identity<span class="right" id="pname"></span></div><div class="card-b" id="identity"></div></div>
+    <div class="card"><div class="card-h">Daily cost<span class="right" id="costtoday"></span></div><div class="card-b" id="cost" style="padding:8px 11px"></div></div>
+    <div class="card"><div class="card-h">Workspace + skills<span class="right"><span class="tag" id="skillcount"></span></span></div><div class="card-b" id="workspace"></div></div>
+    <div class="card"><div class="card-h">Cron<span class="right"><span class="tag" id="cronstate"></span></span></div><div class="card-b" id="cron" style="padding:6px 11px"></div></div>
+    <div class="card"><div class="card-h">Nodes + gateway<span class="right"><span class="tag" id="nodecount"></span></span></div><div class="card-b" id="gateway"></div></div>
+  </div>
+</div>
+
+<script>
+/* ---- bridge: the live harness when embedded, a demo dataset when opened alone ---- */
+var HOST=(function(){try{if(window.parent&&window.parent!==window&&window.parent.KIRO&&window.parent.KIRO.RPC)return window.parent.KIRO;}catch(e){}return null;})();
+var DEMO={
+  sessions:[{id:'s1',title:'Refactor module resolver',personality:'kiro-dev',agent:'kiro-dev',model:'webgpu-local-1.5b',tokens:{in:41280,out:9120,limit:128000},cost:0,status:'live',messages:14},
+            {id:'s2',title:'t2-ragbench eval run 119',personality:'research',agent:'retriever',model:'webgpu-local-1.5b',tokens:{in:88210,out:20140,limit:128000},cost:0,status:'live',messages:23}],
+  agents:[{name:'kiro-dev',role:'build',status:'running',tokens:{in:4200,out:900}},{name:'reviewer',role:'diff review',status:'idle',tokens:{in:7300,out:1600}}],
+  skills:[{id:'repo-map',name:'repo-map',enabled:true,runs:37},{id:'test-driven',name:'test-driven',enabled:true,runs:12},{id:'ragas-eval',name:'ragas-eval',enabled:false,runs:4}],
+  cron:[{id:'c1',name:'gateway.health',expr:'*/5 * * * *',status:'ok',next:Date.now()+180000},{id:'c2',name:'node.probe',expr:'*/15 * * * *',status:'err',next:Date.now()+600000}],
+  nodes:[{name:'tab-main',kind:'browser',status:'up',ms:4},{name:'webgpu-0',kind:'gpu',status:'idle',ms:0},{name:'node-ios',kind:'remote',status:'degraded',ms:240}],
+  logs:[{t:Date.now()-40000,level:'info',src:'gateway',msg:'harness allocated'},{t:Date.now()-20000,level:'warn',src:'cron',msg:'vfs.snapshot exceeded budget'},{t:Date.now(),level:'err',src:'cron',msg:'node.probe failed'}],
+  files:['/workspace/SOUL.md','/workspace/MEMORY.md','/workspace/package.json','/workspace/src/index.js'],
+  models:[{id:'webgpu-local-1.5b',name:'WebGPU Local (1.5B)',size:'~900 MB',needs:'Chrome 113+',state:'unloaded'},{id:'local-stub',name:'Local Stub (0 MB)',size:'0 MB',needs:'any',state:'ready'}],
+  personality:{name:'Kiro Dev',prompt:'You are Kiro Dev.'},
+  cost:{spark:'',today:3.4,budget:12}
+};
+function call(m,p){ if(HOST) return HOST.RPC.call(m,p||{}); return null; }
+function M(m,p){ try{ return call(m,p); }catch(e){ console.warn(m,e); return null; } }
+function $(id){return document.getElementById(id)}
+function esc(s){return String(s==null?'':s).replace(/[&<>"]/g,function(c){return({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;'})[c]})}
+function nf(n){if(n>=1e6)return (n/1e6).toFixed(1)+'M';if(n>=1e3)return (n/1e3).toFixed(n>=1e4?0:1)+'k';return String(n)}
+function money(n){return '$'+(Math.round(n*100)/100).toFixed(2)}
+function hhmm(t){var d=new Date(t);return String(d.getHours()).padStart(2,'0')+':'+String(d.getMinutes()).padStart(2,'0')}
+
+var live=!!HOST, sel=null;
+if(!live){
+  var b=document.createElement('div');b.className='banner';b.style.display='block';
+  b.textContent='standalone preview — demo data. Open index.html for the live harness.';
+  document.body.insertBefore(b,document.body.firstChild);
+}
+
+/* ---------- sessions ---------- */
+function renderSessions(){
+  var rows=M('session.list')||DEMO.sessions;
+  if(!sel&&rows[0])sel=rows[0].id;
+  $('livecount').textContent=rows.filter(function(s){return s.status==='live'}).length+' live';
+  $('sesslist').innerHTML=rows.map(function(s){
+    var used=s.tokens.in+s.tokens.out, pct=Math.min(100,Math.round(used/s.tokens.limit*100));
+    return '<div class="sess'+(s.id===sel?' on':'')+'" data-id="'+s.id+'">'+
+      '<div><div class="t">'+esc(s.title)+'</div><div class="m"><span>'+esc(s.personality)+'</span><span>'+esc(s.agent)+'</span>'+
+      '<span class="tag '+(s.status==='live'?'ok':s.status==='archived'?'':'warn')+'">'+s.status+'</span></div></div>'+
+      '<div class="tok">'+nf(used)+' / '+nf(s.tokens.limit)+'<div class="bar" style="margin-top:4px"><i style="width:'+pct+'%"></i></div></div></div>';
+  }).join('')||'<div class="empty">no sessions</div>';
+  document.querySelectorAll('.sess').forEach(function(n){n.onclick=function(){sel=n.dataset.id;renderSessions();$('msgs').innerHTML='';pushAgent('Session switched to '+n.querySelector('.t').textContent+'.','system');};});
+  renderTok();
+}
+function renderTok(){
+  var rows=M('session.list')||DEMO.sessions, s=rows.filter(function(x){return x.id===sel})[0];
+  if(s)$('tokmeter').textContent=nf(s.tokens.in+s.tokens.out)+' tok · '+money(s.cost);
+}
+
+/* ---------- identity / cost / workspace / cron / gateway ---------- */
+function renderIdentity(){
+  var id=M('agent.identity')||{personality:DEMO.personality.name,agents:DEMO.agents.map(function(a){return a.name}),model:'webgpu-local-1.5b',prompt:DEMO.personality.prompt};
+  var agents=M('agent.list')||DEMO.agents;
+  $('pname').innerHTML='<span class="tag mauve">'+esc(id.personality)+'</span>';
+  $('identity').innerHTML=
+    '<div class="kv"><span>personality</span><b>'+esc(id.personality)+'</b></div>'+
+    '<div class="kv"><span>model</span><b>'+esc(id.model)+'</b></div>'+
+    '<div class="kv"><span>agents</span><b>'+agents.length+'</b></div>'+
+    '<div style="margin-top:8px">'+agents.map(function(a){
+      return '<div class="agent"><div class="av">'+esc(a.name.slice(0,2))+'</div><div><div class="nm">'+esc(a.name)+
+      ' <span class="tag '+(a.status==='running'?'ok':a.status==='paused'?'warn':'')+'">'+esc(a.status)+'</span></div>'+
+      '<div class="tk">'+esc(a.role)+' · '+nf(a.tokens.in+a.tokens.out)+' tok</div></div></div>';
+    }).join('')+'</div>'+
+    '<div class="eyebrow" style="margin-top:8px">system prompt</div>'+
+    '<div class="mono" style="font-size:10px;color:var(--sub);line-height:1.5;margin-top:3px;max-height:52px;overflow:hidden">'+esc(id.prompt)+'</div>';
+}
+function renderCost(){
+  var sum=M('cost.summary')||{today:DEMO.cost.today,budget:DEMO.cost.budget,total:31.4,avg:2.24,days:14};
+  var spark=(M('cost.sparkline',{w:260,h:44})||{}).svg||'';
+  $('costtoday').innerHTML='<span class="tag '+(sum.today>sum.budget?'err':'ok')+'">'+money(sum.today)+' / '+money(sum.budget)+'</span>';
+  $('cost').innerHTML=spark+
+    '<div style="display:flex;justify-content:space-between;margin-top:6px">'+
+    '<span class="eyebrow">14 days</span><span class="mono" style="font-size:10px;color:var(--sub)">total '+money(sum.total)+' · avg '+money(sum.avg)+'/d</span></div>';
+}
+function renderWorkspace(){
+  var files=(M('file.tree',{dir:'/workspace'})||[]).map(function(f){return f.path});
+  if(!files.length)files=DEMO.files;
+  var skills=M('skill.list')||DEMO.skills;
+  var on=skills.filter(function(s){return s.enabled});
+  $('skillcount').textContent=on.length+'/'+skills.length+' skills';
+  $('workspace').innerHTML=
+    '<div class="eyebrow">workspace files</div>'+
+    '<div style="margin:4px 0 8px">'+files.slice(0,7).map(function(f){
+      return '<div class="mono" style="font-size:10px;color:var(--sub);padding:1px 0">'+esc(f.replace('/workspace',''))+'</div>';
+    }).join('')+'</div>'+
+    '<div class="eyebrow">active skills</div>'+
+    '<div style="margin-top:3px">'+skills.map(function(s){
+      return '<div class="skillrow"><span class="dot'+(s.enabled?'':' off')+'"></span><span>'+esc(s.name)+'</span>'+
+      '<span class="mono" style="margin-left:auto;font-size:9px;color:var(--over)">'+s.runs+' runs</span></div>';
+    }).join('')+'</div>';
+}
+function renderCron(){
+  var rows=M('cron.list')||DEMO.cron;
+  var bad=rows.filter(function(c){return c.status==='err'}).length;
+  $('cronstate').innerHTML='<span class="tag '+(bad?'err':'ok')+'">'+(rows.length-bad)+'/'+rows.length+' ok</span>';
+  $('cron').innerHTML=rows.map(function(c){
+    return '<div class="cron"><div><span class="mono" style="font-size:10.5px">'+esc(c.name)+'</span>'+
+    '<div class="mono" style="font-size:9px;color:var(--over)">'+esc(c.expr)+' · next '+hhmm(c.next)+'</div></div>'+
+    '<span class="tag '+(c.status==='ok'?'ok':c.status==='err'?'err':'warn')+'">'+c.status+'</span></div>';
+  }).join('');
+}
+function renderGateway(){
+  var nodes=M('node.list')||DEMO.nodes;
+  var logs=M('gateway.logs',{limit:9})||DEMO.logs;
+  $('nodecount').innerHTML='<span class="tag '+(nodes.every(function(n){return n.status==='up'})?'ok':'warn')+'">'+
+    nodes.filter(function(n){return n.status==='up'}).length+'/'+nodes.length+' up</span>';
+  $('gateway').innerHTML=
+    nodes.map(function(n){return '<div class="kv"><span>'+esc(n.name)+' <span class="mono" style="font-size:9px;color:var(--over)">'+esc(n.kind)+'</span></span>'+
+      '<b style="color:'+(n.status==='up'?'var(--green)':n.status==='degraded'?'var(--yellow)':'var(--red)')+'">'+n.status+' '+n.ms+'ms</b></div>'}).join('')+
+    '<div class="eyebrow" style="margin:8px 0 4px">gateway log</div>'+
+    '<div class="log">'+logs.map(function(l){
+      return '<span class="l">'+hhmm(l.t)+'</span><span class="s">'+esc(l.src)+'</span><span class="m lv-'+l.level+'">'+esc(l.msg)+'</span>';
+    }).join('')+'</div>';
+}
+
+/* ---------- chat ---------- */
+function pushUser(text){
+  var d=document.createElement('div');d.className='msg u';d.textContent=text;$('msgs').appendChild(d);$('msgs').scrollTop=1e9;
+}
+function pushAgent(text,meta){
+  var d=document.createElement('div');d.className='msg a';
+  d.innerHTML='<span class="meta">'+esc(meta||'agent')+'</span><span class="body"></span>';
+  d.querySelector('.body').textContent=text;$('msgs').appendChild(d);$('msgs').scrollTop=1e9;return d;
+}
+var chatHistory=[];
+function send(){
+  var v=$('input').value.trim(); if(!v)return;
+  $('input').value='';pushUser(v);
+  var bubble=pushAgent('','…');
+  var body=bubble.querySelector('.body'), acc='';
+  chatHistory.push({role:'user',content:v});
+  var sid=sel||(M('session.create',{title:v.slice(0,42)})||{}).id;
+
+  if(HOST&&HOST.Model){
+    $('engine').textContent=HOST.Model.state==='ready'?'webgpu':'stub';
+    HOST.Model.chat({
+      sessionId:sid, messages:chatHistory.slice(-8),
+      onToken:function(t){acc+=t;body.textContent=acc;$('msgs').scrollTop=1e9;},
+      onDone:function(r){
+        chatHistory.push({role:'assistant',content:r.text});
+        bubble.querySelector('.meta').textContent=(r.engine==='webgpu'?'WebGPU Local (1.5B)':'local stub · no weights')+' · '+r.tokensOut+' tok · '+r.ms+'ms';
+        $('engine').textContent=r.engine==='webgpu'?'webgpu':'stub';
+        renderSessions();renderCost();
+      }
+    }).catch(function(e){
+      bubble.querySelector('.meta').textContent='error';
+      body.textContent='Model call failed: '+e.message+'\n\nThe stub stays available — pick Local Stub in the model bar, or press Download to retry WebGPU.';
+    });
+  }else{
+    var lines=['**'+DEMO.personality.name+' · standalone preview**','','The harness is not attached in this preview, so this reply is local demo text. Open index.html and this panel streams from the real model engine — WebGPU Local (1.5B) once the weights are downloaded, otherwise the labelled stub.','','You said: "'+v+'"'];
+    var txt=lines.join('\n'),i=0;
+    (function tick(){ if(i>=txt.length){return;} var c=txt.slice(i,i+3);i+=3;acc+=c;body.textContent=acc;$('msgs').scrollTop=1e9;setTimeout(tick,14);})();
+    bubble.querySelector('.meta').textContent='standalone preview';
+  }
+}
+
+/* ---------- model bar ---------- */
+function renderModels(){
+  var rows=M('model.list')||DEMO.models, st=HOST&&HOST.Model?HOST.Model.status():{state:'unloaded'};
+  var cur=(M('model.active')||{id:'webgpu-local-1.5b'}).id;
+  $('modelsel').innerHTML=rows.map(function(m){
+    return '<option value="'+m.id+'"'+(m.id===cur?' selected':'')+'>'+esc(m.name)+' · '+esc(m.size)+'</option>';
+  }).join('');
+  $('mstate').textContent=st.state+(st.pct?(' '+st.pct+'%'):'');
+  $('mstate').className='tag '+(st.state==='ready'?'ok':st.state==='error'?'err':st.state==='downloading'?'warn':'');
+  var spec=rows.filter(function(m){return m.id===cur})[0]||rows[0];
+  $('dl').disabled=!HOST||cur==='local-stub';
+  $('dl').textContent=cur==='local-stub'?'no weights needed':(st.state==='ready'?'reload weights':'Download weights');
+}
+$('modelsel').onchange=function(){
+  M('model.select',{id:this.value});
+  if(HOST&&HOST.Shell)HOST.Shell.toast('model → '+this.value);
+  renderModels();
+};
+$('dl').onclick=function(){
+  if(!HOST||!HOST.Model)return;
+  var btn=this;btn.disabled=true;btn.textContent='downloading…';
+  $('prog').style.display='block';
+  HOST.Model.on('progress',function(p){$('prog').firstElementChild.style.width=(p.pct||0)+'%';$('mstate').textContent='downloading '+(p.pct||0)+'%';$('mstate').className='tag warn';});
+  HOST.Model.load($('modelsel').value).then(function(st){
+    btn.textContent='reload weights';btn.disabled=false;
+    $('prog').style.display='none';
+    pushAgent('Weights ready on '+st.backend+'. Ask me to write the diff now.','webgpu local · 1.5B');
+    renderModels();
+  }).catch(function(e){
+    btn.disabled=false;btn.textContent='Download weights';
+    $('prog').style.display='none';
+    $('mstate').textContent='error';$('mstate').className='tag err';
+    pushAgent('Download failed: '+e.message+'\n\nThe harness keeps running on the labelled stub. Common causes: no WebGPU in this browser, a blocked CDN, or the tab being backgrounded during the fetch.','error');
+  });
+};
+$('send').onclick=send;
+$('input').addEventListener('keydown',function(e){if(e.key==='Enter'&&!e.shiftKey){e.preventDefault();send();}});
+$('newsess').onclick=function(){
+  var s=M('session.create',{title:'new session'});
+  if(s&&s.id){sel=s.id;renderSessions();}
+  else if(!HOST){DEMO.sessions.unshift({id:'s'+(Date.now()),title:'new session',personality:'kiro-dev',agent:'kiro-dev',model:'local-stub',tokens:{in:0,out:0,limit:128000},cost:0,status:'live',messages:0});renderSessions();}
+};
+
+function renderAll(){renderSessions();renderIdentity();renderCost();renderWorkspace();renderCron();renderGateway();renderModels();}
+renderAll();
+if(HOST&&HOST.Model)HOST.Model.on('status',renderModels);
+if(HOST){setInterval(function(){renderGateway();renderCron();},5000);}
+window.KIRO_ON_STORE=function(){renderAll();};
+pushAgent('Harness attached. '+ (HOST? (HOST.RPC.methodCount()+' JSON-RPC methods, '+HOST.RPC.shims.length+' node shims.') : 'Preview mode.')+'\n\nPress Download in the model bar to put Qwen2.5-Coder 1.5B (4-bit, ~900 MB) on the GPU. Until then every reply here is the labelled local stub — no weights, no invented facts.','kiro os');
+</script>
+</body>
+</html>
