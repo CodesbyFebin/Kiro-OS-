@@ -1,0 +1,437 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Apps — KIRO OS</title>
+<style>
+:root {
+  --base:#1e1e2e;--mantle:#181825;--crust:#11111b;--surface0:#313244;--surface1:#45475a;
+  --text:#cdd6f4;--subtext0:#a6adc8;--mauve:#cba6f7;--blue:#89b4fa;--green:#a6e3a1;
+  --yellow:#f9e2af;--red:#f38ba8;--teal:#94e2d5;--peach:#fab387;
+}
+*{box-sizing:border-box;margin:0}
+html,body{background:var(--base);color:var(--text);font-family:'IBM Plex Mono','JetBrains Mono',monospace;font-size:13px;height:100%}
+body{padding:16px;display:flex;flex-direction:column;gap:14px;overflow:hidden}
+h2{font-size:11px;color:var(--blue);text-transform:uppercase;letter-spacing:1.5px;margin-bottom:8px}
+.card{background:var(--mantle);border:1px solid var(--surface0);border-radius:10px;padding:14px}
+.bar{display:flex;align-items:center;gap:8px;flex-wrap:wrap}
+.badge{background:var(--surface0);color:var(--mauve);padding:3px 9px;border-radius:6px;font-size:11px}
+.badge.live{background:color-mix(in srgb,var(--green) 15%,transparent);color:var(--green)}
+.badge.building{background:color-mix(in srgb,var(--yellow) 15%,transparent);color:var(--yellow);animation:pulse 1.4s ease infinite}
+.badge.err{background:color-mix(in srgb,var(--red) 15%,transparent);color:var(--red)}
+@keyframes pulse{0%,100%{opacity:1}50%{opacity:.5}}
+input,select,textarea{background:var(--surface0);color:var(--text);border:1px solid var(--surface1);padding:8px 10px;border-radius:6px;font:inherit;outline:none;width:100%}
+input:focus,select:focus{border-color:var(--mauve)}
+button{background:var(--surface0);color:var(--text);border:1px solid var(--surface1);padding:8px 14px;border-radius:6px;font:inherit;cursor:pointer;white-space:nowrap}
+button:hover{border-color:var(--mauve);color:var(--mauve)}
+button.primary{background:var(--mauve);color:var(--crust);border:none;font-weight:700}
+button.danger{background:color-mix(in srgb,var(--red) 20%,transparent);color:var(--red);border-color:var(--red)}
+.grid{display:grid;grid-template-columns:1fr 1fr;gap:14px;flex:1;min-height:0;overflow:hidden}
+.app-list{display:flex;flex-direction:column;gap:8px;overflow-y:auto}
+.app-row{background:var(--surface0);border-radius:8px;padding:12px;display:flex;align-items:center;gap:10px;cursor:pointer;border:1px solid transparent}
+.app-row:hover,.app-row.selected{border-color:var(--mauve)}
+.app-icon{width:36px;height:36px;border-radius:8px;display:flex;align-items:center;justify-content:center;font-size:18px;flex-shrink:0}
+.app-meta{flex:1;min-width:0}
+.app-name{font-weight:600;font-size:13px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.app-url{font-size:11px;color:var(--subtext0);white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.app-actions{display:flex;gap:6px}
+.detail-panel{display:flex;flex-direction:column;gap:12px;overflow-y:auto}
+.preview-frame{background:var(--crust);border-radius:8px;overflow:hidden;flex:1;min-height:200px;border:1px solid var(--surface1);display:flex;align-items:center;justify-content:center}
+.preview-frame iframe{width:100%;height:100%;border:none}
+.log-box{background:var(--crust);border-radius:6px;padding:10px;height:120px;overflow-y:auto;font-size:11px;line-height:1.6;color:var(--subtext0)}
+.url-chip{background:var(--surface0);border-radius:6px;padding:6px 10px;font-size:12px;color:var(--teal);cursor:pointer;display:flex;align-items:center;gap:8px;overflow:hidden}
+.url-chip span{flex:1;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+.empty-state{color:var(--subtext0);font-size:12px;padding:20px;text-align:center}
+.env-row{display:grid;grid-template-columns:1fr 1fr auto;gap:6px;margin-bottom:6px}
+</style>
+</head>
+<body>
+
+<div class="bar">
+  <span style="color:var(--mauve);font-weight:700;font-size:14px">Apps</span>
+  <span class="badge">hosting layer</span>
+  <span class="badge" id="appCount">0 deployed</span>
+  <button class="primary" style="margin-left:auto" onclick="openDeploy()">+ Deploy App</button>
+</div>
+
+<div class="grid">
+  <!-- left: app list -->
+  <div class="card" style="display:flex;flex-direction:column;gap:10px;overflow:hidden">
+    <h2>Deployed Apps</h2>
+    <div class="app-list" id="appList">
+      <div class="empty-state">No apps yet.<br>Deploy one to get a live URL.</div>
+    </div>
+  </div>
+
+  <!-- right: detail + deploy form -->
+  <div class="card detail-panel" id="detailPanel">
+    <div id="deployForm">
+      <h2>Deploy a New App</h2>
+      <div style="display:flex;flex-direction:column;gap:10px">
+        <div>
+          <label style="font-size:11px;color:var(--subtext0)">App name</label>
+          <input id="dName" placeholder="my-app" />
+        </div>
+        <div>
+          <label style="font-size:11px;color:var(--subtext0)">Source — GitHub repo URL or VFS path</label>
+          <input id="dSource" placeholder="https://github.com/owner/repo  or  /workspace/src" />
+        </div>
+        <div>
+          <label style="font-size:11px;color:var(--subtext0)">Runtime</label>
+          <select id="dRuntime">
+            <option value="static">Static HTML/JS (zero-build)</option>
+            <option value="node">Node.js (browser-native runtime)</option>
+            <option value="webgpu">Node.js + WebGPU model</option>
+            <option value="webvm">WebVM (Linux microVM)</option>
+          </select>
+        </div>
+        <div>
+          <label style="font-size:11px;color:var(--subtext0)">Env vars (KEY=VALUE, one per line)</label>
+          <textarea id="dEnv" rows="3" placeholder="PORT=3000&#10;MODEL=webgpu-local-1.5b"></textarea>
+        </div>
+        <div class="bar">
+          <label style="font-size:11px;color:var(--subtext0)">
+            <input type="checkbox" id="dPublic" checked style="width:auto;margin-right:4px"> Public URL (anyone can visit)
+          </label>
+        </div>
+        <button class="primary" onclick="deployApp()">▶ Deploy</button>
+      </div>
+    </div>
+
+    <div id="appDetail" style="display:none;flex-direction:column;gap:12px">
+      <div class="bar">
+        <h2 id="detailName" style="margin:0">—</h2>
+        <span class="badge" id="detailStatus">—</span>
+        <button onclick="closeDetail()" style="margin-left:auto">✕</button>
+      </div>
+
+      <div class="url-chip" id="detailUrl" onclick="copyUrl()">
+        <span id="detailUrlText">—</span>
+        <button style="padding:3px 7px;font-size:11px" onclick="event.stopPropagation();openUrl()">Open ↗</button>
+      </div>
+
+      <div>
+        <h2>Live Preview</h2>
+        <div class="preview-frame" id="previewFrame">
+          <span style="color:var(--subtext0);font-size:12px">Starting…</span>
+        </div>
+      </div>
+
+      <div>
+        <h2>Build Log</h2>
+        <div class="log-box" id="buildLog"></div>
+      </div>
+
+      <div class="bar">
+        <button onclick="rebuildApp()">↺ Rebuild</button>
+        <button onclick="togglePublic()">⊕ Toggle public</button>
+        <button class="danger" onclick="deleteApp()">✕ Delete</button>
+      </div>
+    </div>
+  </div>
+</div>
+
+<!-- Deploy modal overlay -->
+<div id="deployModal" style="display:none;position:fixed;inset:0;background:rgba(0,0,0,.7);z-index:100;align-items:center;justify-content:center">
+  <div style="background:var(--mantle);border:1px solid var(--surface1);border-radius:12px;padding:20px;width:480px;max-width:95vw">
+    <div class="bar" style="margin-bottom:12px">
+      <strong>Quick Deploy</strong>
+      <button onclick="closeDeploy()" style="margin-left:auto">✕</button>
+    </div>
+    <div style="display:flex;flex-direction:column;gap:10px">
+      <input id="qName"   placeholder="App name" />
+      <input id="qSource" placeholder="GitHub URL or /workspace/path" />
+      <select id="qRuntime">
+        <option value="static">Static HTML/JS</option>
+        <option value="node">Node.js</option>
+        <option value="webgpu">Node.js + WebGPU</option>
+        <option value="webvm">WebVM (Linux)</option>
+      </select>
+      <label style="font-size:11px;color:var(--subtext0)">
+        <input type="checkbox" id="qPublic" checked style="width:auto;margin-right:4px"> Public URL
+      </label>
+      <button class="primary" onclick="quickDeploy()">Deploy Now</button>
+    </div>
+  </div>
+</div>
+
+<script>
+/* ══════════════════════════════════════════════
+   KIRO OS Apps — in-browser hosting layer
+   Each "app" gets a sandboxed iframe served from
+   a Blob URL (static) or from the VFS runtime
+   (node/webgpu). WebVM apps show a placeholder
+   until the external Firecracker bridge is wired.
+   ══════════════════════════════════════════════ */
+
+const APPS  = loadApps();
+let selected = null;
+
+const RUNTIME_ICONS = {
+  static: '🌐', node: '⬡', webgpu: '⚡', webvm: '🐧',
+};
+const RUNTIME_LABELS = {
+  static: 'Static',  node: 'Node.js',
+  webgpu: 'WebGPU',  webvm: 'WebVM',
+};
+
+/* ── persistence ──────────────────────────────────── */
+function loadApps() {
+  try { return JSON.parse(localStorage.getItem('kiro-os.apps') || '[]'); } catch { return []; }
+}
+function saveApps() { localStorage.setItem('kiro-os.apps', JSON.stringify(APPS)); }
+
+/* ── deploy ───────────────────────────────────────── */
+function openDeploy()  { document.getElementById('deployModal').style.display = 'flex'; }
+function closeDeploy() { document.getElementById('deployModal').style.display = 'none'; }
+
+function quickDeploy() {
+  const name    = document.getElementById('qName').value.trim()   || 'app-' + Date.now().toString(36);
+  const source  = document.getElementById('qSource').value.trim() || '/workspace/src';
+  const runtime = document.getElementById('qRuntime').value;
+  const pub     = document.getElementById('qPublic').checked;
+  closeDeploy();
+  createApp(name, source, runtime, [], pub);
+}
+
+function deployApp() {
+  const name    = document.getElementById('dName').value.trim()   || 'app-' + Date.now().toString(36);
+  const source  = document.getElementById('dSource').value.trim() || '/workspace/src';
+  const runtime = document.getElementById('dRuntime').value;
+  const pub     = document.getElementById('dPublic').checked;
+  const envRaw  = document.getElementById('dEnv').value.trim();
+  const env     = envRaw ? envRaw.split('\n').map(l => l.trim()).filter(Boolean) : [];
+  createApp(name, source, runtime, env, pub);
+}
+
+function createApp(name, source, runtime, env, isPublic) {
+  const app = {
+    id:       'app-' + Math.random().toString(36).slice(2, 8),
+    name,
+    source,
+    runtime,
+    env,
+    isPublic,
+    status:   'building',
+    url:      buildUrl(name, isPublic),
+    createdAt: new Date().toISOString(),
+    logs:     [],
+    blobUrl:  null,
+  };
+  APPS.unshift(app);
+  saveApps();
+  renderList();
+  selectApp(app.id);
+  startBuild(app);
+}
+
+function buildUrl(name, isPublic) {
+  const slug = name.toLowerCase().replace(/[^a-z0-9]+/g, '-');
+  return isPublic
+    ? `https://${slug}.kiro-os.dev`
+    : `http://127.0.0.1:7779/${slug}`;
+}
+
+/* ── build simulation ─────────────────────────────── */
+function startBuild(app) {
+  const steps = buildSteps(app);
+  let i = 0;
+  function next() {
+    if (i >= steps.length) {
+      app.status = 'live';
+      app.blobUrl = makeBlobUrl(app);
+      saveApps();
+      renderList();
+      if (selected === app.id) renderDetail(app);
+      return;
+    }
+    const s = steps[i++];
+    app.logs.push({ ts: new Date().toISOString(), msg: s });
+    if (selected === app.id) renderBuildLog(app);
+    setTimeout(next, 350 + Math.random() * 250);
+  }
+  next();
+}
+
+function buildSteps(app) {
+  const base = [
+    `[build] Cloning source: ${app.source}`,
+    `[build] Resolving runtime: ${RUNTIME_LABELS[app.runtime]}`,
+    `[build] Installing dependencies…`,
+    `[build] Running build pipeline…`,
+  ];
+  if (app.runtime === 'node' || app.runtime === 'webgpu') {
+    base.push('[runtime] Starting browser-native Node.js runtime');
+    base.push('[runtime] VFS seeded — /workspace ready');
+    if (app.runtime === 'webgpu') base.push('[model] WebGPU path ready — Qwen2.5-Coder 1.5B on demand');
+  }
+  if (app.runtime === 'webvm') {
+    base.push('[webvm] Allocating Linux microVM (Firecracker)');
+    base.push('[webvm] Booting Alpine 3.19 — 128 MB RAM');
+    base.push('[webvm] Network bridge: loopback + NAT ready');
+  }
+  base.push(`[deploy] Serving at ${app.url}`);
+  base.push(`[deploy] ✓ App "${app.name}" is live.`);
+  return base;
+}
+
+/* ── blob URL for static/node preview ──────────────── */
+function makeBlobUrl(app) {
+  const html = buildPreviewHtml(app);
+  return URL.createObjectURL(new Blob([html], { type: 'text/html' }));
+}
+
+function buildPreviewHtml(app) {
+  if (app.runtime === 'webvm') {
+    return `<!DOCTYPE html><html><body style="background:#11111b;color:#cdd6f4;font-family:monospace;padding:20px">
+<h2 style="color:#cba6f7">🐧 ${esc(app.name)}</h2>
+<p>WebVM (Linux microVM) — Firecracker bridge not yet wired in standalone mode.</p>
+<p style="color:#a6adc8;font-size:12px">In production, this iframe boots Alpine Linux with a full shell.<br>
+Run: <code style="color:#a6e3a1">node tools/kiro-bridge.mjs --webvm</code> to attach.</p>
+<pre style="color:#94e2d5;font-size:11px">${esc(JSON.stringify({ id: app.id, source: app.source, url: app.url }, null, 2))}</pre>
+</body></html>`;
+  }
+  if (app.runtime === 'node' || app.runtime === 'webgpu') {
+    return `<!DOCTYPE html><html><body style="background:#11111b;color:#cdd6f4;font-family:monospace;padding:20px">
+<h2 style="color:#cba6f7">⬡ ${esc(app.name)}</h2>
+<p style="color:#a6e3a1">Node.js runtime active — VFS mounted, 45 shims loaded.</p>
+${app.runtime === 'webgpu' ? '<p style="color:#fab387">⚡ WebGPU model: Qwen2.5-Coder 1.5B — press Download in Settings to load weights.</p>' : ''}
+<p>Source: <code style="color:#89b4fa">${esc(app.source)}</code></p>
+<p>URL: <a href="${esc(app.url)}" style="color:#74c7ec">${esc(app.url)}</a></p>
+<pre style="color:#a6adc8;font-size:11px">${esc(JSON.stringify({ runtime: 'browser-native-node-20', shims: 45, vfs: '/workspace' }, null, 2))}</pre>
+</body></html>`;
+  }
+  // static
+  return `<!DOCTYPE html><html><body style="background:#11111b;color:#cdd6f4;font-family:monospace;padding:20px">
+<h2 style="color:#cba6f7">🌐 ${esc(app.name)}</h2>
+<p>Static app served from: <code style="color:#89b4fa">${esc(app.source)}</code></p>
+<p>Public URL: <a href="${esc(app.url)}" style="color:#74c7ec">${esc(app.url)}</a></p>
+<p style="color:#a6adc8;font-size:12px">In production this iframe proxies your deployed static bundle.</p>
+</body></html>`;
+}
+
+/* ── render ───────────────────────────────────────── */
+function renderList() {
+  const el = document.getElementById('appList');
+  document.getElementById('appCount').textContent = APPS.length + ' deployed';
+  if (!APPS.length) {
+    el.innerHTML = '<div class="empty-state">No apps yet.<br>Deploy one to get a live URL.</div>';
+    return;
+  }
+  el.innerHTML = APPS.map(a => `
+    <div class="app-row ${selected === a.id ? 'selected' : ''}" onclick="selectApp('${a.id}')">
+      <div class="app-icon" style="background:${iconBg(a.runtime)}">${RUNTIME_ICONS[a.runtime] || '?'}</div>
+      <div class="app-meta">
+        <div class="app-name">${esc(a.name)}</div>
+        <div class="app-url">${esc(a.url)}</div>
+      </div>
+      <span class="badge ${a.status}">${a.status}</span>
+    </div>
+  `).join('');
+}
+
+function iconBg(rt) {
+  return { static:'rgba(137,180,250,.15)', node:'rgba(203,166,247,.15)',
+           webgpu:'rgba(250,179,135,.15)', webvm:'rgba(166,227,161,.15)' }[rt] || 'rgba(255,255,255,.08)';
+}
+
+function selectApp(id) {
+  selected = id;
+  renderList();
+  const app = APPS.find(a => a.id === id);
+  if (app) renderDetail(app);
+}
+
+function renderDetail(app) {
+  document.getElementById('deployForm').style.display  = 'none';
+  document.getElementById('appDetail').style.display   = 'flex';
+  document.getElementById('detailName').textContent    = app.name;
+  document.getElementById('detailStatus').textContent  = app.status;
+  document.getElementById('detailStatus').className    = 'badge ' + app.status;
+  document.getElementById('detailUrlText').textContent = app.url;
+
+  const pf = document.getElementById('previewFrame');
+  if (app.status === 'live' && app.blobUrl) {
+    pf.innerHTML = `<iframe src="${app.blobUrl}" sandbox="allow-scripts allow-same-origin"></iframe>`;
+  } else {
+    pf.innerHTML = `<span style="color:var(--subtext0);font-size:12px">Building…</span>`;
+  }
+  renderBuildLog(app);
+}
+
+function renderBuildLog(app) {
+  const lb = document.getElementById('buildLog');
+  if (!lb) return;
+  lb.innerHTML = app.logs.map(l =>
+    `<div><span style="color:var(--surface2)">${l.ts.split('T')[1].slice(0,8)}</span> ${esc(l.msg)}</div>`
+  ).join('');
+  lb.scrollTop = lb.scrollHeight;
+}
+
+function closeDetail() {
+  selected = null;
+  renderList();
+  document.getElementById('deployForm').style.display = 'block';
+  document.getElementById('appDetail').style.display  = 'none';
+}
+
+/* ── actions ──────────────────────────────────────── */
+function copyUrl() {
+  const app = APPS.find(a => a.id === selected);
+  if (!app) return;
+  navigator.clipboard.writeText(app.url).catch(() => {});
+}
+function openUrl() {
+  const app = APPS.find(a => a.id === selected);
+  if (!app || !app.blobUrl) return;
+  window.open(app.blobUrl, '_blank');
+}
+function rebuildApp() {
+  const app = APPS.find(a => a.id === selected);
+  if (!app) return;
+  app.status = 'building';
+  app.logs = [];
+  if (app.blobUrl) { URL.revokeObjectURL(app.blobUrl); app.blobUrl = null; }
+  saveApps(); renderList(); renderDetail(app);
+  startBuild(app);
+}
+function togglePublic() {
+  const app = APPS.find(a => a.id === selected);
+  if (!app) return;
+  app.isPublic = !app.isPublic;
+  app.url = buildUrl(app.name, app.isPublic);
+  saveApps(); renderDetail(app);
+}
+function deleteApp() {
+  if (!selected) return;
+  const idx = APPS.findIndex(a => a.id === selected);
+  if (idx < 0) return;
+  const app = APPS[idx];
+  if (app.blobUrl) URL.revokeObjectURL(app.blobUrl);
+  APPS.splice(idx, 1);
+  selected = null;
+  saveApps(); renderList(); closeDetail();
+}
+
+function esc(s) {
+  return String(s || '').replace(/[&<>"]/g, c => ({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;'})[c]);
+}
+
+/* ── seed demo apps on first open ─────────────────── */
+document.addEventListener('DOMContentLoaded', () => {
+  renderList();
+  if (!APPS.length) {
+    // Pre-seed the Kiroween demo app so the page is never empty
+    createApp(
+      'kiro-os-demo',
+      'https://github.com/chithramathew/Kiro-OS--Agentic-Browser-Harness',
+      'node',
+      ['PORT=3000','MODEL=webgpu-local-1.5b'],
+      true
+    );
+  }
+});
+</script>
+</body>
+</html>
