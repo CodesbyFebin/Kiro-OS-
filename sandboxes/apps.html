@@ -314,7 +314,7 @@ function buildPreviewHtml(app) {
 const log = document.getElementById('log');
 const status = document.getElementById('status');
 function addLog(msg) {
-  log.textContent += msg + '\n';
+  log.textContent += msg + '\\n';
   log.scrollTop = log.scrollHeight;
 }
 
@@ -346,6 +346,16 @@ script.onload = () => {
   emulator.add_listener('download-progress', (e) => {
     if (e.file_name) addLog('↓ ' + e.file_name + ' ' + Math.round((e.loaded/e.total)*100) + '%');
   });
+  emulator.add_listener('download-error', (e) => {
+    status.textContent = '✗ image blocked';
+    addLog('Could not download ' + (e && e.file_name ? e.file_name : 'a Linux image') + '. The image host (i.copy.sh) does not send CORS headers for this origin; self-host buildroot-bzimage68.bin next to the app and point bzimage.url at it.');
+  });
+  setTimeout(() => {
+    if (status.textContent.indexOf('running') === -1) {
+      status.textContent = '⚠ still loading';
+      addLog('Still waiting for the Linux image. If this persists the image host may be blocking cross-origin downloads; self-host buildroot-bzimage68.bin and point bzimage.url at it.');
+    }
+  }, 45000);
   emulator.add_listener('emulator-stopped', () => { status.textContent = '■ stopped'; });
 };
 script.onerror = () => {
