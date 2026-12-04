@@ -1,5 +1,18 @@
 # KIRO OS v3 — Implementation Roadmap
 
+## Release -1 — KIRO OS native boot and rebrand (P0)
+- [ ] Implement the project-owned `kiro-os` executable and package `bin` mapping.
+- [ ] Implement `kiro-os boot`, `status`, `stop`, `doctor`, `open`, `run`, `version` and `help`.
+- [ ] Build real preflight probes and health-driven boot output; no simulated progress.
+- [ ] Start API, worker and event stream with readiness checks and graceful shutdown.
+- [ ] Detect official Kiro CLI and connect through supported ACP when available; keep standalone boot working without it.
+- [ ] Open the KIRO OS Workspace after successful startup; support headless and `--no-open` modes.
+- [ ] Rebrand primary UI navigation, page titles, CLI output, docs and empty/error states using the KIRO-native naming map.
+- [ ] Keep legacy routes and labels as compatibility aliases only where required.
+- [ ] Add launcher tests for clean install, missing Kiro CLI, port conflict, startup failure, offline mode and shutdown.
+
+**Exit:** a user can run `kiro-os boot`, see truthful boot checks, and enter the actual KIRO OS Workspace; optional Kiro CLI integration is accurately detected.
+
 This plan sequences the architecture to avoid building UI integrations on simulated services.
 
 ## Release 0 — Safety and truthfulness (P0)
