@@ -1,0 +1,299 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Native Syscalls — KIRO OS v2.0</title>
+<style>
+  :root {
+    --bg:#0a0e1a; --bg2:#11162a; --panel:rgba(20,22,42,.72); --ink:#e8eaf2;
+    --muted:#9aa0bd; --line:rgba(255,255,255,.09); --accent:#0a82ff;
+    --accent2:#7c3aed; --green:#28c840; --yellow:#febc2e; --red:#ff5f57;
+    --mono:'JetBrains Mono',ui-monospace,monospace; --sans:'Inter',-apple-system,sans-serif;
+  }
+  * { box-sizing:border-box; margin:0; padding:0; }
+  body {
+    background:radial-gradient(900px 500px at 10% 0%, #17203f 0%, transparent 55%), var(--bg);
+    color:var(--ink); font-family:var(--sans); font-size:13px; padding:18px; line-height:1.5;
+  }
+  .mono { font-family:var(--mono); }
+  .header { display:flex; align-items:center; gap:12px; flex-wrap:wrap; margin-bottom:14px; }
+  .header h1 { font-size:18px; font-weight:700; }
+  .pill { font-size:11px; padding:3px 10px; border-radius:99px; border:1px solid var(--line); background:rgba(255,255,255,.04); color:var(--muted); }
+  .pill.sim { color:var(--yellow); border-color:rgba(254,188,46,.35); background:rgba(254,188,46,.08); }
+  .pill.ok { color:var(--green); border-color:rgba(40,200,64,.35); background:rgba(40,200,64,.08); }
+  .banner {
+    background:rgba(254,188,46,.07); border:1px solid rgba(254,188,46,.25);
+    border-radius:10px; padding:10px 14px; font-size:12px; color:#f3d285; margin-bottom:16px;
+  }
+  .grid { display:grid; grid-template-columns:repeat(auto-fit, minmax(330px, 1fr)); gap:14px; }
+  .card {
+    background:var(--panel); border:1px solid var(--line); border-radius:12px;
+    padding:14px; display:flex; flex-direction:column; gap:10px;
+  }
+  .card h2 { font-size:13px; font-weight:700; display:flex; align-items:center; justify-content:space-between; }
+  .tag { font-size:10px; font-weight:600; padding:2px 7px; border-radius:6px; background:rgba(10,130,255,.15); color:var(--accent); }
+  .row { display:flex; gap:8px; align-items:center; }
+  input, select, textarea {
+    width:100%; background:rgba(10,14,26,.85); color:var(--ink); border:1px solid var(--line);
+    border-radius:7px; padding:7px 9px; font-family:var(--mono); font-size:12px; outline:none;
+  }
+  input:focus, select:focus, textarea:focus { border-color:var(--accent); }
+  button {
+    background:rgba(255,255,255,.06); color:var(--ink); border:1px solid var(--line);
+    border-radius:7px; padding:7px 12px; font-size:12px; font-weight:600; cursor:pointer; white-space:nowrap;
+  }
+  button:hover { border-color:var(--accent); color:var(--accent); }
+  button.primary { background:var(--accent); color:#fff; border-color:var(--accent); }
+  button.primary:hover { filter:brightness(1.1); color:#fff; }
+  .box {
+    background:rgba(0,0,0,.35); border:1px solid var(--line); border-radius:8px;
+    padding:8px 10px; font-family:var(--mono); font-size:11px; color:#cbd5e1;
+    max-height:140px; overflow-y:auto; white-space:pre-wrap; word-break:break-all;
+  }
+  .ledger { margin-top:16px; }
+  .receipt-line { padding:4px 0; border-bottom:1px solid rgba(255,255,255,.05); }
+  .receipt-line:last-child { border-bottom:none; }
+  .ok-txt { color:var(--green); }
+  .err-txt { color:var(--red); }
+</style>
+</head>
+<body>
+
+<div class="header">
+  <h1>🔐 Native Syscalls Surface</h1>
+  <span class="pill sim">Deterministic In-Browser Simulators</span>
+  <span class="pill ok" id="chainBadge">Chain: 0 receipts</span>
+</div>
+
+<div class="banner">
+  <strong>Honest Simulator Mode:</strong> <code>window.KIRO_NATIVE</code> exposes DID, Wallet, Email, WhatsApp, and Mobile syscalls backed by <code>localStorage</code>. Every irreversible call writes a real SHA-256 receipt to <code>window.KIRO_RECEIPT</code>.
+</div>
+
+<div class="grid">
+  <!-- DID -->
+  <div class="card">
+    <h2>1. Decentralized Identity (DID) <span class="tag">did.*</span></h2>
+    <div class="row">
+      <input id="didSeed" placeholder="Optional seed (e.g. kiroween-2026)">
+      <button class="primary" onclick="createDid(true)">New DID</button>
+    </div>
+    <div class="box" id="didState">No DID yet.</div>
+    <div class="row">
+      <input id="didMsg" value="verify:kiro-os-v2" placeholder="Message to sign">
+      <button onclick="signDid()">Sign &amp; Verify</button>
+    </div>
+    <div class="box" id="didSig">Signature output…</div>
+  </div>
+
+  <!-- Wallet -->
+  <div class="card">
+    <h2>2. Wallet &amp; Transfers <span class="tag">wallet.*</span></h2>
+    <div class="row">
+      <input id="walletSeed" placeholder="Optional wallet seed">
+      <button class="primary" onclick="createWallet(true)">New Wallet</button>
+    </div>
+    <div class="box" id="walletState">No wallet yet.</div>
+    <div class="row">
+      <input id="txTo" value="kiro1recipientdemo000000000000000000000" placeholder="Recipient address">
+      <input id="txAmt" type="number" value="25000" style="max-width:110px" placeholder="uK">
+      <button onclick="sendTransfer()">Transfer</button>
+    </div>
+    <div class="box" id="walletLog">No transactions yet.</div>
+  </div>
+
+  <!-- Email -->
+  <div class="card">
+    <h2>3. Loopback Email <span class="tag">email.*</span></h2>
+    <input id="emlTo" value="judges@kiroween.local" placeholder="To">
+    <input id="emlSubj" value="KIRO OS v2.0 Receipt Proof" placeholder="Subject">
+    <textarea id="emlBody" rows="2" placeholder="Body">Attached: SHA-256 receipt chain verified.</textarea>
+    <div class="row">
+      <button class="primary" onclick="sendEmail()">Send Loopback Email</button>
+    </div>
+    <div class="box" id="emailInbox">Inbox empty.</div>
+  </div>
+
+  <!-- WhatsApp -->
+  <div class="card">
+    <h2>4. WhatsApp Template Simulator <span class="tag">whatsapp.*</span></h2>
+    <div class="row">
+      <input id="waTo" value="+15550199" placeholder="Recipient phone">
+      <select id="waTpl"></select>
+    </div>
+    <input id="waParam" value="problem solved via JEVS Gatekeeper" placeholder="Template parameter value">
+    <div class="row">
+      <button class="primary" onclick="sendWhatsApp()">Send Template</button>
+    </div>
+    <div class="box" id="waLog">No WhatsApp messages yet.</div>
+  </div>
+
+  <!-- Mobile -->
+  <div class="card">
+    <h2>5. Mobile SMS &amp; Push <span class="tag">mobile.*</span></h2>
+    <div class="row">
+      <input id="smsTo" value="+15550142" placeholder="Phone number">
+      <button onclick="reqPush()">Enable Push</button>
+    </div>
+    <div class="row">
+      <input id="smsBody" value="KIRO OS Gatekeeper approved." maxlength="160" placeholder="SMS (max 160 chars)">
+      <button class="primary" onclick="sendSms()">Send SMS</button>
+      <button onclick="sendPush()">Push</button>
+    </div>
+    <div class="box" id="smsInbox">SMS inbox empty.</div>
+  </div>
+</div>
+
+<div class="card ledger">
+  <h2>Recent SHA-256 Receipts <span class="tag" id="verifyStatus">checking…</span></h2>
+  <div class="box" id="receiptTail" style="max-height:200px">No receipts yet.</div>
+</div>
+
+<script src="../backend/receipt.js"></script>
+<script src="../assets/native-capabilities.js"></script>
+<script>
+(function () {
+  const N = window.KIRO_NATIVE;
+  const R = window.KIRO_RECEIPT;
+
+  // Populate WhatsApp templates
+  const tplSel = document.getElementById('waTpl');
+  N.whatsapp.templates().forEach((t) => {
+    const opt = document.createElement('option');
+    opt.value = t.id;
+    opt.textContent = t.id;
+    tplSel.appendChild(opt);
+  });
+
+  function esc(s) {
+    return String(s || '').replace(/[&<>"]/g, (c) => ({ '&':'&amp;', '<':'&lt;', '>':'&gt;', '"':'&quot;' }[c]));
+  }
+
+  window.renderAll = function renderAll() {
+    const d = N.did.current();
+    document.getElementById('didState').textContent = d
+      ? `ID: ${d.id}\nPub: ${d.pubKeyHex.slice(0, 32)}…\nCreated: ${d.created}`
+      : 'No DID yet. Click "New DID" to derive one.';
+
+    const w = N.wallet.current();
+    document.getElementById('walletState').textContent = w
+      ? `Address: ${w.address}\nBalance: ${w.balance.toLocaleString()} uK\nTxs: ${w.txs.length}`
+      : 'No wallet yet. Click "New Wallet" to create one.';
+    document.getElementById('walletLog').textContent = w && w.txs.length
+      ? w.txs.slice(-5).reverse().map((t) => `${t.ts.slice(11,19)} -> ${t.to.slice(0,18)}… (${t.amountMicro} uK)`).join('\n')
+      : 'No transactions yet.';
+
+    const inbox = N.email.inbox();
+    document.getElementById('emailInbox').textContent = inbox.length
+      ? inbox.slice(-5).reverse().map((m) => `[${m.deliveredAt.slice(11,19)}] To: ${m.to} | ${m.subject}\n  ${m.body}`).join('\n')
+      : 'Inbox empty.';
+
+    const walog = N.whatsapp.log();
+    document.getElementById('waLog').textContent = walog.length
+      ? walog.slice(-5).reverse().map((m) => `[${m.ts.slice(11,19)}] ${m.to} (${m.templateId}): ${m.body}`).join('\n')
+      : 'No WhatsApp messages yet.';
+
+    const sms = N.mobile.inbox();
+    document.getElementById('smsInbox').textContent = sms.length
+      ? sms.slice(-6).reverse().map((m) => `[${m.direction}] ${m.to}: ${m.body}`).join('\n')
+      : 'SMS inbox empty.';
+
+    const list = R.list();
+    const v = R.verify();
+    document.getElementById('chainBadge').textContent = `Chain: ${list.length} receipts`;
+    const vs = document.getElementById('verifyStatus');
+    vs.textContent = v.ok ? `✓ valid (${v.count})` : `✗ broken at #${v.brokenAt}`;
+    vs.className = 'tag ' + (v.ok ? 'ok-txt' : 'err-txt');
+
+    const tail = list.slice(-8).reverse();
+    const tailEl = document.getElementById('receiptTail');
+    tailEl.replaceChildren();
+    if (!tail.length) {
+      tailEl.textContent = 'No receipts yet.';
+    } else {
+      tail.forEach((r) => {
+        const div = document.createElement('div');
+        div.className = 'receipt-line';
+        const strong = document.createElement('strong');
+        strong.textContent = r.capability;
+        div.append(`#${r.seq} `, strong, ` [${r.outcome}] · ${r.hash.slice(0, 16)}…${r.claim ? ' — ' + r.claim : ''}`);
+        tailEl.appendChild(div);
+      });
+    }
+  };
+
+  window.createDid = function (force) {
+    const seed = document.getElementById('didSeed').value.trim() || undefined;
+    N.did.create({ seed, force: !!force });
+    renderAll();
+  };
+  window.signDid = function () {
+    if (!N.did.current()) N.did.create({});
+    const msg = document.getElementById('didMsg').value;
+    const sig = N.did.sign(msg);
+    const valid = N.did.verify(msg, sig);
+    document.getElementById('didSig').textContent = `Algorithm: ${sig.algorithm}\nSig: ${sig.sig}\nVerified: ${valid}`;
+    renderAll();
+  };
+  window.createWallet = function (force) {
+    const seed = document.getElementById('walletSeed').value.trim() || undefined;
+    N.wallet.create({ seed, force: !!force });
+    renderAll();
+  };
+  window.sendTransfer = function () {
+    if (!N.wallet.current()) N.wallet.create({});
+    const to = document.getElementById('txTo').value.trim();
+    const amt = parseInt(document.getElementById('txAmt').value, 10);
+    try {
+      N.wallet.transfer(to, amt, { agent: 'native-ui' });
+    } catch (e) {
+      alert(e.message);
+    }
+    renderAll();
+  };
+  window.sendEmail = function () {
+    const to = document.getElementById('emlTo').value.trim();
+    const subj = document.getElementById('emlSubj').value.trim();
+    const body = document.getElementById('emlBody').value;
+    const msg = N.email.compose(to, subj, body);
+    N.email.send(msg, { agent: 'native-ui' });
+    renderAll();
+  };
+  window.sendWhatsApp = function () {
+    const to = document.getElementById('waTo').value.trim();
+    const tpl = document.getElementById('waTpl').value;
+    const val = document.getElementById('waParam').value;
+    const list = R.list();
+    const last = list[list.length - 1];
+    N.whatsapp.sendTemplate(to, tpl, {
+      seq: last ? last.seq : 0,
+      hash: last ? last.hash.slice(0, 12) : 'genesis',
+      capability: 'gatekeeper.decide',
+      claim: val,
+    }, { agent: 'native-ui' });
+    renderAll();
+  };
+  window.reqPush = function () {
+    N.mobile.requestPushPermission().then((res) => alert('Push permission: ' + res));
+  };
+  window.sendSms = function () {
+    const to = document.getElementById('smsTo').value.trim();
+    const body = document.getElementById('smsBody').value;
+    try {
+      N.mobile.sendSms(to, body, { agent: 'native-ui' });
+    } catch (e) {
+      alert(e.message);
+    }
+    renderAll();
+  };
+  window.sendPush = function () {
+    const body = document.getElementById('smsBody').value;
+    N.mobile.push('KIRO OS', body, { agent: 'native-ui' });
+    renderAll();
+  };
+
+  renderAll();
+})();
+</script>
+</body>
+</html>

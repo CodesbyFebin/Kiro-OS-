@@ -1,0 +1,5 @@
+{
+  "default": "DENY",
+  "allow": [],
+  "notes": "No destinations are approved by the baseline. Add exact hostnames and ports only after threat review."
+}

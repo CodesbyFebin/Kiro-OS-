@@ -1,0 +1,2495 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>KIRO OS — Agentic Browser Harness</title>
+<meta name="description" content="KIRO OS — one browser workspace for the whole agentic lifecycle: plan, IDE, CLI, web, mobile and crew on a single shared harness.">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=IBM+Plex+Mono:wght@400;500;600&family=IBM+Plex+Sans:wght@400;500;600;700&display=swap" rel="stylesheet">
+<style>
+/* ============================================================
+   KIRO OS — agentic browser harness shell
+   Palette: Catppuccin Mocha (base) with Kiro brand mauve accent.
+   ============================================================ */
+:root{
+  --crust:#06030c; --mantle:#0a0614; --base:#0e0a1a;
+  --s0:#171029; --s1:#211838; --s2:#322450;
+  --text:#ece7f8; --sub:#a99dc6; --over:#6d6190;
+  --mauve:#a878ff; --mauve-deep:#7c3aed; --mauve-dim:rgba(168,120,255,.15);
+  --blue:#7fa6ff; --teal:#5fe0d4; --green:#77e0a6;
+  --yellow:#ffcf6b; --red:#ff6f9d; --peach:#ffa46b;
+  --line:rgba(200,180,255,.10);
+  --line-strong:rgba(200,180,255,.18);
+  --sans:"IBM Plex Sans",ui-sans-serif,system-ui,-apple-system,"Segoe UI",sans-serif;
+  --mono:"IBM Plex Mono",ui-monospace,"SF Mono",Menlo,Consolas,monospace;
+  --r:10px;
+  --shadow:0 18px 44px -22px rgba(0,0,0,.9);
+}
+*{box-sizing:border-box}
+html,body{height:100%}
+body{
+  margin:0;background:var(--crust);color:var(--text);
+  font-family:var(--sans);font-size:13.5px;line-height:1.5;
+  -webkit-font-smoothing:antialiased;
+  overflow:hidden;
+}
+body::before{
+  content:"";position:fixed;inset:0;pointer-events:none;z-index:0;
+  background:
+    radial-gradient(820px 460px at 14% -14%, rgba(124,58,237,.42), transparent 66%),
+    radial-gradient(700px 420px at 92% -6%, rgba(224,92,255,.24), transparent 68%),
+    radial-gradient(900px 560px at 52% 116%, rgba(96,60,225,.22), transparent 70%),
+    radial-gradient(420px 320px at -6% 46%, rgba(74,96,230,.16), transparent 72%);
+}
+body::after{
+  content:"";position:fixed;inset:0;pointer-events:none;z-index:0;opacity:.3;
+  background-image:
+    radial-gradient(1.4px 1.4px at 22px 34px, rgba(255,255,255,.95), transparent 60%),
+    radial-gradient(1.1px 1.1px at 128px 92px, rgba(226,206,255,.85), transparent 60%),
+    radial-gradient(1px 1px at 74px 158px, rgba(255,255,255,.7), transparent 60%);
+  background-size:196px 196px, 268px 268px, 324px 324px;
+}
+button{font-family:inherit;font-size:inherit;color:inherit;background:none;border:0;cursor:pointer}
+input{font-family:inherit;color:inherit}
+::selection{background:rgba(168,120,255,.28)}
+::-webkit-scrollbar{width:9px;height:9px}
+::-webkit-scrollbar-thumb{background:var(--s1);border-radius:9px}
+::-webkit-scrollbar-thumb:hover{background:var(--s2)}
+::-webkit-scrollbar-track{background:transparent}
+.mono{font-family:var(--mono)}
+.sr{position:absolute;width:1px;height:1px;overflow:hidden;clip:rect(0 0 0 0)}
+
+/* ---------- frame ---------- */
+.os{
+  position:relative;z-index:1;height:100vh;width:100%;
+  display:grid;grid-template-rows:40px 1fr 26px;grid-template-columns:minmax(0,1fr);
+  overflow:hidden;
+}
+
+/* titlebar */
+.titlebar{
+  display:flex;align-items:center;gap:14px;padding:0 12px;overflow:hidden;min-width:0;
+  background:linear-gradient(180deg,rgba(18,10,34,.96),rgba(8,4,16,.94));
+  border-bottom:1px solid var(--line);
+}
+.brand{display:flex;align-items:center;gap:8px;font-weight:600;letter-spacing:-.01em;font-size:14px}
+.brand svg{width:19px;height:19px;display:block;filter:drop-shadow(0 0 7px rgba(168,120,255,.55))}
+.brand b{color:var(--mauve);font-weight:600}
+.brand-sub{
+  font-family:var(--mono);font-size:9px;letter-spacing:.13em;text-transform:uppercase;
+  color:var(--over);margin-left:4px;padding-left:10px;border-left:1px solid var(--line-strong);
+  font-weight:400;
+}
+.tb-sep{width:1px;height:16px;background:var(--line-strong)}
+.chip{
+  display:flex;align-items:center;gap:7px;height:24px;padding:0 9px;
+  border:1px solid var(--line);border-radius:6px;background:rgba(33,24,56,.45);
+  font-family:var(--mono);font-size:11px;color:var(--sub);transition:.15s;
+}
+.chip:hover{border-color:var(--line-strong);color:var(--text)}
+.chip .dot{width:5px;height:5px;border-radius:50%;background:var(--teal)}
+.tb-mid{margin-left:auto;display:flex;align-items:center;gap:8px}
+.pill{
+  display:inline-flex;align-items:center;gap:6px;height:22px;padding:0 9px;
+  border-radius:999px;background:rgba(33,24,56,.5);border:1px solid var(--line);
+  font-size:11px;color:var(--sub);font-family:var(--mono);
+}
+.pill i{width:6px;height:6px;border-radius:50%;background:var(--green);box-shadow:0 0 0 0 rgba(119,224,166,.5)}
+.pill.live i{animation:pulse 2.6s ease-out infinite}
+@keyframes pulse{0%{box-shadow:0 0 0 0 rgba(119,224,166,.45)}70%{box-shadow:0 0 0 6px rgba(119,224,166,0)}100%{box-shadow:0 0 0 0 rgba(119,224,166,0)}}
+.tb-right{display:flex;align-items:center;gap:8px}
+.icon-btn{
+  width:26px;height:24px;display:grid;place-items:center;border-radius:6px;
+  border:1px solid transparent;font-family:var(--mono);font-size:10.5px;color:var(--over);
+}
+.icon-btn:hover{color:var(--text);border-color:var(--line);background:var(--s0)}
+.avatar{
+  width:22px;height:22px;border-radius:50%;display:grid;place-items:center;
+  background:linear-gradient(160deg,#2a1f45,#1a1230);border:1px solid var(--line-strong);
+  font-family:var(--mono);font-size:10px;color:var(--mauve);
+}
+
+/* shell */
+.shell{display:grid;grid-template-columns:212px 1fr 268px;min-height:0;overflow:hidden}
+
+/* rail */
+.rail{
+  background:linear-gradient(180deg,#0b0716,#08050f);border-right:1px solid var(--line);
+  padding:10px 8px;display:flex;flex-direction:column;gap:2px;overflow-y:auto;
+}
+.rail-label{
+  font-family:var(--mono);font-size:9.5px;letter-spacing:.14em;text-transform:uppercase;
+  color:var(--over);padding:12px 10px 6px;
+}
+.rail-btn{
+  display:flex;align-items:center;gap:10px;width:100%;padding:7px 9px;border-radius:7px;
+  color:var(--sub);text-align:left;position:relative;transition:.14s;
+}
+.rail-btn svg{width:15px;height:15px;flex:none;opacity:.85}
+.rail-btn span{font-size:12.5px}
+.rail-btn .badge{
+  margin-left:auto;font-family:var(--mono);font-size:10px;padding:0 5px;height:15px;
+  display:grid;place-items:center;border-radius:4px;background:var(--s1);color:var(--sub);
+}
+.rail-btn .badge.warn{background:rgba(255,207,107,.16);color:var(--yellow)}
+.rail-btn:hover{background:var(--s0);color:var(--text)}
+.rail-btn[aria-current="true"]{background:rgba(168,120,255,.1);color:var(--text)}
+.rail-btn[aria-current="true"]::before{
+  content:"";position:absolute;left:-8px;top:7px;bottom:7px;width:2px;
+  background:var(--mauve);border-radius:0 2px 2px 0;
+}
+.rail-btn[aria-current="true"] svg{opacity:1;color:var(--mauve)}
+.rail-foot{margin-top:auto;padding:10px 10px 4px;border-top:1px solid var(--line);margin-inline:-8px;padding-inline:16px}
+.rail-foot .k{font-family:var(--mono);font-size:10px;color:var(--over);display:flex;justify-content:space-between;padding:2px 0}
+.rail-foot .k b{color:var(--sub);font-weight:500}
+
+/* stage */
+.stage{
+  min-width:0;overflow:hidden;position:relative;
+  background:
+    radial-gradient(820px 460px at 24% -10%, rgba(124,58,237,.22), transparent 72%),
+    radial-gradient(620px 400px at 88% 8%, rgba(224,92,255,.10), transparent 74%),
+    var(--crust);
+}
+.mod{display:none;height:100%;overflow-y:auto;overflow-x:hidden}
+.mod.is-on{display:block;animation:fadeUp .3s ease both}
+@keyframes fadeUp{from{opacity:0;transform:translateY(6px)}to{opacity:1;transform:none}}
+.pad{padding:22px 26px 40px}
+.mod-head{display:flex;align-items:flex-start;gap:16px;margin-bottom:20px}
+.mod-head h1{margin:0;font-size:20px;letter-spacing:-.02em;font-weight:600}
+.eyebrow{
+  font-family:var(--mono);font-size:10px;letter-spacing:.16em;text-transform:uppercase;
+  color:var(--mauve);display:flex;align-items:center;gap:7px;margin-bottom:6px;
+}
+.eyebrow::before{content:"";width:14px;height:1px;background:var(--mauve);opacity:.7}
+.mod-head p{margin:5px 0 0;color:var(--sub);max-width:62ch;font-size:12.5px}
+.head-actions{margin-left:auto;display:flex;gap:8px;align-items:center;flex:none}
+
+/* buttons */
+.btn{
+  display:inline-flex;align-items:center;gap:7px;height:29px;padding:0 12px;border-radius:7px;
+  border:1px solid var(--line-strong);background:var(--s0);color:var(--text);
+  font-size:12px;font-weight:500;transition:.15s;white-space:nowrap;
+}
+.btn:hover{background:var(--s1);border-color:rgba(214,201,255,.26)}
+.btn:active{transform:translateY(1px)}
+.btn svg{width:13px;height:13px}
+.btn.primary{background:rgba(168,120,255,.16);border-color:rgba(168,120,255,.42);color:#efe4ff}
+.btn.primary:hover{background:rgba(168,120,255,.26)}
+.btn.ghost{background:transparent;border-color:transparent;color:var(--sub)}
+.btn.ghost:hover{color:var(--text);background:var(--s0)}
+.btn.sm{height:24px;padding:0 9px;font-size:11px;border-radius:6px}
+.btn[disabled]{opacity:.45;pointer-events:none}
+
+/* cards */
+.card{background:var(--base);border:1px solid var(--line);border-radius:var(--r);overflow:hidden}
+.card-h{
+  display:flex;align-items:center;gap:9px;padding:11px 14px;border-bottom:1px solid var(--line);
+  background:rgba(23,16,41,.4);
+}
+.card-h h2{margin:0;font-size:12px;font-weight:600;letter-spacing:.02em}
+.card-h .tag{
+  font-family:var(--mono);font-size:9.5px;letter-spacing:.1em;text-transform:uppercase;
+  color:var(--over);border:1px solid var(--line);padding:1px 5px;border-radius:4px;
+}
+.card-h .right{margin-left:auto;display:flex;gap:6px;align-items:center}
+.card-b{padding:14px}
+.hero-card{
+  background:linear-gradient(150deg,rgba(168,120,255,.1),rgba(30,30,46,.5) 46%,var(--base));
+  border-color:rgba(168,120,255,.2);
+}
+
+/* plan */
+.plan-grid{display:grid;grid-template-columns:minmax(0,1.35fr) minmax(0,1fr);gap:16px;align-items:start}
+.spec p{margin:0 0 10px;color:var(--sub);font-size:12.5px;max-width:70ch}
+.spec strong{color:var(--text);font-weight:600}
+.spec .claim{
+  font-size:13px;color:var(--text);border-left:2px solid var(--mauve);
+  padding:2px 0 2px 12px;margin:14px 0;line-height:1.55;
+}
+table.grid{width:100%;border-collapse:collapse;font-size:12px}
+table.grid th{
+  text-align:left;font-family:var(--mono);font-size:9.5px;letter-spacing:.12em;text-transform:uppercase;
+  color:var(--over);font-weight:500;padding:7px 10px;border-bottom:1px solid var(--line-strong);
+  position:sticky;top:0;background:var(--base);z-index:2;
+}
+table.grid td{padding:8px 10px;border-bottom:1px solid rgba(214,201,255,.055);vertical-align:top;color:var(--sub)}
+table.grid tr:last-child td{border-bottom:0}
+table.grid tbody tr:hover td{background:rgba(33,24,56,.32)}
+table.grid td:first-child{color:var(--text)}
+table.grid code{font-family:var(--mono);font-size:11px;color:var(--teal);background:rgba(95,224,212,.08);padding:1px 5px;border-radius:4px}
+
+.tasks{display:flex;flex-direction:column}
+.task{display:flex;gap:10px;padding:10px 14px;border-bottom:1px solid rgba(214,201,255,.055);align-items:flex-start}
+.task:last-child{border-bottom:0}
+.task:hover{background:rgba(33,24,56,.3)}
+.task .st{width:7px;height:7px;border-radius:50%;margin-top:6px;flex:none;background:var(--over)}
+.task[data-st="done"] .st{background:var(--green)}
+.task[data-st="active"] .st{background:var(--mauve);box-shadow:0 0 0 3px rgba(168,120,255,.16)}
+.task[data-st="blocked"] .st{background:var(--yellow);box-shadow:0 0 0 3px rgba(255,207,107,.14)}
+.task .t-main{min-width:0}
+.task .t-title{font-size:12.5px;color:var(--text)}
+.task .t-meta{font-family:var(--mono);font-size:10px;color:var(--over);margin-top:2px;display:flex;gap:8px;flex-wrap:wrap}
+.task .t-meta em{font-style:normal;color:var(--sub)}
+.task .t-go{margin-left:auto;flex:none;font-family:var(--mono);font-size:10px;color:var(--over);opacity:0;transition:.15s}
+.task:hover .t-go{opacity:1;color:var(--mauve)}
+
+/* IDE */
+.ide{display:grid;grid-template-columns:194px minmax(0,1fr) 250px;height:100%;min-height:0}
+.tree{border-right:1px solid var(--line);background:var(--mantle);overflow-y:auto;padding:8px 0;font-size:12px}
+.tree-h{
+  display:flex;justify-content:space-between;align-items:center;padding:6px 12px 8px;
+  font-family:var(--mono);font-size:9.5px;letter-spacing:.12em;text-transform:uppercase;color:var(--over);
+}
+.tree-dir{padding:4px 12px;font-family:var(--mono);font-size:10.5px;color:var(--over);letter-spacing:.04em;margin-top:6px}
+.tree-file{
+  display:flex;align-items:center;gap:7px;padding:4px 12px 4px 20px;color:var(--sub);
+  width:100%;text-align:left;font-family:var(--mono);font-size:11.5px;border-left:2px solid transparent;
+}
+.tree-file:hover{background:var(--s0);color:var(--text)}
+.tree-file[aria-current="true"]{background:rgba(168,120,255,.1);color:var(--text);border-left-color:var(--mauve)}
+.tree-file .fx{width:12px;text-align:center;font-size:9px;color:var(--over)}
+.tree-file .m{margin-left:auto;color:var(--yellow);font-size:10px}
+.editor{display:flex;flex-direction:column;min-width:0;background:var(--crust)}
+.tabs{display:flex;background:var(--mantle);border-bottom:1px solid var(--line);overflow-x:auto;flex:none}
+.tab{
+  display:flex;align-items:center;gap:8px;padding:0 12px;height:33px;flex:none;
+  font-family:var(--mono);font-size:11px;color:var(--over);border-right:1px solid var(--line);
+  border-bottom:1px solid transparent;
+}
+.tab[aria-current="true"]{background:var(--crust);color:var(--text);border-bottom-color:var(--mauve)}
+.tab .x{opacity:.4;font-size:12px}
+.tab:hover .x{opacity:1}
+.code{flex:1;overflow:auto;padding:12px 0 40px;font-family:var(--mono);font-size:12px;line-height:1.62}
+.cl{display:flex;min-height:19px}
+.cl .n{
+  width:44px;flex:none;text-align:right;padding-right:12px;color:#4a3f66;
+  user-select:none;font-size:11px;
+}
+.cl .t{white-space:pre;padding-right:24px;color:#ddd4f2}
+.cl.hl{background:rgba(168,120,255,.07)}
+.cl.hl .n{color:var(--mauve)}
+.k{color:#b98cff}.s{color:#9ae6b4}.c{color:#5b5078;font-style:italic}
+.nm{color:#ffb27a}.ty{color:#8fb0ff}.fn{color:#6fe0ff}.p{color:#ff85ad}
+.ghost-panel{
+  border-left:1px solid var(--line);background:var(--mantle);display:flex;flex-direction:column;min-height:0;
+}
+.gp-head{
+  padding:11px 13px;border-bottom:1px solid var(--line);display:flex;align-items:center;gap:8px;
+  font-size:11.5px;font-weight:600;
+}
+.gp-head svg{width:14px;height:14px}
+.gp-body{padding:12px 13px;overflow-y:auto;font-size:12px;color:var(--sub);flex:1}
+.gp-body p{margin:0 0 10px}
+.diff{font-family:var(--mono);font-size:10.5px;line-height:1.7;background:var(--crust);border:1px solid var(--line);border-radius:6px;padding:8px 0;margin:10px 0;overflow-x:auto}
+.diff div{padding:0 9px;white-space:pre}
+.diff .add{background:rgba(119,224,166,.1);color:#b9e8b4}
+.diff .del{background:rgba(255,111,157,.1);color:#f0a9bb}
+.diff .ctx{color:var(--over)}
+.gp-foot{padding:10px 13px;border-top:1px solid var(--line);display:flex;gap:7px}
+.gp-foot .btn{flex:1;justify-content:center}
+.meta-row{display:flex;justify-content:space-between;font-family:var(--mono);font-size:10.5px;color:var(--over);padding:2px 0}
+.meta-row b{color:var(--sub);font-weight:500}
+
+/* CLI */
+.cli-wrap{display:grid;grid-template-columns:minmax(0,1fr) 232px;gap:16px;height:100%;padding:18px 20px 22px}
+.term{
+  background:#08050f;border:1px solid var(--line-strong);border-radius:8px;display:flex;flex-direction:column;
+  min-height:0;overflow:hidden;box-shadow:var(--shadow);
+}
+.term-bar{
+  display:flex;align-items:center;gap:8px;padding:7px 12px;border-bottom:1px solid var(--line);
+  background:var(--mantle);font-family:var(--mono);font-size:10.5px;color:var(--over);
+}
+.term-bar .live{width:6px;height:6px;border-radius:50%;background:var(--green)}
+.term-body{flex:1;overflow-y:auto;padding:12px 14px;font-family:var(--mono);font-size:12px;line-height:1.68}
+.tl{white-space:pre-wrap;word-break:break-word}
+.tl.dim{color:var(--over)}
+.tl.ok{color:var(--green)}
+.tl.warn{color:var(--yellow)}
+.tl.err{color:var(--red)}
+.tl.agent{color:var(--mauve)}
+.tl.cmd{color:var(--text)}
+.tl.cmd .pr{color:var(--teal)}
+.tl .hl{color:var(--blue)}
+.term-in{display:flex;align-items:center;gap:8px;padding:9px 14px;border-top:1px solid var(--line);background:#07040d}
+.term-in .pr{font-family:var(--mono);font-size:12px;color:var(--teal);white-space:nowrap}
+.term-in input{
+  flex:1;background:none;border:0;outline:none;font-family:var(--mono);font-size:12px;color:var(--text);
+}
+.cmd-list{display:flex;flex-direction:column;gap:5px;overflow-y:auto}
+.cmd-list button{
+  text-align:left;font-family:var(--mono);font-size:11px;color:var(--sub);padding:6px 9px;border-radius:6px;
+  border:1px solid transparent;
+}
+.cmd-list button:hover{background:var(--s0);border-color:var(--line);color:var(--text)}
+.cmd-list button span{color:var(--over);display:block;font-size:10px;margin-top:1px}
+
+/* web */
+.web{display:grid;grid-template-columns:minmax(0,1fr) 268px;gap:16px;height:100%;padding:18px 20px 22px}
+.browser{border:1px solid var(--line-strong);border-radius:8px;overflow:hidden;display:flex;flex-direction:column;min-height:0;background:var(--base)}
+.br-bar{display:flex;align-items:center;gap:9px;padding:7px 10px;background:var(--mantle);border-bottom:1px solid var(--line)}
+.br-nav{display:flex;gap:4px;color:var(--over);font-size:12px}
+.br-nav span{width:18px;height:18px;display:grid;place-items:center;border-radius:4px}
+.br-nav span:hover{background:var(--s0);color:var(--text)}
+.br-url{
+  flex:1;height:23px;border-radius:5px;background:var(--crust);border:1px solid var(--line);
+  display:flex;align-items:center;gap:6px;padding:0 9px;font-family:var(--mono);font-size:10.5px;color:var(--sub);
+  min-width:0;overflow:hidden;white-space:nowrap;
+}
+.br-url .lock{color:var(--green);font-size:9px}
+.br-view{flex:1;overflow-y:auto;background:#100b1d;padding:0}
+.mini{font-family:var(--sans);color:#ece7f8}
+.mini-top{display:flex;align-items:center;gap:10px;padding:14px 20px;border-bottom:1px solid rgba(255,255,255,.07)}
+.mini-logo{font-family:var(--mono);font-size:12px;letter-spacing:.1em;color:#ece7f8}
+.mini-nav{margin-left:auto;display:flex;gap:14px;font-size:11px;color:#a99dc6}
+.mini-hero{padding:26px 20px 18px}
+.mini-hero h3{margin:0 0 6px;font-size:22px;letter-spacing:-.02em;font-weight:600}
+.mini-hero p{margin:0;font-size:12px;color:#a99dc6;max-width:44ch}
+.mini-rows{display:flex;flex-direction:column;gap:1px;background:rgba(255,255,255,.06);border-top:1px solid rgba(255,255,255,.06)}
+.mini-row{background:#100b1d;padding:11px 20px;display:flex;align-items:center;gap:10px;font-size:12px}
+.mini-row .sdot{width:6px;height:6px;border-radius:50%;background:#9ae6b4}
+.mini-row .sdot.w{background:#f9e2af}
+.mini-row .sdot.i{background:#6d6190}
+.mini-row .who{color:#ece7f8;font-family:var(--mono);font-size:11px}
+.mini-row .what{color:#a99dc6;flex:1;min-width:0;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+.mini-row .tm{font-family:var(--mono);font-size:10px;color:#6d6190}
+.mini-foot{padding:16px 20px 26px;font-size:10.5px;color:#6d6190;font-family:var(--mono)}
+.tests{display:flex;flex-direction:column;gap:6px}
+.test{
+  display:flex;gap:9px;align-items:flex-start;padding:8px 10px;border:1px solid var(--line);
+  border-radius:7px;background:rgba(23,16,41,.35);font-size:11.5px;color:var(--sub);
+}
+.test .tk{width:14px;flex:none;text-align:center;font-family:var(--mono);font-size:11px;color:var(--over);margin-top:1px}
+.test[data-st="pass"]{border-color:rgba(119,224,166,.3);background:rgba(119,224,166,.07)}
+.test[data-st="pass"] .tk{color:var(--green)}
+.test[data-st="fail"]{border-color:rgba(255,111,157,.35);background:rgba(255,111,157,.08)}
+.test[data-st="fail"] .tk{color:var(--red)}
+.test[data-st="run"] .tk{color:var(--mauve)}
+.test .nm{font-family:var(--mono);font-size:11px;color:var(--text);font-weight:400}
+.test .d{display:block;font-size:10px;color:var(--over);font-family:var(--mono);margin-top:1px}
+
+/* mobile */
+.mob{display:grid;grid-template-columns:1fr 1fr 250px;gap:18px;padding:18px 20px 24px;height:100%;align-items:start}
+.device{
+  border:1px solid var(--line-strong);border-radius:26px;background:#07040d;padding:10px;
+  box-shadow:var(--shadow);position:relative;
+}
+.device .notch{
+  position:absolute;top:16px;left:50%;transform:translateX(-50%);width:64px;height:16px;
+  background:#07040d;border-radius:0 0 10px 10px;z-index:3;
+}
+.screen{border-radius:18px;overflow:hidden;background:#100b1d;height:440px;overflow-y:auto}
+.device-label{
+  display:flex;justify-content:space-between;align-items:center;margin-top:9px;padding:0 6px;
+  font-family:var(--mono);font-size:10px;color:var(--over);
+}
+.device-label b{color:var(--sub);font-weight:500}
+.mob-screen{padding:0 0 16px}
+.mob-status{display:flex;justify-content:space-between;padding:9px 16px 4px;font-family:var(--mono);font-size:9.5px;color:#a99dc6}
+.mob-h{padding:14px 16px 10px;font-size:17px;font-weight:600;letter-spacing:-.01em}
+.mob-sub{padding:0 16px 12px;font-size:10.5px;color:#a99dc6}
+.mob-card{
+  margin:0 12px 8px;padding:10px 11px;border-radius:10px;background:#171029;border:1px solid rgba(255,255,255,.06);
+}
+.mob-card .r1{display:flex;align-items:center;gap:7px;font-size:11px;font-family:var(--mono);color:#ece7f8}
+.mob-card .r2{font-size:10px;color:#a99dc6;margin-top:4px;line-height:1.45}
+.mob-card .bar{height:3px;border-radius:3px;background:rgba(255,255,255,.08);margin-top:7px;overflow:hidden}
+.mob-card .bar i{display:block;height:100%;background:var(--mauve);border-radius:3px}
+.mob-tabs{
+  display:flex;justify-content:space-around;padding:10px 0 2px;border-top:1px solid rgba(255,255,255,.07);
+  margin-top:12px;font-size:9px;color:#6d6190;font-family:var(--mono);
+}
+.mob-tabs span.on{color:var(--mauve)}
+
+/* crew */
+.crew{padding:18px 20px 28px}
+.crew-tools{display:flex;align-items:center;gap:8px;margin-bottom:14px;flex-wrap:wrap;min-width:0}
+.seg{display:flex;border:1px solid var(--line);border-radius:7px;overflow:hidden;background:var(--s0)}
+.seg button{padding:5px 11px;font-size:11px;color:var(--sub);font-family:var(--mono)}
+.seg button[aria-pressed="true"]{background:rgba(168,120,255,.16);color:#efe4ff}
+.seg button+button{border-left:1px solid var(--line)}
+.crew-grid{display:grid;grid-template-columns:repeat(auto-fill,minmax(310px,1fr));gap:12px}
+.agent{
+  border:1px solid var(--line);border-radius:9px;background:var(--base);overflow:hidden;
+  display:flex;flex-direction:column;transition:.16s;
+}
+.agent:hover{border-color:var(--line-strong)}
+.agent.sel{border-color:rgba(168,120,255,.5);box-shadow:0 0 0 1px rgba(168,120,255,.18)}
+.agent-h{display:flex;align-items:center;gap:9px;padding:10px 12px;border-bottom:1px solid var(--line)}
+.agent-h .av{box-shadow:0 0 12px -4px rgba(168,120,255,.5);
+  width:24px;height:24px;border-radius:6px;display:grid;place-items:center;flex:none;
+  background:rgba(168,120,255,.14);border:1px solid rgba(168,120,255,.25);
+  font-family:var(--mono);font-size:10px;color:var(--mauve);
+}
+.agent-h .an{font-size:12.5px;font-weight:600}
+.agent-h .am{font-family:var(--mono);font-size:9.5px;color:var(--over)}
+.agent-h .stt{
+  margin-left:auto;font-family:var(--mono);font-size:9px;letter-spacing:.08em;text-transform:uppercase;
+  padding:2px 6px;border-radius:4px;
+}
+.stt.run{background:rgba(119,224,166,.14);color:var(--green)}
+.stt.wait{background:rgba(255,207,107,.14);color:var(--yellow)}
+.stt.done{background:rgba(127,166,255,.12);color:var(--blue)}
+.stt.idle{background:var(--s1);color:var(--over)}
+.agent-b{padding:10px 12px;font-size:11.5px;color:var(--sub);min-height:96px}
+.agent-task{color:var(--text);margin-bottom:7px;font-size:11.5px}
+.agent-log{font-family:var(--mono);font-size:10px;line-height:1.65;color:var(--over);max-height:64px;overflow:hidden}
+.agent-log div{white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.agent-log div:last-child{color:var(--sub)}
+.prog{height:3px;background:var(--s1);margin:0 12px 9px;border-radius:3px;overflow:hidden}
+.prog i{display:block;height:100%;background:linear-gradient(90deg,var(--mauve),var(--blue));transition:width .5s ease}
+.agent-f{display:flex;gap:6px;padding:0 12px 11px}
+.agent-f .btn{height:23px;font-size:10.5px;padding:0 8px}
+.crew-stats{display:flex;gap:22px;margin-top:16px;padding:12px 14px;border:1px solid var(--line);border-radius:9px;background:var(--mantle);flex-wrap:wrap}
+.crew-stats .cs{display:flex;flex-direction:column;gap:1px}
+.crew-stats .cs b{font-family:var(--mono);font-size:14px;font-weight:500}
+.crew-stats .cs span{font-family:var(--mono);font-size:9.5px;letter-spacing:.1em;text-transform:uppercase;color:var(--over)}
+
+/* evidence */
+.ev-wrap{padding:18px 20px 28px}
+.chain{display:flex;align-items:center;gap:0;margin:4px 0 18px;flex-wrap:wrap}
+.chain .ln{height:1px;width:26px;background:var(--line-strong)}
+.chain .nd{
+  display:flex;align-items:center;gap:6px;padding:4px 9px;border:1px solid var(--line);border-radius:999px;
+  font-family:var(--mono);font-size:10px;color:var(--sub);background:var(--mantle);
+}
+.chain .nd b{color:var(--green);font-weight:500}
+.badge-t{
+  display:inline-flex;align-items:center;gap:5px;font-family:var(--mono);font-size:9.5px;letter-spacing:.06em;
+  text-transform:uppercase;padding:2px 6px;border-radius:4px;border:1px solid transparent;
+}
+.badge-t.commit{background:rgba(127,166,255,.12);color:var(--blue);border-color:rgba(127,166,255,.22)}
+.badge-t.test{background:rgba(119,224,166,.12);color:var(--green);border-color:rgba(119,224,166,.22)}
+.badge-t.shot{background:rgba(255,164,107,.12);color:var(--peach);border-color:rgba(255,164,107,.22)}
+.badge-t.perm{background:rgba(168,120,255,.12);color:var(--mauve);border-color:rgba(168,120,255,.22)}
+.badge-t.log{background:rgba(95,224,212,.1);color:var(--teal);border-color:rgba(95,224,212,.2)}
+.hash{font-family:var(--mono);font-size:10.5px;color:var(--over)}
+.vok{color:var(--green);font-family:var(--mono);font-size:10.5px}
+.vpending{color:var(--over);font-family:var(--mono);font-size:10.5px}
+.ev-row.flash{animation:flash 1s ease}
+@keyframes flash{0%{background:rgba(119,224,166,.18)}100%{background:transparent}}
+
+/* permissions */
+.perm-wrap{display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1fr);gap:16px;padding:18px 20px 28px;align-items:start}
+.policy{display:flex;align-items:center;gap:12px;padding:10px 14px;border-bottom:1px solid rgba(214,201,255,.055)}
+.policy:last-child{border-bottom:0}
+.policy .pi{width:26px;height:26px;border-radius:6px;display:grid;place-items:center;background:var(--s0);flex:none}
+.policy .pi svg{width:13px;height:13px;color:var(--sub)}
+.policy .pt{min-width:0}
+.policy .pn{font-size:12.5px;color:var(--text)}
+.policy .pd{font-family:var(--mono);font-size:10px;color:var(--over);margin-top:1px}
+.switch{
+  margin-left:auto;flex:none;width:34px;height:19px;border-radius:999px;background:var(--s1);
+  border:1px solid var(--line-strong);position:relative;transition:.18s;padding:0;
+}
+.switch::after{
+  content:"";position:absolute;top:2px;left:2px;width:13px;height:13px;border-radius:50%;
+  background:var(--over);transition:.18s;
+}
+.switch[aria-checked="true"]{background:rgba(168,120,255,.3);border-color:rgba(168,120,255,.5)}
+.switch[aria-checked="true"]::after{left:17px;background:#f0e8ff}
+.appr{border:1px solid var(--line);border-radius:9px;padding:12px 13px;background:var(--base);margin-bottom:10px}
+.appr.pend{border-color:rgba(255,207,107,.3);background:linear-gradient(180deg,rgba(255,207,107,.05),var(--base))}
+.appr-top{display:flex;align-items:center;gap:8px;margin-bottom:6px}
+.appr-top .who{font-family:var(--mono);font-size:10.5px;color:var(--mauve)}
+.appr-top .risk{
+  margin-left:auto;font-family:var(--mono);font-size:9px;letter-spacing:.08em;text-transform:uppercase;
+  padding:1px 6px;border-radius:4px;
+}
+.risk.high{background:rgba(255,111,157,.14);color:var(--red)}
+.risk.med{background:rgba(255,207,107,.14);color:var(--yellow)}
+.risk.low{background:rgba(119,224,166,.12);color:var(--green)}
+.appr .what{font-size:12px;color:var(--text);margin-bottom:3px}
+.appr .detail{font-family:var(--mono);font-size:10.5px;color:var(--over);background:var(--crust);border:1px solid var(--line);border-radius:5px;padding:6px 8px;margin:8px 0;white-space:pre-wrap;word-break:break-word}
+.appr .acts{display:flex;gap:7px;margin-top:9px}
+.appr .acts .btn{flex:1;justify-content:center;height:26px;font-size:11px}
+.empty{padding:22px 14px;text-align:center;color:var(--over);font-size:12px;font-family:var(--mono)}
+
+/* inspector */
+.inspector{
+  background:linear-gradient(180deg,rgba(20,12,38,.92),#08050f 60%);border-left:1px solid var(--line);overflow-y:auto;padding:12px 12px 24px;
+}
+.ins-h{
+  font-family:var(--mono);font-size:9.5px;letter-spacing:.14em;text-transform:uppercase;color:var(--over);
+  display:flex;align-items:center;justify-content:space-between;margin:12px 2px 7px;
+}
+.ins-h:first-child{margin-top:2px}
+.ins-card{border:1px solid var(--line);border-radius:8px;background:var(--base);padding:10px 11px}
+.ins-kv{display:flex;justify-content:space-between;gap:8px;font-family:var(--mono);font-size:10.5px;padding:2.5px 0}
+.ins-kv span{color:var(--over)}
+.ins-kv b{color:var(--sub);font-weight:500;text-align:right;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+.ins-kv b.ok{color:var(--green)}
+.ins-kv b.warn{color:var(--yellow)}
+.repo{display:flex;align-items:center;gap:7px;font-family:var(--mono);font-size:10.5px;padding:5px 0;border-bottom:1px solid rgba(214,201,255,.05)}
+.repo:last-child{border-bottom:0}
+.repo .rn{color:var(--sub);overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+.repo .rs{margin-left:auto;font-size:9px;color:var(--green);flex:none}
+.repo .rs.pending{color:var(--yellow)}
+.permdots{display:flex;gap:4px;flex-wrap:wrap;margin-top:8px}
+.pdot{
+  font-family:var(--mono);font-size:9px;padding:1px 5px;border-radius:3px;background:var(--s1);color:var(--over);
+}
+.pdot.on{background:rgba(119,224,166,.13);color:var(--green)}
+.ins-session{border:1px solid var(--line);border-radius:8px;padding:9px 10px;background:var(--base);margin-bottom:6px}
+.ins-session .s1{display:flex;align-items:center;gap:6px;font-size:11.5px;color:var(--text)}
+.ins-session .s1 i{width:6px;height:6px;border-radius:50%;flex:none}
+.ins-session .s2{font-family:var(--mono);font-size:10px;color:var(--over);margin-top:2px;padding-left:12px}
+.ins-empty{font-family:var(--mono);font-size:10.5px;color:var(--over);padding:8px 2px}
+
+/* statusbar */
+.statusbar{
+  display:flex;align-items:center;gap:14px;padding:0 12px;overflow:hidden;white-space:nowrap;background:var(--mantle);
+  border-top:1px solid var(--line);font-family:var(--mono);font-size:10.5px;color:var(--over);
+}
+.statusbar .sb{display:flex;align-items:center;gap:5px}
+.statusbar .sb b{color:var(--sub);font-weight:500}
+.statusbar .right{margin-left:auto;display:flex;gap:14px}
+.sb .dirty{color:var(--yellow)}
+
+/* palette */
+.palette{
+  position:fixed;inset:0;z-index:60;display:none;background:rgba(4,2,9,.66);
+  backdrop-filter:blur(3px);padding-top:14vh;
+}
+.palette.on{display:block;animation:fade .16s ease}
+@keyframes fade{from{opacity:0}to{opacity:1}}
+.pal-box{
+  width:min(560px,92vw);margin:0 auto;background:var(--base);border:1px solid var(--line-strong);
+  border-radius:10px;overflow:hidden;box-shadow:0 30px 60px -20px rgba(0,0,0,.9);
+}
+.pal-in{display:flex;align-items:center;gap:9px;padding:11px 13px;border-bottom:1px solid var(--line)}
+.pal-in input{flex:1;background:none;border:0;outline:none;font-size:13.5px;color:var(--text)}
+.pal-in input::placeholder{color:var(--over)}
+.pal-list{max-height:320px;overflow-y:auto;padding:6px}
+.pal-item{
+  display:flex;align-items:center;gap:9px;width:100%;text-align:left;padding:7px 9px;border-radius:6px;
+  font-size:12.5px;color:var(--sub);
+}
+.pal-item .pk{font-family:var(--mono);font-size:9.5px;color:var(--over);border:1px solid var(--line);padding:0 4px;border-radius:3px}
+.pal-item:hover,.pal-item.act{background:rgba(168,120,255,.12);color:var(--text)}
+.pal-item .pk{margin-left:auto}
+
+/* toasts */
+.toasts{position:fixed;right:14px;bottom:36px;z-index:70;display:flex;flex-direction:column;gap:7px;align-items:flex-end}
+.toast{
+  display:flex;align-items:center;gap:8px;padding:8px 12px;border-radius:7px;background:var(--s0);
+  border:1px solid var(--line-strong);font-size:12px;box-shadow:var(--shadow);
+  animation:tin .22s ease both;max-width:340px;
+}
+@keyframes tin{from{opacity:0;transform:translateY(8px)}to{opacity:1;transform:none}}
+.toast.out{animation:tout .2s ease both}
+@keyframes tout{to{opacity:0;transform:translateY(6px)}}
+.toast .ti{width:6px;height:6px;border-radius:50%;flex:none;background:var(--mauve)}
+.toast.ok .ti{background:var(--green)}
+.toast.warn .ti{background:var(--yellow)}
+.toast.err .ti{background:var(--red)}
+
+/* responsive */
+@media (max-width:1180px){
+  .brand-sub{display:none}
+  .shell{grid-template-columns:190px 1fr}
+  .inspector{display:none}
+  .ide{grid-template-columns:180px minmax(0,1fr)}
+  .ghost-panel{display:none}
+}
+@media (max-width:900px){
+  .plan-grid,.web,.perm-wrap,.cli-wrap{grid-template-columns:1fr}
+  .mob{grid-template-columns:1fr 1fr}
+  .mob .card{grid-column:1/-1}
+  .cli-wrap .card{display:none}
+  .web{height:auto}
+}
+@media (max-width:720px){
+  .shell{grid-template-columns:56px 1fr}
+  .rail-btn span,.rail-label,.rail-foot,.rail-btn .badge{display:none}
+  .rail-btn{justify-content:center;padding:9px 0}
+  .rail-btn[aria-current="true"]::before{display:none}
+  .tb-mid,.tb-sep,#branchChip{display:none}
+  .statusbar .sb:nth-child(2),.statusbar .sb:nth-child(3),#crewNote{display:none}
+  .statusbar{gap:10px}
+  .statusbar .right{gap:10px}
+  .ide{grid-template-columns:1fr;grid-template-rows:auto minmax(0,1fr)}
+  .tree{display:flex;flex-direction:row;align-items:center;gap:4px;overflow-x:auto;overflow-y:hidden;border-right:0;border-bottom:1px solid var(--line);padding:6px 8px}
+  .tree-h,.tree-dir{display:none}
+  .tree-file{width:auto;flex:none;padding:4px 8px;border-left:0;border:1px solid var(--line);border-radius:5px}
+  .tree-file[aria-current="true"]{border-color:rgba(168,120,255,.45)}
+  .pad,.crew,.ev-wrap,.perm-wrap{padding:16px 14px 30px}
+  .mob{grid-template-columns:1fr}
+  .mod-head{flex-direction:column}
+  .head-actions{margin-left:0}
+}
+@media (prefers-reduced-motion:reduce){
+  *{animation-duration:.001ms!important;animation-iteration-count:1!important;transition-duration:.001ms!important}
+}
+
+/* ============================================================
+   Boot / load screen — Kiro CLI V3 welcome
+   ============================================================ */
+.boot{
+  position:fixed;inset:0;z-index:200;display:grid;place-items:center;padding:24px;
+  background:
+    radial-gradient(760px 460px at 50% 26%, rgba(124,58,237,.28), transparent 70%),
+    radial-gradient(620px 380px at 82% 88%, rgba(224,92,255,.14), transparent 72%),
+    #05030a;
+  animation:bootIn .3s ease both;
+}
+@keyframes bootIn{from{opacity:0}to{opacity:1}}
+.boot.out{opacity:0;transition:opacity .42s ease;pointer-events:none}
+.boot-win{
+  width:min(660px,100%);border:1px solid rgba(200,180,255,.16);border-radius:14px;overflow:hidden;
+  background:#08050f;box-shadow:0 40px 90px -30px rgba(0,0,0,.95),0 0 0 1px rgba(0,0,0,.4);
+  animation:bootPop .42s cubic-bezier(.2,.8,.25,1) both;
+}
+@keyframes bootPop{from{opacity:0;transform:translateY(10px) scale(.985)}to{opacity:1;transform:none}}
+.boot-bar{
+  display:flex;align-items:center;gap:7px;padding:0 12px;height:32px;
+  background:linear-gradient(180deg,#3a3a44,#303038);border-bottom:1px solid rgba(0,0,0,.45);
+}
+.boot-bar .d{width:11px;height:11px;border-radius:50%;display:block}
+.boot-bar .d.r{background:#ff5f57}
+.boot-bar .d.y{background:#febc2e}
+.boot-bar .d.g{background:#28c840}
+.boot-title{
+  margin:0 auto;font-family:var(--mono);font-size:10.5px;color:rgba(255,255,255,.42);
+  transform:translateX(-14px);
+}
+.boot-body{padding:22px 24px 18px;font-family:var(--mono);font-size:12.5px;line-height:1.75;color:#e6dff7}
+.boot-top{display:grid;grid-template-columns:auto minmax(0,1fr);gap:26px;align-items:start}
+.boot-ghost{
+  margin:0;font-family:var(--mono);font-size:9px;line-height:9px;letter-spacing:0;
+  color:#bda8ff;white-space:pre;user-select:none;min-height:126px;
+  text-shadow:0 0 10px rgba(168,120,255,.35);
+}
+.boot-line,.boot-whats,.boot-foot,.boot-prompt{opacity:0;transform:translateY(3px)}
+.boot-line.on,.boot-whats.on,.boot-foot.on,.boot-prompt.on{opacity:1;transform:none;transition:opacity .3s ease,transform .3s ease}
+.boot-line b{font-weight:600;color:#f4eefe}
+.boot-line .kw{color:#b98cff}
+.boot-line.dim{color:#8b7fae;font-size:11.5px}
+.boot-line .cmd{color:#b98cff}
+.boot-line .note{color:#8b7fae;margin-left:16px}
+.boot-sep{height:1px;background:rgba(200,180,255,.12);margin:18px 0 14px}
+.boot-whats{font-size:12px}
+.boot-whats .tri{color:#b98cff}
+.boot-whats b{color:#f4eefe;font-weight:600}
+.boot-whats .dim{color:#8b7fae;margin-left:10px;font-size:11px}
+.boot-whats .dim2{color:#a99dc6;font-size:11.5px;margin-top:2px}
+.boot-foot{margin-top:14px;font-size:11.5px;color:#a99dc6}
+.boot-foot .ok{color:#77e0a6}
+.boot-prompt{margin-top:8px;font-size:12px}
+.boot-prompt .pr{color:#5fe0d4}
+.boot-prompt .dim{color:#6d6190;font-size:11px;margin-left:8px}
+.boot-prompt .cur{color:#b98cff;margin:0 7px 0 4px;animation:blink 1.05s steps(1) infinite}
+@keyframes blink{0%,50%{opacity:1}50.01%,100%{opacity:0}}
+.boot-progress{height:2px;background:rgba(200,180,255,.08)}
+.boot-progress i{display:block;height:100%;width:0;background:linear-gradient(90deg,#7c3aed,#b98cff);transition:width .5s linear}
+@media (max-width:620px){
+  .boot-top{grid-template-columns:1fr;gap:14px}
+  .boot-ghost{min-height:0;font-size:7px;line-height:7px}
+  .boot-body{padding:18px 16px 14px}
+}
+
+/* ============================================================
+   DASHBOARD SHELL — landing page wrapping the browser OS
+   ============================================================ */
+html,body{height:auto}
+body{overflow-y:auto;overflow-x:hidden;scroll-behavior:smooth}
+.page{position:relative;z-index:1;max-width:1340px;margin:0 auto;padding:0 clamp(14px,3vw,32px) 20px}
+
+/* top nav */
+.nav{
+  position:sticky;top:0;z-index:40;display:flex;align-items:center;gap:18px;height:56px;
+  padding:0 clamp(14px,3vw,32px);background:rgba(6,3,12,.8);backdrop-filter:blur(14px);
+  border-bottom:1px solid var(--line);
+}
+.nav .brand{text-decoration:none;color:inherit;font-size:15px}
+.nav-links{display:flex;gap:2px;margin-left:10px}
+.nav-links a{font-size:12.5px;color:var(--sub);text-decoration:none;padding:6px 10px;border-radius:6px;transition:.15s}
+.nav-links a:hover{color:var(--text);background:var(--s0)}
+.nav-right{margin-left:auto;display:flex;align-items:center;gap:10px}
+.nav-right .btn{text-decoration:none}
+.nav .pill{height:24px}
+
+/* hero */
+.hero{padding:clamp(38px,7vw,76px) 0 clamp(26px,4vw,40px);text-align:center}
+.hero-mark{display:flex;align-items:center;justify-content:center;gap:18px;margin-bottom:26px}
+.ghost-big{display:block}
+.ghost-big svg{width:clamp(52px,6vw,76px);height:auto;filter:drop-shadow(0 0 30px rgba(168,120,255,.7))}
+.hero-mark h1{
+  margin:0;font-size:clamp(44px,7.4vw,84px);line-height:.95;letter-spacing:-.045em;font-weight:700;color:#fbf8ff;
+  text-shadow:0 0 46px rgba(168,120,255,.42);
+}
+.hero-mark h1 .os-w{color:var(--mauve);margin-left:.1em}
+.hero .eyebrow{justify-content:center;margin-bottom:12px;display:flex}
+.hero-h{margin:0 auto;font-size:clamp(21px,2.7vw,32px);font-weight:600;letter-spacing:-.022em;max-width:24ch;line-height:1.25}
+.hero-h em{font-style:normal;color:var(--mauve)}
+.hero-p{margin:14px auto 0;color:var(--dim);font-size:14px;max-width:52ch}
+.hero-cta{display:flex;gap:10px;justify-content:center;margin-top:26px;flex-wrap:wrap}
+.btn.lg{height:38px;padding:0 18px;font-size:13px;text-decoration:none}
+.hero-meta{display:flex;gap:14px;justify-content:center;align-items:center;margin-top:22px;flex-wrap:wrap}
+.hero-fact{font-family:var(--mono);font-size:10.5px;color:var(--over);letter-spacing:.03em}
+
+/* window */
+.ws{padding-top:6px;scroll-margin-top:70px}
+.win{
+  border:1px solid var(--line-strong);border-radius:14px;overflow:hidden;background:var(--mantle);
+  box-shadow:0 46px 100px -46px #000, 0 0 0 1px rgba(168,120,255,.07);
+  height:clamp(620px,84vh,900px);display:flex;flex-direction:column;
+}
+.win-bar{
+  display:flex;align-items:center;gap:12px;height:44px;padding:0 12px;flex:none;
+  background:linear-gradient(180deg,#130d24,#0b0716);border-bottom:1px solid var(--line);
+}
+.dots{display:flex;gap:6px;flex:none}
+.dot{width:10px;height:10px;border-radius:50%;display:block}
+.dot.r{background:#ff5f57}.dot.y{background:#febc2e}.dot.g{background:#28c840}
+.win-tabs{display:flex;align-items:center;gap:2px;overflow-x:auto;min-width:0;scrollbar-width:none}
+.win-tabs::-webkit-scrollbar{display:none}
+.win-tabs .rail-btn{width:auto;flex:none;padding:6px 10px;border-radius:6px;gap:7px}
+.win-tabs .rail-btn span{font-size:12px;white-space:nowrap}
+.win-tabs .rail-btn[aria-current="true"]{background:rgba(168,120,255,.15);color:#fff}
+.win-tabs .rail-btn[aria-current="true"]::before{display:none}
+.win-tabs .rail-btn .badge{margin-left:2px}
+.win-sep{width:1px;height:18px;background:var(--line-strong);margin:0 7px;flex:none}
+.win-right{margin-left:auto;display:flex;gap:8px;flex:none}
+
+.os{
+  flex:1;min-height:0;height:auto;width:auto;overflow:hidden;background:var(--crust);
+  display:grid;grid-template-rows:minmax(0,1fr) 26px;grid-template-columns:minmax(0,1fr);
+}
+.shell{grid-template-columns:minmax(0,1fr) 268px}
+.stage{min-height:0}
+
+/* sections */
+.sec{padding:clamp(48px,7vw,84px) 0 0;scroll-margin-top:70px}
+.sec-head{max-width:66ch;margin-bottom:24px}
+.sec-head h2{margin:8px 0 0;font-size:clamp(19px,2.3vw,27px);letter-spacing:-.022em;font-weight:600;line-height:1.25}
+.sec-head p{margin:11px 0 0;color:var(--dim);font-size:13px}
+
+/* flow */
+.flow{display:flex;align-items:center;gap:10px;flex-wrap:wrap}
+.fnode{
+  flex:1 1 150px;min-width:132px;border:1px solid var(--line);border-radius:10px;
+  background:rgba(23,16,41,.55);padding:12px 13px;
+}
+.fnode b{display:block;font-size:12.5px;font-weight:600}
+.fnode span{display:block;font-family:var(--mono);font-size:10px;color:var(--over);margin-top:3px}
+.fnode.ok{border-color:rgba(119,224,166,.35);background:rgba(119,224,166,.07)}
+.fnode.ok b{color:var(--green)}
+.fgroup{flex:2 1 320px;display:grid;grid-template-columns:1fr 1fr;gap:8px}
+.fnode.sm{flex:none;min-width:0;padding:10px 12px}
+.farrow{align-self:center;width:22px;height:1px;background:var(--line-strong);position:relative;flex:none}
+.farrow::after{
+  content:"";position:absolute;right:0;top:-2.5px;
+  border-left:5px solid var(--line-strong);border-top:3px solid transparent;border-bottom:3px solid transparent;
+}
+
+/* receipt */
+.receipt{
+  border:1px solid var(--line-strong);border-radius:12px;overflow:hidden;
+  background:linear-gradient(160deg,rgba(119,224,166,.055),rgba(20,12,38,.55));
+}
+.rc-head{display:flex;align-items:center;gap:12px;padding:14px 18px;border-bottom:1px dashed var(--line-strong);flex-wrap:wrap}
+.rc-badge{
+  font-family:var(--mono);font-size:9.5px;letter-spacing:.14em;text-transform:uppercase;color:var(--green);
+  border:1px solid rgba(119,224,166,.4);background:rgba(119,224,166,.1);padding:2px 7px;border-radius:4px;
+}
+.rc-title{font-size:13px;font-weight:600}
+.rc-id{margin-left:auto;font-family:var(--mono);font-size:11px;color:var(--over)}
+.rc-grid{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:1px;background:var(--line)}
+@media (max-width:700px){.rc-grid{grid-template-columns:1fr}}
+.rc-kv{background:rgba(11,7,22,.92);padding:11px 18px;display:flex;justify-content:space-between;gap:10px;
+  font-family:var(--mono);font-size:11px}
+.rc-kv span{color:var(--over)}
+.rc-kv b{color:var(--text);font-weight:500}
+.rc-kv b.ok{color:var(--green)}
+.rc-foot{display:flex;align-items:center;gap:12px;padding:12px 18px;border-top:1px dashed var(--line-strong);flex-wrap:wrap}
+.rc-foot .mono{font-size:10px;color:var(--over)}
+.rc-foot .btn{margin-left:auto}
+
+/* stack */
+.stack{list-style:none;margin:0;padding:0;border-top:1px solid var(--line)}
+.stack li{display:flex;align-items:baseline;gap:16px;padding:13px 4px;border-bottom:1px solid var(--line)}
+.stack .n{font-family:var(--mono);font-size:10px;color:var(--mauve);width:24px;flex:none}
+.stack b{font-size:13px;font-weight:600;width:200px;flex:none}
+.stack .d{color:var(--dim);font-size:12.5px;min-width:0}
+
+/* ecosystem */
+.eco{display:grid;grid-template-columns:repeat(auto-fill,minmax(238px,1fr));gap:10px}
+.eco-c{border:1px solid var(--line);border-radius:9px;padding:13px 14px;background:rgba(23,16,41,.42)}
+.eco-c b{display:block;font-size:12.5px;font-weight:600}
+.eco-c span{display:block;font-size:11.5px;color:var(--over);margin-top:4px}
+
+/* footer */
+.foot{
+  display:flex;gap:18px;align-items:center;flex-wrap:wrap;max-width:1340px;margin:0 auto;
+  padding:26px clamp(14px,3vw,32px) 38px;border-top:1px solid var(--line);
+  font-family:var(--mono);font-size:10.5px;color:var(--sub);
+}
+.foot .dim{color:var(--over)}
+
+@media (max-width:1180px){
+  .shell{grid-template-columns:minmax(0,1fr)}
+  .nav-links{display:none}
+  .win{height:clamp(560px,80vh,820px)}
+}
+@media (max-width:820px){
+  .win{height:auto;min-height:0}
+  .win .os{height:auto}
+  .stage{height:auto}
+  .mod{height:auto}
+  .flow{flex-direction:column}
+  .farrow{width:1px;height:14px;margin-left:26px}
+  .farrow::after{right:-2px;top:auto;bottom:0;border-left:3px solid transparent;border-right:3px solid transparent;border-top:5px solid var(--line-strong);border-bottom:0}
+  .stack b{width:auto}
+  .stack li{flex-wrap:wrap;gap:6px 12px}
+  .rc-id{margin-left:0}
+  .win-right .pill:first-child{display:none}
+}
+@media (max-width:620px){
+  .nav{gap:10px}
+  .brand-sub{display:none}
+  .win-tabs .rail-btn span{display:none}
+  .win-tabs .rail-btn{padding:7px 8px}
+  .win-tabs .rail-btn .badge{display:none}
+  .hero-meta{flex-direction:column;gap:8px}
+}
+
+</style>
+</head>
+<body>
+<header class="nav">
+  <a class="brand" href="#top">
+    <svg viewBox="0 0 32 32" aria-hidden="true"><path fill="#f2ecff" d="M16 2.4c-6.9 0-11.4 4.9-11.4 11.4v13.9c0 1 1.1 1.5 1.9 1l3-2.2 3 2.2c.4.3 1 .3 1.4 0l3-2.2 3 2.2c.4.3 1 .3 1.4 0l1.6-1.2c.8-.5 1.9 0 1.9 1v-14.7C27.4 7.3 22.9 2.4 16 2.4z"/><ellipse cx="12.4" cy="13.6" rx="1.5" ry="2.3" fill="#0a0614"/><ellipse cx="19.6" cy="13.6" rx="1.5" ry="2.3" fill="#0a0614"/></svg>
+    <span>KIRO<b>OS</b></span>
+    <span class="brand-sub">Agentic Browser Harness</span>
+  </a>
+  <nav class="nav-links">
+    <a href="#workspace">Workspace</a>
+    <a href="#flow">Orchestration</a>
+    <a href="#receipt">Evidence</a>
+    <a href="#stack">Platform</a>
+  </nav>
+  <div class="nav-right">
+    <span class="pill" id="clock" title="Session uptime">00:00</span>
+    <button class="icon-btn" id="paletteBtn" title="Command palette (⌘K)">⌘K</button>
+    <a class="btn sm" href="kiro-boot.html">Replay boot</a>
+    <div class="avatar" title="nightcafekochi@gmail.com">NC</div>
+  </div>
+</header>
+
+<main class="page" id="top">
+
+  <section class="hero">
+    <div class="hero-mark">
+      <span class="ghost-big"><svg viewBox="0 0 32 32" aria-hidden="true"><path fill="#f2ecff" d="M16 2.4c-6.9 0-11.4 4.9-11.4 11.4v13.9c0 1 1.1 1.5 1.9 1l3-2.2 3 2.2c.4.3 1 .3 1.4 0l3-2.2 3 2.2c.4.3 1 .3 1.4 0l1.6-1.2c.8-.5 1.9 0 1.9 1v-14.7C27.4 7.3 22.9 2.4 16 2.4z"/><ellipse cx="12.4" cy="13.6" rx="1.5" ry="2.3" fill="#0a0614"/><ellipse cx="19.6" cy="13.6" rx="1.5" ry="2.3" fill="#0a0614"/></svg></span>
+      <h1>KIRO<span class="os-w">OS</span></h1>
+    </div>
+    <div class="eyebrow">Agentic Browser Harness</div>
+    <h2 class="hero-h">The operating system for <em>agentic development</em></h2>
+    <p class="hero-p">One workspace. Multiple agents. Isolated execution. Verifiable outcomes.</p>
+    <div class="hero-cta">
+      <a class="btn primary lg" href="#workspace">Open dashboard</a>
+      <a class="btn lg" href="kiro-boot.html">Watch the boot</a>
+    </div>
+    <div class="hero-meta">
+      <span class="pill live"><i></i>all systems operational</span>
+      <span class="hero-fact">4 agents · 4 sessions · evidence chain sealed</span>
+    </div>
+  </section>
+
+  <section class="ws" id="workspace">
+    <div class="win">
+      <div class="win-bar">
+        <span class="dots"><i class="dot r"></i><i class="dot y"></i><i class="dot g"></i></span>
+        <div class="win-tabs"><button class="rail-btn" data-go="plan" aria-current="true"><svg viewBox="0 0 16 16" fill="none" stroke="currentColor" stroke-width="1.4"><path d="M3 3.5h10M3 8h10M3 12.5h6"/></svg><span>Plan</span></button><button class="rail-btn" data-go="ide"><svg viewBox="0 0 16 16" fill="none" stroke="currentColor" stroke-width="1.4"><path d="M5.5 4.5 2 8l3.5 3.5M10.5 4.5 14 8l-3.5 3.5" stroke-linecap="round"/></svg><span>IDE</span></button><button class="rail-btn" data-go="cli"><svg viewBox="0 0 16 16" fill="none" stroke="currentColor" stroke-width="1.4"><rect x="1.8" y="2.8" width="12.4" height="10.4" rx="1.6"/><path d="M4.6 6.4 6.8 8.2 4.6 10M8.6 10.4h3" stroke-linecap="round"/></svg><span>CLI</span></button><button class="rail-btn" data-go="web"><svg viewBox="0 0 16 16" fill="none" stroke="currentColor" stroke-width="1.4"><circle cx="8" cy="8" r="5.8"/><path d="M2.2 8h11.6M8 2.2c1.7 1.6 2.6 3.6 2.6 5.8S9.7 12.2 8 13.8C6.3 12.2 5.4 10.2 5.4 8S6.3 3.8 8 2.2z"/></svg><span>Web</span></button><button class="rail-btn" data-go="mobile"><svg viewBox="0 0 16 16" fill="none" stroke="currentColor" stroke-width="1.4"><rect x="4.4" y="1.6" width="7.2" height="12.8" rx="1.8"/><path d="M7 12.4h2"/></svg><span>Mobile</span></button><button class="rail-btn" data-go="crew"><svg viewBox="0 0 16 16" fill="none" stroke="currentColor" stroke-width="1.4"><circle cx="6" cy="5.4" r="2.2"/><path d="M2.2 13c0-2.1 1.7-3.6 3.8-3.6s3.8 1.5 3.8 3.6"/><path d="M10.4 3.6a2.1 2.1 0 0 1 0 4M11.6 9.6c1.4.4 2.4 1.6 2.4 3.4"/></svg><span>Crew</span><span class="badge" id="crewBadge">4</span></button>
+          <span class="win-sep"></span>
+          <button class="rail-btn" data-go="evidence">
+            <svg viewBox="0 0 16 16" fill="none" stroke="currentColor" stroke-width="1.4"><path d="M8 1.9 3.2 3.7v4.1c0 3 2 5.4 4.8 6.3 2.8-.9 4.8-3.3 4.8-6.3V3.7L8 1.9z"/><path d="M5.9 7.9 7.4 9.4l2.8-3"/></svg>
+            <span>Evidence</span><span class="badge" id="evBadge">4</span>
+          </button>
+          <button class="rail-btn" data-go="perm">
+            <svg viewBox="0 0 16 16" fill="none" stroke="currentColor" stroke-width="1.4"><rect x="3.2" y="6.8" width="9.6" height="7" rx="1.6"/><path d="M5.6 6.8V5a2.4 2.4 0 0 1 4.8 0v1.8"/></svg>
+            <span>Permissions</span><span class="badge warn" id="permBadge">1</span>
+          </button>
+        </div>
+        <div class="win-right">
+          <span class="pill live"><i></i>harness online</span>
+          <span class="pill" id="sessPill">4 sessions</span>
+        </div>
+      </div>
+
+      <div class="os">
+        <div class="shell">
+          <main class="stage">
+
+      <!-- ---------- PLAN ---------- -->
+      <section class="mod is-on" id="mod-plan">
+        <div class="pad">
+          <div class="mod-head">
+            <div>
+              <div class="eyebrow">ATL-114 · spec approved</div>
+              <h1>Unified agent harness</h1>
+              <p>One workspace. Multiple agents. Isolated execution. Verifiable outcomes.</p>
+            </div>
+            <div class="head-actions">
+              <button class="btn" data-go="crew">Open crew</button>
+              <button class="btn primary" id="startRun">
+                <svg viewBox="0 0 16 16" fill="currentColor"><path d="M5 3.2v9.6l7.4-4.8z"/></svg>
+                Start run
+              </button>
+            </div>
+          </div>
+
+          <div class="plan-grid">
+            <div class="card">
+              <div class="card-h"><h2>Problem worth solving</h2><span class="tag">fragmented today</span></div>
+              <div class="card-b spec">
+                <p>Developers should not need five different products to plan, code, execute, test, review and verify an agent's work. Each hop between tools drops context — and drops the evidence that the work actually happened.</p>
+                <div class="claim">KIRO OS provides one browser interface for the complete lifecycle.</div>
+                <table class="grid">
+                  <thead><tr><th>Developer need</th><th>Fragmented today</th><th>In KIRO OS</th></tr></thead>
+                  <tbody>
+                    <tr><td>Requirements and planning</td><td>Documents, issue trackers</td><td><code>Plan</code></td></tr>
+                    <tr><td>AI coding</td><td>Coding agents and IDEs</td><td><code>IDE</code></td></tr>
+                    <tr><td>Terminal execution</td><td>Local shell or cloud container</td><td><code>CLI</code></td></tr>
+                    <tr><td>Browser testing</td><td>Separate browser automation</td><td><code>Web</code></td></tr>
+                    <tr><td>Device checks</td><td>Simulator on a laptop</td><td><code>Mobile</code></td></tr>
+                    <tr><td>Agent coordination</td><td>Multiple chat sessions</td><td><code>Crew</code></td></tr>
+                    <tr><td>Approval</td><td>Manual review</td><td><code>Permissions</code></td></tr>
+                    <tr><td>Evidence</td><td>Logs, screenshots, commits</td><td><code>Evidence</code></td></tr>
+                    <tr><td>Persistent workspace</td><td>Cloud dev environments</td><td><code>session store</code></td></tr>
+                  </tbody>
+                </table>
+              </div>
+            </div>
+
+            <div class="card">
+              <div class="card-h"><h2>Tasks</h2><span class="right mono" style="font-size:10px;color:var(--over)">2 of 6 done</span></div>
+              <div class="tasks" id="taskList"></div>
+            </div>
+          </div>
+
+          <div class="card" style="margin-top:16px">
+            <div class="card-h"><h2>Workspace composition</h2><span class="tag">4 repos · 1 harness</span></div>
+            <div class="card-b" style="display:grid;grid-template-columns:repeat(auto-fit,minmax(200px,1fr));gap:12px">
+              <div class="ins-card"><div class="ins-kv"><span>repo</span><b>atlas-web</b></div><div class="ins-kv"><span>surface</span><b>IDE · Web</b></div><div class="ins-kv"><span>state</span><b class="ok">cloned</b></div></div>
+              <div class="ins-card"><div class="ins-kv"><span>repo</span><b>atlas-api</b></div><div class="ins-kv"><span>surface</span><b>CLI · Mobile</b></div><div class="ins-kv"><span>state</span><b class="ok">cloned</b></div></div>
+              <div class="ins-card"><div class="ins-kv"><span>repo</span><b>kiro-cli</b></div><div class="ins-kv"><span>surface</span><b>CLI</b></div><div class="ins-kv"><span>state</span><b class="ok">linked</b></div></div>
+              <div class="ins-card"><div class="ins-kv"><span>repo</span><b>atlas-mobile</b></div><div class="ins-kv"><span>surface</span><b>Mobile</b></div><div class="ins-kv"><span>state</span><b class="warn">syncing</b></div></div>
+            </div>
+          </div>
+        </div>
+      </section>
+
+      <!-- ---------- IDE ---------- -->
+      <section class="mod" id="mod-ide">
+        <div class="ide">
+          <div class="tree" id="fileTree">
+            <div class="tree-h"><span>Explorer</span><span>atlas-web</span></div>
+          </div>
+
+          <div class="editor">
+            <div class="tabs" id="tabs"></div>
+            <div class="code" id="code"></div>
+          </div>
+
+          <div class="ghost-panel">
+            <div class="gp-head">
+              <svg viewBox="0 0 32 32" aria-hidden="true"><path fill="#a878ff" d="M16 2.4c-6.9 0-11.4 4.9-11.4 11.4v13.9c0 1 1.1 1.5 1.9 1l3-2.2 3 2.2c.4.3 1 .3 1.4 0l3-2.2 3 2.2c.4.3 1 .3 1.4 0l1.6-1.2c.8-.5 1.9 0 1.9 1v-14.7C27.4 7.3 22.9 2.4 16 2.4z"/><ellipse cx="12.4" cy="13.6" rx="1.5" ry="2.3" fill="#0a0614"/><ellipse cx="19.6" cy="13.6" rx="1.5" ry="2.3" fill="#0a0614"/></svg>
+              Kiro · inline
+            </div>
+            <div class="gp-body" id="ghostBody">
+              <p style="color:var(--over);font-family:var(--mono);font-size:10.5px">no suggestion on screen</p>
+              <p>Select a file in the tree and Kiro reads it through the same session store the CLI and crew use — same project, same permissions, same evidence trail.</p>
+            </div>
+            <div class="gp-foot">
+              <button class="btn sm" id="ghostAsk">Ask Kiro</button>
+              <button class="btn sm primary" id="ghostApply" disabled>Apply</button>
+            </div>
+          </div>
+        </div>
+      </section>
+
+      <!-- ---------- CLI ---------- -->
+      <section class="mod" id="mod-cli">
+        <div class="cli-wrap">
+          <div class="term">
+            <div class="term-bar"><span class="live"></span> kiro-cli v3 · zsh · nightcafe@pod-2 · /workspace/atlas-web</div>
+            <div class="term-body" id="term"></div>
+            <form class="term-in" id="termForm">
+              <span class="pr">atlas-web <b style="color:var(--mauve)">feat/agent-harness</b> $</span>
+              <input id="termIn" autocomplete="off" spellcheck="false" placeholder="type a command — try: help">
+            </form>
+          </div>
+          <div class="card" style="align-self:start">
+            <div class="card-h"><h2>Commands</h2><span class="tag">click to run</span></div>
+            <div class="card-b cmd-list" id="cmdList">
+              <button data-cmd="kiro status">kiro status<span>harness + session summary</span></button>
+              <button data-cmd="kiro run --agent builder">kiro run --agent builder<span>spawn a coding session</span></button>
+              <button data-cmd="git status">git status<span>working tree</span></button>
+              <button data-cmd="npm test">npm test<span>run the harness suite</span></button>
+              <button data-cmd="kiro evidence">kiro evidence<span>print the evidence chain</span></button>
+              <button data-cmd="kiro perms">kiro perms<span>show the policy matrix</span></button>
+              <button data-cmd="ls">ls<span>list workspace</span></button>
+            </div>
+          </div>
+        </div>
+      </section>
+
+      <!-- ---------- WEB ---------- -->
+      <section class="mod" id="mod-web">
+        <div class="web">
+          <div class="browser">
+            <div class="br-bar">
+              <div class="br-nav"><span title="Back">‹</span><span title="Forward">›</span><span title="Reload" id="brReload">↻</span></div>
+              <div class="br-url"><span class="lock">▲</span>localhost:3000/sessions<span style="color:var(--over)">· isolated container</span></div>
+              <div class="br-nav"><span title="Pick element">⌖</span></div>
+            </div>
+            <div class="br-view">
+              <div class="mini">
+                <div class="mini-top">
+                  <span class="mini-logo">ATLAS</span>
+                  <div class="mini-nav"><span>Sessions</span><span>Agents</span><span>Evidence</span></div>
+                </div>
+                <div class="mini-hero">
+                  <h3>Agent sessions</h3>
+                  <p>Live work from the crew, rendered by the app under test inside the same isolated container.</p>
+                </div>
+                <div class="mini-rows" id="miniRows"></div>
+                <div class="mini-foot">build a41f9c2 · harness connected · 4 sessions</div>
+              </div>
+            </div>
+          </div>
+
+          <div style="display:flex;flex-direction:column;gap:12px;min-height:0">
+            <div class="card">
+              <div class="card-h"><h2>Browser checks</h2><span class="right"><span class="tag" id="webSuiteState">idle</span></span></div>
+              <div class="card-b">
+                <div class="tests" id="webTests"></div>
+                <button class="btn primary sm" id="runWeb" style="width:100%;justify-content:center;margin-top:11px">Run suite</button>
+              </div>
+            </div>
+            <div class="card">
+              <div class="card-h"><h2>Container</h2></div>
+              <div class="card-b">
+                <div class="ins-kv"><span>image</span><b>kiro/atlas:dev</b></div>
+                <div class="ins-kv"><span>egress</span><b id="webEgress" class="warn">approval needed</b></div>
+                <div class="ins-kv"><span>trace</span><b>on failure</b></div>
+                <div class="ins-kv"><span>shared store</span><b class="ok">session-01</b></div>
+              </div>
+            </div>
+          </div>
+        </div>
+      </section>
+
+      <!-- ---------- MOBILE ---------- -->
+      <section class="mod" id="mod-mobile">
+        <div class="mob">
+          <div class="device">
+            <div class="notch"></div>
+            <div class="screen" id="screenA"></div>
+            <div class="device-label"><b>iPhone 16 · 402×874</b><span>atlas-mobile@main</span></div>
+          </div>
+          <div class="device">
+            <div class="notch"></div>
+            <div class="screen" id="screenB"></div>
+            <div class="device-label"><b>Pixel 9 · 412×916</b><span>atlas-mobile@main</span></div>
+          </div>
+          <div class="card">
+            <div class="card-h"><h2>Same harness</h2><span class="tag">shared</span></div>
+            <div class="card-b">
+              <p style="margin:0 0 10px;color:var(--sub);font-size:12px">The device surface is not a separate product. It reads the same project, the same sessions and the same permission grants as every other module.</p>
+              <div class="ins-kv"><span>project</span><b>atlas-web</b></div>
+              <div class="ins-kv"><span>sessions</span><b id="mobSessions">4</b></div>
+              <div class="ins-kv"><span>store</span><b>session-01</b></div>
+              <div class="ins-kv"><span>evidence</span><b id="mobEvidence">4 items</b></div>
+              <div class="ins-kv"><span>device farm</span><b class="ok">2 online</b></div>
+              <button class="btn sm" id="mobRun" style="width:100%;justify-content:center;margin-top:11px">Run device checks</button>
+            </div>
+          </div>
+        </div>
+      </section>
+
+      <!-- ---------- CREW ---------- -->
+      <section class="mod" id="mod-crew">
+        <div class="crew">
+          <div class="crew-tools">
+            <button class="btn primary" id="spawnAgent">
+              <svg viewBox="0 0 16 16" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round"><path d="M8 3v10M3 8h10"/></svg>
+              Spawn agent
+            </button>
+            <button class="btn" id="pauseAll">Pause all</button>
+            <div class="seg" id="crewFilter">
+              <button data-f="all" aria-pressed="true">all</button>
+              <button data-f="run" aria-pressed="false">running</button>
+              <button data-f="wait" aria-pressed="false">waiting</button>
+              <button data-f="done" aria-pressed="false">done</button>
+            </div>
+            <span class="mono" style="margin-left:auto;font-size:10.5px;color:var(--over)" id="crewNote">isolated execution · one container per session</span>
+          </div>
+
+          <div class="crew-grid" id="crewGrid"></div>
+
+          <div class="crew-stats">
+            <div class="cs"><b id="statRun">0</b><span>running</span></div>
+            <div class="cs"><b id="statWait">0</b><span>waiting</span></div>
+            <div class="cs"><b id="statDone">0</b><span>complete</span></div>
+            <div class="cs"><b id="statTok">0</b><span>tokens</span></div>
+            <div class="cs"><b id="statEv">0</b><span>evidence</span></div>
+            <div class="cs"><b id="statAppr">0</b><span>approvals</span></div>
+          </div>
+        </div>
+      </section>
+
+      <!-- ---------- EVIDENCE ---------- -->
+      <section class="mod" id="mod-evidence">
+        <div class="ev-wrap">
+          <div class="mod-head">
+            <div>
+              <div class="eyebrow">verifiable outcomes</div>
+              <h1>Evidence chain</h1>
+              <p>Every session appends signed artefacts. Nothing is marked done without one.</p>
+            </div>
+            <div class="head-actions">
+              <button class="btn" id="verifyChain">Verify chain</button>
+              <button class="btn primary" id="exportEv">Export bundle</button>
+            </div>
+          </div>
+
+          <div class="chain" id="chainStrip"></div>
+
+          <div class="card">
+            <div class="card-h"><h2>Artefacts</h2><span class="right mono" style="font-size:10px;color:var(--over)" id="evCount">4 items</span></div>
+            <div style="overflow-x:auto">
+              <table class="grid" style="min-width:640px">
+                <thead><tr><th style="width:74px">ID</th><th style="width:96px">Type</th><th>Title</th><th style="width:118px">Session</th><th style="width:104px">Digest</th><th style="width:88px">Status</th></tr></thead>
+                <tbody id="evBody"></tbody>
+              </table>
+            </div>
+          </div>
+        </div>
+      </section>
+
+      <!-- ---------- PERMISSIONS ---------- -->
+      <section class="mod" id="mod-perm">
+        <div class="perm-wrap">
+          <div class="card">
+            <div class="card-h"><h2>Policy matrix</h2><span class="tag">per session</span></div>
+            <div id="policyList"></div>
+          </div>
+
+          <div>
+            <div class="card">
+              <div class="card-h">
+                <h2>Approval queue</h2>
+                <span class="right"><span class="tag" id="apprCount">1 pending</span></span>
+              </div>
+              <div class="card-b" id="apprList"></div>
+            </div>
+            <div class="card" style="margin-top:12px">
+              <div class="card-h"><h2>How it is enforced</h2></div>
+              <div class="card-b" style="font-size:12px;color:var(--sub)">
+                <p style="margin:0 0 8px">Grants are scoped to a session, not to a user or a machine. A session that needs a capability it does not hold pauses itself and asks — it does not fail silently and it does not route around the policy.</p>
+                <p style="margin:0">Every decision is written to the evidence chain with the requesting session, the capability and the digest of the action, so a reviewer can reconstruct who allowed what, and when.</p>
+              </div>
+            </div>
+          </div>
+        </div>
+      </section>
+
+    </main>
+          <aside class="inspector" id="inspector">
+      <div class="ins-h">Shared harness <span class="mono" style="color:var(--green)">live</span></div>
+      <div class="ins-card">
+        <div class="ins-kv"><span>project</span><b>atlas-web</b></div>
+        <div class="ins-kv"><span>branch</span><b>feat/agent-harness</b></div>
+        <div class="ins-kv"><span>head</span><b id="insHead">a41f9c2</b></div>
+        <div class="ins-kv"><span>tree</span><b id="insTree">clean</b></div>
+        <div class="ins-kv"><span>store</span><b>session-01</b></div>
+      </div>
+
+      <div class="ins-h">Merged repos</div>
+      <div class="ins-card" style="padding:6px 11px">
+        <div class="repo"><span class="rn">atlas-web</span><span class="rs">cloned</span></div>
+        <div class="repo"><span class="rn">atlas-api</span><span class="rs">cloned</span></div>
+        <div class="repo"><span class="rn">kiro-cli</span><span class="rs">linked</span></div>
+        <div class="repo"><span class="rn">atlas-mobile</span><span class="rs pending">syncing</span></div>
+      </div>
+
+      <div class="ins-h">Active sessions <span class="mono" id="insSessCount" style="color:var(--over)">4</span></div>
+      <div id="insSessions"></div>
+
+      <div class="ins-h">Permissions</div>
+      <div class="ins-card">
+        <div class="permdots" id="insPermDots"></div>
+      </div>
+
+      <div class="ins-h">Awaiting you</div>
+      <div class="ins-card" id="insAppr">
+        <div class="ins-kv"><span>pending</span><b class="warn" id="insApprCount">1</b></div>
+        <button class="btn sm" data-go="perm" style="width:100%;justify-content:center;margin-top:8px">Review queue</button>
+      </div>
+
+      <div class="ins-h">Evidence</div>
+      <div class="ins-card">
+        <div class="ins-kv"><span>artefacts</span><b id="insEvCount">4</b></div>
+        <div class="ins-kv"><span>verified</span><b class="ok" id="insEvOk">0 / 4</b></div>
+      </div>
+    </aside>
+        </div>
+        <footer class="statusbar">
+    <div class="sb"><span style="color:var(--mauve)">⎇</span><b>feat/agent-harness</b><span id="sbDirty" class="dirty"></span></div>
+    <div class="sb"><span>harness</span><b id="sbHarness">pid 214 · 4 sessions</b></div>
+    <div class="sb"><span>egress</span><b id="sbEgress">blocked</b></div>
+    <div class="right">
+      <div class="sb" id="sbModule">plan</div>
+      <div class="sb"><span>⌘K</span><b>commands</b></div>
+      <div class="sb" id="sbTokens">0 tok</div>
+    </div>
+  </footer>
+      </div>
+    </div>
+  </section>
+
+  <section class="sec" id="flow">
+    <div class="sec-head">
+      <div class="eyebrow">Orchestration</div>
+      <h2>One request. Four agents. One verified result.</h2>
+      <p>A prompt becomes a spec, the spec becomes tasks, and each task is owned by an agent that has to leave evidence behind before it can call itself done.</p>
+    </div>
+    <div class="flow">
+      <div class="fnode"><b>User request</b><span>prompt → spec</span></div>
+      <div class="farrow"></div>
+      <div class="fnode"><b>Planner</b><span>plan ready · 6 tasks</span></div>
+      <div class="farrow"></div>
+      <div class="fgroup">
+        <div class="fnode sm"><b>Builder</b><span>implement</span></div>
+        <div class="fnode sm"><b>Tester</b><span>34 tests</span></div>
+        <div class="fnode sm"><b>Verifier</b><span>diff evidence</span></div>
+        <div class="fnode sm"><b>Security</b><span>policy review</span></div>
+      </div>
+      <div class="farrow"></div>
+      <div class="fnode ok"><b>Verified result</b><span>receipt sealed</span></div>
+    </div>
+  </section>
+
+  <section class="sec" id="receipt">
+    <div class="sec-head">
+      <div class="eyebrow">Verifiable work</div>
+      <h2>Every task ends with a receipt, not a claim.</h2>
+      <p>Sessions cannot reach done without sealed evidence — commit, tests, screenshots, and the approval decisions that allowed them.</p>
+    </div>
+    <div class="receipt">
+      <div class="rc-head">
+        <span class="rc-badge">verified</span>
+        <span class="rc-title">Task completed successfully</span>
+        <span class="rc-id">KIRO-2847</span>
+      </div>
+      <div class="rc-grid">
+        <div class="rc-kv"><span>build</span><b>a41f9c2 · feat/agent-harness</b></div>
+        <div class="rc-kv"><span>tests</span><b>34 / 34 passed</b></div>
+        <div class="rc-kv"><span>artefacts</span><b id="rcArtefacts">6 sealed</b></div>
+        <div class="rc-kv"><span>receipt hash</span><b>0x8f3a…9c21</b></div>
+        <div class="rc-kv"><span>chain</span><b class="ok">verified</b></div>
+        <div class="rc-kv"><span>approved by</span><b>nightcafe · 2 grants</b></div>
+      </div>
+      <div class="rc-foot">
+        <span class="mono">ed25519 signature · append-only ledger · one container per session</span>
+        <button class="btn sm" data-go="evidence">Open evidence chain</button>
+      </div>
+    </div>
+  </section>
+
+  <section class="sec" id="stack">
+    <div class="sec-head">
+      <div class="eyebrow">Platform</div>
+      <h2>Six layers, one control plane.</h2>
+    </div>
+    <ol class="stack">
+      <li><span class="n">01</span><b>Browser surface</b><span class="d">Desktop-class workspace — IDE, Plan, CLI, Web, Mobile, Crew</span></li>
+      <li><span class="n">02</span><b>Harness gateway</b><span class="d">ACP + MCP — one protocol for every surface and tool</span></li>
+      <li><span class="n">03</span><b>Agent orchestrator</b><span class="d">Multi-agent coordination, handoffs and task ownership</span></li>
+      <li><span class="n">04</span><b>Execution fabric</b><span class="d">Isolated containers — one per session, 300s command cap</span></li>
+      <li><span class="n">05</span><b>Trust and approval</b><span class="d">Per-session capability grants, every decision recorded</span></li>
+      <li><span class="n">06</span><b>Persistence</b><span class="d">Projects, sessions, memory and the evidence ledger</span></li>
+    </ol>
+  </section>
+
+  <section class="sec" id="eco">
+    <div class="sec-head">
+      <div class="eyebrow">Ecosystem</div>
+      <h2>Built to be extended.</h2>
+    </div>
+    <div class="eco">
+      <div class="eco-c"><b>Browser IDE</b><span>Monaco-class editing, inline suggestions</span></div>
+      <div class="eco-c"><b>Cloud runtimes</b><span>WebContainers and managed sandboxes</span></div>
+      <div class="eco-c"><b>256 sub-agents</b><span>Parallel fan-out for large codebases</span></div>
+      <div class="eco-c"><b>Agent marketplace</b><span>100+ agents, drop-in definitions</span></div>
+      <div class="eco-c"><b>Tool integrations</b><span>Slack, MCP servers, issue trackers</span></div>
+      <div class="eco-c"><b>Policy engine</b><span>Capability grants, approval queues</span></div>
+      <div class="eco-c"><b>Team workspaces</b><span>Shared projects, scoped sessions</span></div>
+      <div class="eco-c"><b>Analytics</b><span>Usage, tokens, evidence coverage</span></div>
+    </div>
+  </section>
+
+</main>
+
+<footer class="foot">
+  <span class="mono">KIRO OS — agentic browser harness</span>
+  <span class="mono dim">one workspace · five surfaces · verifiable outcomes</span>
+  <span class="mono dim" style="margin-left:auto">workspace atlas · 4 repos merged</span>
+</footer>
+
+<div class="palette" id="palette">
+  <div class="pal-box">
+    <div class="pal-in">
+      <span class="mono" style="color:var(--mauve);font-size:12px">›</span>
+      <input id="palIn" placeholder="Go to surface, run a command, spawn an agent…" autocomplete="off">
+    </div>
+    <div class="pal-list" id="palList"></div>
+  </div>
+<div class="toasts" id="toasts"></div>
+
+<script>
+/* ============================================================
+   KIRO OS — one workspace, shared harness
+   Single shared state (S). Every surface reads and writes it.
+   ============================================================ */
+(function () {
+'use strict';
+
+/* ---------------- shared state ---------------- */
+const S = {
+  project: { repo: 'atlas-web', branch: 'feat/agent-harness', head: 'a41f9c2', dirty: [] },
+  perms: { fsWrite: true, shell: true, net: false, browser: true, gitPush: false, deploy: false },
+  sessions: [],
+  approvals: [],
+  evidence: [],
+  mod: 'plan',
+  activeFile: 'src/harness/session.ts',
+  tabs: ['src/harness/session.ts'],
+  sel: null,
+  filter: 'all',
+  uptime: 0,
+  evSeq: 5
+};
+
+/* ---------------- file contents ---------------- */
+const FILES = {
+  'src/harness/session.ts': [
+    "import { randomUUID } from 'node:crypto';",
+    "import type { Session, SessionEvent, Status } from './types';",
+    "import { canTransition } from './state-machine';",
+    "",
+    "const RETAIN_MS = 6 * 60 * 60 * 1000;",
+    "",
+    "export class SessionStore {",
+    "  private sessions = new Map<string, Session>();",
+    "  private listeners = new Set<(e: SessionEvent) => void>();",
+    "",
+    "  create(input: Pick<Session, 'agent' | 'task'>): Session {",
+    "    const session: Session = {",
+    "      id: randomUUID(),",
+    "      ...input,",
+    "      status: 'idle',",
+    "      startedAt: Date.now(),",
+    "      evidence: [],",
+    "    };",
+    "    this.sessions.set(session.id, session);",
+    "    this.emit({ type: 'created', session });",
+    "    return session;",
+    "  }",
+    "",
+    "  transition(id: string, next: Status): Session {",
+    "    const session = this.require(id);",
+    "    if (!canTransition(session.status, next)) {",
+    "      throw new Error('illegal transition ' + session.status + ' -> ' + next);",
+    "    }",
+    "    session.status = next;",
+    "    this.emit({ type: 'transition', session });",
+    "    return session;",
+    "  }",
+    "",
+    "  private require(id: string): Session {",
+    "    const found = this.sessions.get(id);",
+    "    if (!found) throw new Error('unknown session ' + id);",
+    "    return found;",
+    "  }",
+    "",
+    "  private emit(event: SessionEvent) {",
+    "    for (const listener of this.listeners) listener(event);",
+    "  }",
+    "}"
+  ].join('\n'),
+
+  'src/harness/permissions.ts': [
+    "import type { Capability, Grant } from './types';",
+    "",
+    "export const CAPABILITIES: Capability[] = [",
+    "  'fs.write', 'shell.exec', 'net.egress',",
+    "  'browser.control', 'git.push', 'deploy',",
+    "];",
+    "",
+    "export function isGranted(grant: Grant, cap: Capability, scope: string): boolean {",
+    "  if (!grant.capabilities.includes(cap)) return false;",
+    "  if (grant.expiresAt && grant.expiresAt < Date.now()) return false;",
+    "  return grant.scopes.some((s) => scope.startsWith(s));",
+    "}",
+    "",
+    "export function needsApproval(cap: Capability): boolean {",
+    "  return cap === 'net.egress' || cap === 'git.push' || cap === 'deploy';",
+    "}",
+    "",
+    "export function requestGrant(sessionId: string, cap: Capability, scope: string) {",
+    "  return {",
+    "    id: 'AP-' + Math.random().toString(36).slice(2, 7),",
+    "    sessionId, capability: cap, scope,",
+    "    risk: needsApproval(cap) ? 'high' : 'low',",
+    "    requestedAt: Date.now(),",
+    "  };",
+    "}"
+  ].join('\n'),
+
+  'src/harness/evidence.ts': [
+    "import { createHash } from 'node:crypto';",
+    "import type { Evidence, EvidenceKind } from './types';",
+    "",
+    "export function seal(kind: EvidenceKind, title: string, body: Buffer): Evidence {",
+    "  const digest = createHash('sha256').update(body).digest('hex').slice(0, 8);",
+    "  return { kind, title, digest, bytes: body.byteLength, at: Date.now() };",
+    "}",
+    "",
+    "export function verify(chain: Evidence[]): boolean {",
+    "  return chain.every((item, i) => i === 0 || item.prev === chain[i - 1].digest);",
+    "}",
+    "",
+    "export function bundle(chain: Evidence[]) {",
+    "  return {",
+    "    count: chain.length,",
+    "    root: chain.length ? chain[chain.length - 1].digest : null,",
+    "    verified: verify(chain),",
+    "  };",
+    "}"
+  ].join('\n'),
+
+  'kiro/specs/unified-harness.md': [
+    "# ATL-114 · Unified agent harness",
+    "",
+    "## Intent",
+    "One browser workspace for the whole agentic lifecycle: plan,",
+    "code, execute, test, review, verify. No context handoff.",
+    "",
+    "## Surfaces",
+    "- IDE      code, inline suggestions, review",
+    "- CLI      kiro-cli v3, cloud sessions, sandbox",
+    "- Web      isolated container, browser checks",
+    "- Mobile   device farm, same session store",
+    "- Crew     multi-agent coordination, approvals",
+    "",
+    "## Invariants",
+    "1. Every surface reads one project and one session store.",
+    "2. Capabilities are granted per session, never per machine.",
+    "3. A session cannot reach 'done' without sealed evidence.",
+    "4. Approval decisions are themselves evidence."
+  ].join('\n'),
+
+  'tests/harness.spec.ts': [
+    "import { describe, it, expect } from 'vitest';",
+    "import { SessionStore } from '../src/harness/session';",
+    "import { isGranted, requestGrant } from '../src/harness/permissions';",
+    "",
+    "describe('session store', () => {",
+    "  it('creates a session in idle state', () => {",
+    "    const store = new SessionStore();",
+    "    const s = store.create({ agent: 'builder', task: 'x' });",
+    "    expect(s.status).toBe('idle');",
+    "  });",
+    "",
+    "  it('rejects an illegal transition', () => {",
+    "    const store = new SessionStore();",
+    "    const s = store.create({ agent: 'builder', task: 'x' });",
+    "    expect(() => store.transition(s.id, 'done')).toThrow();",
+    "  });",
+    "});",
+    "",
+    "describe('permission gate', () => {",
+    "  it('denies a capability outside the grant', () => {",
+    "    const grant = requestGrant('s-01', 'shell.exec', '/workspace');",
+    "    expect(isGranted(grant as never, 'deploy', '/workspace')).toBe(false);",
+    "  });",
+    "});"
+  ].join('\n'),
+
+  'package.json': [
+    "{",
+    '  "name": "atlas-web",',
+    '  "private": true,',
+    '  "scripts": {',
+    '    "dev": "next dev",',
+    '    "test": "vitest run",',
+    '    "harness": "kiro-cli run"',
+    "  },",
+    '  "dependencies": {',
+    '    "next": "15.1.0",',
+    '    "react": "19.0.0"',
+    "  }",
+    "}"
+  ].join('\n')
+};
+
+const DIRS = [
+  { name: 'src/harness', files: ['src/harness/session.ts', 'src/harness/permissions.ts', 'src/harness/evidence.ts'] },
+  { name: 'kiro/specs', files: ['kiro/specs/unified-harness.md'] },
+  { name: 'tests', files: ['tests/harness.spec.ts'] },
+  { name: 'root', files: ['package.json'] }
+];
+
+/* ---------------- helpers ---------------- */
+const $ = (s, r) => (r || document).querySelector(s);
+const $$ = (s, r) => Array.from((r || document).querySelectorAll(s));
+const esc = (t) => t.replace(/&/g, '&amp;').replace(/</g, '&lt;').replace(/>/g, '&gt;');
+const pad = (n) => (n < 10 ? '0' + n : '' + n);
+
+function digest(str) {
+  let h = 2166136261;
+  for (let i = 0; i < str.length; i++) { h ^= str.charCodeAt(i); h = Math.imul(h, 16777619); }
+  let g = 5381;
+  for (let i = 0; i < str.length; i++) g = (g * 33 + str.charCodeAt(i)) >>> 0;
+  return (h >>> 0).toString(16).padStart(8, '0').slice(0, 4) + (g >>> 0).toString(16).padStart(8, '0').slice(0, 4);
+}
+
+function toast(msg, kind) {
+  const el = document.createElement('div');
+  el.className = 'toast ' + (kind || '');
+  el.innerHTML = '<span class="ti"></span><span>' + esc(msg) + '</span>';
+  $('#toasts').appendChild(el);
+  setTimeout(() => { el.classList.add('out'); setTimeout(() => el.remove(), 220); }, 3400);
+}
+
+/* ---------------- syntax highlight ---------------- */
+const KW = /\b(import|from|export|const|let|var|function|return|if|else|await|async|new|for|of|while|throw|try|catch|class|interface|type|extends|implements|private|public|readonly|this|null|true|false|undefined|describe|it|expect)\b/g;
+
+function hlLine(line) {
+  let out = '', i = 0;
+  const re = /(\/\/[^\n]*)|('(?:\\.|[^'])*'|"(?:\\.|[^"])*")|(\b\d+\b)|([A-Za-z_$][\w$]*)/g;
+  let m;
+  while ((m = re.exec(line))) {
+    out += esc(line.slice(i, m.index));
+    i = m.index + m[0].length;
+    if (m[1]) out += '<span class="c">' + esc(m[1]) + '</span>';
+    else if (m[2]) out += '<span class="s">' + esc(m[2]) + '</span>';
+    else if (m[3]) out += '<span class="nm">' + esc(m[3]) + '</span>';
+    else {
+      const w = m[4];
+      if (/^(import|from|export|const|let|var|function|return|if|else|await|async|new|for|of|while|throw|try|catch|class|interface|type|extends|implements|private|public|readonly|this|null|true|false|undefined)$/.test(w)) {
+        out += '<span class="k">' + esc(w) + '</span>';
+      } else if (/^[A-Z]/.test(w)) {
+        out += '<span class="ty">' + esc(w) + '</span>';
+      } else if (line.slice(i).trimStart().startsWith('(')) {
+        out += '<span class="fn">' + esc(w) + '</span>';
+      } else out += esc(w);
+    }
+  }
+  out += esc(line.slice(i));
+  return out;
+}
+
+/* ---------------- sessions ---------------- */
+function mkSession(id, name, model, task, status, progress, tokens, logs) {
+  return { id, name, model, task, status, progress, tokens, logs: logs.slice(), cursor: 0, script: logs.slice(), evidenceMade: false };
+}
+
+S.sessions = [
+  mkSession('s-01', 'Planner', 'kiro-opus-4', 'Decompose ATL-114 into executable tasks', 'done', 100, 18240,
+    ['read kiro/specs/unified-harness.md', 'split into 6 tasks', 'sealed EV-02 (plan)']),
+  mkSession('s-02', 'Builder', 'kiro-sonnet-4', 'Implement session store + permission gate', 'run', 62, 41200,
+    ['opened src/harness/session.ts', 'wrote SessionStore.create', 'wrote transition() + guard', 'running harness.spec.ts', 'tsc --noEmit: 0 errors', 'sealing commit evidence']),
+  mkSession('s-03', 'Browser', 'kiro-flash-3', 'Verify /sessions flow end to end', 'wait', 40, 9140,
+    ['launched container kiro/atlas:dev', 'navigated localhost:3000/sessions', '3 checks passed', 'needs net.egress for replay upload']),
+  mkSession('s-04', 'Verifier', 'kiro-sonnet-4', 'Diff evidence against acceptance criteria', 'idle', 0, 0, [])
+];
+
+S.approvals = [{
+  id: 'AP-7f21', sessionId: 's-03', capability: 'net.egress',
+  scope: 'replay.atlas.dev:443',
+  what: 'Browser session wants to upload a trace to replay.atlas.dev',
+  detail: 'POST https://replay.atlas.dev/v1/traces\nbytes: 1.8 MB   purpose: attach trace to EV-03',
+  risk: 'med', status: 'pending'
+}];
+
+S.evidence = [
+  { id: 'EV-01', type: 'commit', title: 'chore: merge 4 repos into one workspace', session: 'workspace', verified: false },
+  { id: 'EV-02', type: 'test', title: 'harness.spec.ts — 12 passed, 0 failed', session: 's-01', verified: false },
+  { id: 'EV-03', type: 'shot', title: '/sessions rendered in container (1280×800)', session: 's-03', verified: false },
+  { id: 'EV-04', type: 'perm', title: 'net.egress denied once, then scoped to replay', session: 's-03', verified: false }
+];
+S.evidence.forEach((e) => { e.digest = digest(e.id + e.title); });
+
+/* ---------------- navigation ---------------- */
+function go(mod) {
+  S.mod = mod;
+  $$('.mod').forEach((m) => m.classList.toggle('is-on', m.id === 'mod-' + mod));
+  $$('.rail-btn').forEach((b) => b.setAttribute('aria-current', String(b.dataset.go === mod)));
+  $('#sbModule').textContent = mod;
+  if (mod === 'crew') renderCrew();
+  if (mod === 'evidence') renderEvidence();
+  if (mod === 'perm') { renderPolicy(); renderApprovals(); }
+  if (mod === 'ide') { renderTree(); renderTabs(); renderCode(); }
+  if (mod === 'mobile') renderMobile();
+}
+
+document.addEventListener('click', (e) => {
+  const b = e.target.closest('[data-go]');
+  if (b) { e.preventDefault(); go(b.dataset.go); }
+});
+
+/* ---------------- plan ---------------- */
+const TASKS = [
+  { id: 'T1', t: 'Merge atlas-web, atlas-api, kiro-cli, atlas-mobile', st: 'done', who: 'workspace', ev: 'EV-01' },
+  { id: 'T2', t: 'Session store + state machine', st: 'done', who: 'Builder', ev: 'EV-02' },
+  { id: 'T3', t: 'Permission gate with per-session grants', st: 'active', who: 'Builder', ev: 'in progress' },
+  { id: 'T4', t: 'Browser surface with isolated container', st: 'blocked', who: 'Browser', ev: 'AP-7f21' },
+  { id: 'T5', t: 'Device surface on the same store', st: 'active', who: 'Mobile', ev: 'syncing' },
+  { id: 'T6', t: 'Evidence chain + verifier', st: 'todo', who: 'Verifier', ev: '—' }
+];
+
+function renderTasks() {
+  $('#taskList').innerHTML = TASKS.map((k) => (
+    '<div class="task" data-st="' + k.st + '">' +
+      '<span class="st"></span>' +
+      '<div class="t-main"><div class="t-title">' + esc(k.t) + '</div>' +
+      '<div class="t-meta"><em>' + k.id + '</em><span>' + esc(k.who) + '</span><span>' + esc(k.ev) + '</span></div></div>' +
+      '<span class="t-go">open ›</span>' +
+    '</div>'
+  )).join('');
+}
+
+/* ---------------- IDE ---------------- */
+function renderTree() {
+  const tree = $('#fileTree');
+  let html = '<div class="tree-h"><span>Explorer</span><span>atlas-web</span></div>';
+  DIRS.forEach((d) => {
+    html += '<div class="tree-dir">' + esc(d.name) + '</div>';
+    d.files.forEach((f) => {
+      const name = f.split('/').pop();
+      const dirty = S.project.dirty.includes(f) ? '<span class="m">M</span>' : '';
+      const ext = name.split('.').pop().slice(0, 2).toUpperCase();
+      html += '<button class="tree-file" data-file="' + f + '" aria-current="' + (f === S.activeFile) + '">' +
+        '<span class="fx">' + ext + '</span><span>' + esc(name) + '</span>' + dirty + '</button>';
+    });
+  });
+  tree.innerHTML = html;
+  $$('.tree-file', tree).forEach((b) => b.addEventListener('click', () => openFile(b.dataset.file)));
+}
+
+function openFile(path) {
+  S.activeFile = path;
+  if (!S.tabs.includes(path)) S.tabs.push(path);
+  renderTree(); renderTabs(); renderCode(); renderGhost();
+}
+
+function renderTabs() {
+  $('#tabs').innerHTML = S.tabs.map((t) => (
+    '<button class="tab" data-tab="' + t + '" aria-current="' + (t === S.activeFile) + '">' +
+      esc(t.split('/').pop()) + (S.project.dirty.includes(t) ? '<span style="color:var(--yellow)">●</span>' : '') +
+      '<span class="x" data-close="' + t + '">×</span></button>'
+  )).join('');
+  $$('.tab', $('#tabs')).forEach((el) => {
+    el.addEventListener('click', (e) => {
+      const c = e.target.closest('[data-close]');
+      if (c) {
+        e.stopPropagation();
+        S.tabs = S.tabs.filter((x) => x !== c.dataset.close);
+        if (S.activeFile === c.dataset.close && S.tabs.length) S.activeFile = S.tabs[S.tabs.length - 1];
+        renderTabs(); renderTree(); renderCode();
+        return;
+      }
+      openFile(el.dataset.tab);
+    });
+  });
+}
+
+function renderCode() {
+  const src = FILES[S.activeFile] || '';
+  const lines = src.split('\n');
+  const focus = S.activeFile === 'src/harness/session.ts' ? [23, 24, 25, 26, 27, 28] : [];
+  $('#code').innerHTML = lines.map((l, i) => (
+    '<div class="cl' + (focus.includes(i + 1) ? ' hl' : '') + '">' +
+      '<span class="n">' + (i + 1) + '</span>' +
+      '<span class="t">' + (hlLine(l) || ' ') + '</span></div>'
+  )).join('');
+}
+
+const GHOST = {
+  'src/harness/session.ts': {
+    say: 'transition() can be called twice from two surfaces at once. Guard it with the store lock before mutating status.',
+    diff: [[' ', '  transition(id, next) {'], ['-', '    const session = this.require(id);'], ['+', '    return this.lock(id, () => {'], ['+', '      const session = this.require(id);'], [' ', '      ...'], ['+', '    });'], [' ', '  }']]
+  },
+  'src/harness/permissions.ts': {
+    say: 'isGranted() returns true for an expired grant when expiresAt is 0. Treat 0 as "no expiry", not "expired".',
+    diff: [['-', '  if (grant.expiresAt && grant.expiresAt < Date.now())'], ['+', '  if (grant.expiresAt > 0 && grant.expiresAt < Date.now())']]
+  }
+};
+
+let ghostArmed = false;
+
+function renderGhost() {
+  const g = GHOST[S.activeFile];
+  ghostArmed = false;
+  $('#ghostApply').disabled = true;
+  if (!g) {
+    $('#ghostBody').innerHTML = '<p style="color:var(--over);font-family:var(--mono);font-size:10.5px">no suggestion on screen</p>' +
+      '<p>Kiro reads this file through the same session store the CLI and crew use — same project, same permissions, same evidence trail.</p>';
+    return;
+  }
+  $('#ghostBody').innerHTML =
+    '<div class="meta-row"><span>file</span><b>' + esc(S.activeFile.split('/').pop()) + '</b></div>' +
+    '<div class="meta-row"><span>session</span><b>s-02 · Builder</b></div>' +
+    '<div class="meta-row"><span>needs</span><b>fs.write</b></div>' +
+    '<p style="margin-top:12px">' + esc(g.say) + '</p>' +
+    '<div class="diff">' + g.diff.map((d) => '<div class="' + (d[0] === '+' ? 'add' : d[0] === '-' ? 'del' : 'ctx') + '">' + d[0] + ' ' + esc(d[1]) + '</div>').join('') + '</div>' +
+    '<div class="meta-row"><span>applying writes</span><b>1 evidence item</b></div>';
+}
+
+$('#ghostAsk').addEventListener('click', () => {
+  if (!S.perms.fsWrite) { toast('fs.write is off for this session', 'warn'); return; }
+  ghostArmed = true;
+  $('#ghostApply').disabled = false;
+  toast('Kiro drafted a patch for ' + S.activeFile.split('/').pop());
+});
+
+$('#ghostApply').addEventListener('click', () => {
+  if (!ghostArmed) return;
+  const f = S.activeFile;
+  if (f === 'src/harness/session.ts' && !FILES[f].includes('lock(')) {
+    FILES[f] = FILES[f].replace(
+      '  transition(id: string, next: Status): Session {\n    const session = this.require(id);',
+      '  transition(id: string, next: Status): Session {\n    return this.lock(id, () => {\n      const session = this.require(id);'
+    ).replace(
+      '    this.emit({ type: \'transition\', session });\n    return session;\n  }',
+      '      this.emit({ type: \'transition\', session });\n      return session;\n    });\n  }'
+    );
+  } else if (f === 'src/harness/permissions.ts' && !FILES[f].includes('expiresAt > 0')) {
+    FILES[f] = FILES[f].replace('if (grant.expiresAt && grant.expiresAt', 'if (grant.expiresAt > 0 && grant.expiresAt');
+  }
+  if (!S.project.dirty.includes(f)) S.project.dirty.push(f);
+  renderCode(); renderTabs(); renderTree(); renderGhost(); renderInspector();
+  addEvidence('commit', 'wip: ' + f.split('/').pop() + ' — inline patch applied', 's-02');
+  toast('Patch applied · 1 file modified', 'ok');
+});
+
+/* ---------------- CLI ---------------- */
+const term = $('#term');
+
+function out(text, cls) {
+  const d = document.createElement('div');
+  d.className = 'tl ' + (cls || '');
+  function safeHtml(raw){return String(raw==null?'':raw).replace(/<script\b[^>]*>[\s\S]*?<\/script>/gi,'').replace(/<iframe\b[^>]*>[\s\S]*?<\/iframe>/gi,'').replace(/\son[a-z]+\s*=\s*(?:"[^"]*"|'[^']*'|[^\s>]+)/gi,'').replace(/javascript:/gi,'blocked:');}
+  d.innerHTML = safeHtml(text);
+  term.appendChild(d);
+  term.scrollTop = term.scrollHeight;
+  return d;
+}
+
+function streamCmd(cmd) {
+  out('<span class="pr">atlas-web</span> <span style="color:var(--mauve)">feat/agent-harness</span> $ ' + esc(cmd), 'cmd');
+}
+
+const HISTORY = [];
+let hIdx = -1;
+
+const COMMANDS = {
+  help() {
+    out('kiro-cli v3 — one harness, five surfaces', 'dim');
+    out('  kiro status              harness, sessions, policy', '');
+    out('  kiro run --agent <name>  spawn a session', '');
+    out('  kiro evidence            print the evidence chain', '');
+    out('  kiro perms               print the policy matrix', '');
+    out('  kiro approve <id>        approve a pending request', '');
+    out('  kiro deny <id>           deny a pending request', '');
+    out('  git status | git log | npm test | ls | cat <file> | clear', '');
+    out('  hint: Ctrl/⌘ K opens the palette anywhere', 'dim');
+  },
+  ls() {
+    out('kiro/  src/  tests/  package.json  README.md  .kiro/', '');
+    out('4 repos merged · 1 workspace', 'dim');
+  },
+  'cat' : null,
+  clear() { term.innerHTML = ''; },
+  pwd() { out('/workspace/atlas-web', ''); },
+  whoami() { out('nightcafe  (session-01 · owner)', ''); },
+  date() { out(new Date().toString(), ''); },
+  'git status'() {
+    out('On branch feat/agent-harness', '');
+    out('Your branch is up to date with origin/feat/agent-harness.', 'dim');
+    if (S.project.dirty.length) {
+      out('Changes not staged for commit:', '');
+      S.project.dirty.forEach((f) => out('  <span style="color:var(--yellow)">modified:   ' + esc(f) + '</span>', ''));
+    } else {
+      out('nothing to commit, working tree clean', 'dim');
+    }
+    out('4 repos in workspace: atlas-web, atlas-api, kiro-cli, atlas-mobile', 'dim');
+  },
+  'git log'() {
+    out('<span style="color:var(--yellow)">a41f9c2</span> chore: merge 4 repos into one workspace', '');
+    out('<span style="color:var(--yellow)">7d2e018</span> feat(harness): session store skeleton', '');
+    out('<span style="color:var(--yellow)">1b90caa</span> chore: kiro spec ATL-114', '');
+  },
+  'npm test'() {
+    out('> atlas-web@0.1.0 test', 'dim');
+    out('> vitest run', 'dim');
+    out('', '');
+    setTimeout(() => out(' ✓ tests/harness.spec.ts (12)', 'ok'), 400);
+    setTimeout(() => out(' ✓ src/harness/session.test.ts (8)', 'ok'), 800);
+    setTimeout(() => out('', ''), 1000);
+    setTimeout(() => {
+      out(' Test Files  2 passed (2)', 'ok');
+      out('      Tests  12 passed (12)   1.24s', 'ok');
+      addEvidence('test', 'npm test — 12 passed, 0 failed', 's-02');
+      toast('Suite passed · evidence sealed', 'ok');
+    }, 1400);
+  },
+  'kiro status'() {
+    out('workspace  atlas-web @ feat/agent-harness (a41f9c2)', '');
+    out('repos      4 merged', 'dim');
+    const run = S.sessions.filter((s) => s.status === 'run').length;
+    const wait = S.sessions.filter((s) => s.status === 'wait').length;
+    out('sessions   ' + S.sessions.length + ' total · ' + run + ' running · ' + wait + ' waiting', '');
+    out('evidence   ' + S.evidence.length + ' artefacts · ' + S.evidence.filter((e) => e.verified).length + ' verified', '');
+    out('egress     ' + (S.perms.net ? 'granted' : 'blocked') + (S.approvals.filter((a) => a.status === 'pending').length ? ' · ' + S.approvals.filter((a) => a.status === 'pending').length + ' approval pending' : ''), S.perms.net ? 'ok' : 'warn');
+  },
+  'kiro run'() {
+    spawnAgent(true);
+    out('spawned session · isolated container · policy inherited', 'agent');
+  },
+  'kiro evidence'() {
+    S.evidence.forEach((e) => {
+      out('<span style="color:var(--blue)">' + e.id + '</span>  ' + esc(e.type.padEnd(7)) + ' ' + esc(e.title), '');
+      out('        digest ' + e.digest + '  session ' + e.session + '  ' + (e.verified ? 'verified' : 'unverified'), 'dim');
+    });
+    out('chain: ' + S.evidence.length + ' items · run "Verify chain" in the Evidence surface to seal', 'dim');
+  },
+  'kiro perms'() {
+    Object.keys(S.perms).forEach((k) => {
+      out((S.perms[k] ? '<span style="color:var(--green)">allow</span>' : '<span style="color:var(--red)">deny </span>') + '  ' + k, '');
+    });
+    const p = S.approvals.filter((a) => a.status === 'pending');
+    if (p.length) out(p.length + ' pending: ' + p.map((a) => a.id + ' (' + a.capability + ')').join(', '), 'warn');
+  }
+};
+
+function runCmd(raw) {
+  const line = raw.trim();
+  if (!line) return;
+  streamCmd(line);
+  HISTORY.push(line); hIdx = HISTORY.length;
+  const parts = line.split(/\s+/);
+  const two = parts.slice(0, 2).join(' ');
+
+  if (parts[0] === 'cat') {
+    const f = parts.slice(1).join(' ');
+    if (FILES[f]) FILES[f].split('\n').forEach((l) => out(esc(l) || ' ', ''));
+    else out('cat: ' + esc(f || '?') + ': no such file', 'err');
+    return;
+  }
+  if (parts[0] === 'kiro' && parts[1] === 'approve') { decide(parts[2], true); return; }
+  if (parts[0] === 'kiro' && parts[1] === 'deny') { decide(parts[2], false); return; }
+  if (COMMANDS[two]) { COMMANDS[two](); return; }
+  if (COMMANDS[parts[0]]) { COMMANDS[parts[0]](); return; }
+  out('zsh: command not found: ' + esc(parts[0]) + '   (try: help)', 'err');
+}
+
+$('#termForm').addEventListener('submit', (e) => {
+  e.preventDefault();
+  const v = $('#termIn').value;
+  $('#termIn').value = '';
+  runCmd(v);
+});
+$('#termIn').addEventListener('keydown', (e) => {
+  if (e.key === 'ArrowUp') { e.preventDefault(); if (hIdx > 0) { hIdx--; $('#termIn').value = HISTORY[hIdx] || ''; } }
+  if (e.key === 'ArrowDown') { e.preventDefault(); if (hIdx < HISTORY.length - 1) { hIdx++; $('#termIn').value = HISTORY[hIdx] || ''; } else { hIdx = HISTORY.length; $('#termIn').value = ''; } }
+});
+$$('#cmdList button').forEach((b) => b.addEventListener('click', () => { go('cli'); runCmd(b.dataset.cmd); }));
+
+/* ---------------- evidence ---------------- */
+function addEvidence(type, title, session) {
+  const id = 'EV-' + pad(S.evSeq++);
+  const item = { id, type, title, session, digest: digest(id + title), verified: false, fresh: true };
+  S.evidence.push(item);
+  renderEvidence(); renderInspector(); renderChain();
+  return item;
+}
+
+function renderEvidence() {
+  const body = $('#evBody');
+  if (!body) return;
+  body.innerHTML = S.evidence.map((e) => (
+    '<tr class="ev-row' + (e.fresh ? ' flash' : '') + '">' +
+      '<td class="mono" style="color:var(--blue);font-size:11px">' + e.id + '</td>' +
+      '<td><span class="badge-t ' + e.type + '">' + e.type + '</span></td>' +
+      '<td>' + esc(e.title) + '</td>' +
+      '<td class="mono" style="font-size:11px">' + esc(e.session) + '</td>' +
+      '<td class="hash">' + e.digest + '</td>' +
+      '<td>' + (e.verified ? '<span class="vok">verified</span>' : '<span class="vpending">unverified</span>') + '</td>' +
+    '</tr>'
+  )).join('');
+  S.evidence.forEach((e) => { e.fresh = false; });
+  $('#evCount').textContent = S.evidence.length + ' items';
+  $('#evBadge').textContent = S.evidence.length;
+  $('#mobEvidence').textContent = S.evidence.length + ' items';
+  renderChain();
+}
+
+function renderChain() {
+  const strip = $('#chainStrip');
+  if (!strip) return;
+  const kinds = ['commit', 'test', 'shot', 'perm', 'log'];
+  const nodes = kinds.filter((k) => S.evidence.some((e) => e.type === k));
+  strip.innerHTML = nodes.map((k, i) => {
+    const ok = S.evidence.filter((e) => e.type === k).every((e) => e.verified);
+    return (i ? '<span class="ln"></span>' : '') +
+      '<span class="nd"><b>' + (ok ? '✓' : '·') + '</b>' + k + '</span>';
+  }).join('');
+}
+
+$('#verifyChain').addEventListener('click', () => {
+  const btn = $('#verifyChain');
+  btn.disabled = true;
+  let i = 0;
+  const step = () => {
+    if (i >= S.evidence.length) {
+      btn.disabled = false;
+      renderEvidence(); renderInspector();
+      toast('Chain verified · root ' + digest('root' + S.evidence.length), 'ok');
+      return;
+    }
+    S.evidence[i].verified = true;
+    S.evidence[i].fresh = true;
+    renderEvidence(); renderInspector();
+    i++;
+    setTimeout(step, 220);
+  };
+  step();
+});
+
+$('#exportEv').addEventListener('click', () => {
+  const ok = S.evidence.every((e) => e.verified);
+  toast(ok ? 'Bundle exported · ' + S.evidence.length + ' artefacts, signed' : 'Bundle exported · ' + S.evidence.length + ' artefacts (' + S.evidence.filter((e) => !e.verified).length + ' unverified)', ok ? 'ok' : 'warn');
+});
+
+/* ---------------- permissions ---------------- */
+const POLICY = [
+  { k: 'fsWrite', n: 'Filesystem write', d: 'workspace/** · 1 repo', ic: 'fs' },
+  { k: 'shell', n: 'Shell execution', d: 'sandboxed · 300s cap', ic: 'sh' },
+  { k: 'net', n: 'Network egress', d: 'replay.atlas.dev:443', ic: 'net' },
+  { k: 'browser', n: 'Browser control', d: 'container chromium', ic: 'br' },
+  { k: 'gitPush', n: 'Git push', d: 'feat/* only · no force', ic: 'git' },
+  { k: 'deploy', n: 'Deploy', d: 'preview env only', ic: 'dp' }
+];
+
+function renderPolicy() {
+  $('#policyList').innerHTML = POLICY.map((p) => (
+    '<div class="policy">' +
+      '<div class="pi"><span class="mono" style="font-size:9px">' + p.ic + '</span></div>' +
+      '<div class="pt"><div class="pn">' + p.n + '</div><div class="pd">' + esc(p.d) + '</div></div>' +
+      '<button class="switch" role="switch" aria-checked="' + !!S.perms[p.k] + '" data-perm="' + p.k + '" aria-label="' + p.n + '"></button>' +
+    '</div>'
+  )).join('');
+  $$('[data-perm]', $('#policyList')).forEach((sw) => {
+    sw.addEventListener('click', () => {
+      const k = sw.dataset.perm;
+      S.perms[k] = !S.perms[k];
+      sw.setAttribute('aria-checked', String(S.perms[k]));
+      renderInspector(); renderWebGates();
+      addEvidence('perm', (S.perms[k] ? 'granted ' : 'revoked ') + k + ' for session-01', 'session-01');
+      toast((S.perms[k] ? 'Granted ' : 'Revoked ') + k, S.perms[k] ? 'ok' : 'warn');
+    });
+  });
+}
+
+function renderApprovals() {
+  const list = $('#apprList');
+  const pending = S.approvals.filter((a) => a.status === 'pending');
+  const done = S.approvals.filter((a) => a.status !== 'pending');
+  if (!pending.length && !done.length) { list.innerHTML = '<div class="empty">queue empty</div>'; }
+  else {
+    list.innerHTML = pending.concat(done).map((a) => {
+      const ses = S.sessions.find((s) => s.id === a.sessionId);
+      const who = ses ? ses.name : a.sessionId;
+      if (a.status !== 'pending') {
+        return '<div class="appr" style="opacity:.6">' +
+          '<div class="appr-top"><span class="who">' + esc(a.id) + ' · ' + esc(who) + '</span>' +
+          '<span class="risk ' + (a.risk === 'high' ? 'high' : a.risk === 'med' ? 'med' : 'low') + '">' + a.status + '</span></div>' +
+          '<div class="what">' + esc(a.capability) + ' · ' + esc(a.scope) + '</div></div>';
+      }
+      return '<div class="appr pend" data-appr="' + a.id + '">' +
+        '<div class="appr-top"><span class="who">' + esc(a.id) + ' · ' + esc(who) + '</span>' +
+        '<span class="risk ' + a.risk + '">' + a.risk + ' risk</span></div>' +
+        '<div class="what">' + esc(a.what) + '</div>' +
+        '<div class="detail">' + esc(a.detail) + '</div>' +
+        '<div class="acts"><button class="btn sm" data-deny="' + a.id + '">Deny</button>' +
+        '<button class="btn sm primary" data-allow="' + a.id + '">Approve</button></div>' +
+      '</div>';
+    }).join('');
+  }
+  $('#apprCount').textContent = pending.length + ' pending';
+  $$('[data-allow]', list).forEach((b) => b.addEventListener('click', () => decide(b.dataset.allow, true)));
+  $$('[data-deny]', list).forEach((b) => b.addEventListener('click', () => decide(b.dataset.deny, false)));
+}
+
+function decide(id, allow) {
+  const a = S.approvals.find((x) => x.id === id);
+  if (!a || a.status !== 'pending') { out('no pending request ' + esc(id || ''), 'warn'); return; }
+  a.status = allow ? 'approved' : 'denied';
+  if (allow) {
+    if (a.capability === 'net.egress') S.perms.net = true;
+    if (a.capability === 'git.push') S.perms.gitPush = true;
+    if (a.capability === 'deploy') S.perms.deploy = true;
+  }
+  const ses = S.sessions.find((s) => s.id === a.sessionId);
+  if (ses) {
+    ses.status = allow ? 'run' : 'idle';
+    if (allow) { ses.progress = Math.max(ses.progress, 55); ses.script.push('approval ' + a.id + ' granted · resuming'); }
+    else ses.script.push('approval ' + a.id + ' denied · halting');
+    ses.cursor = Math.min(ses.cursor, ses.script.length - 1);
+  }
+  addEvidence('perm', a.capability + ' ' + a.status + ' for ' + a.scope, a.sessionId);
+  renderApprovals(); renderPolicy(); renderInspector(); renderCrew(); renderWebGates();
+  toast(a.capability + ' ' + a.status, allow ? 'ok' : 'err');
+  if (S.mod === 'cli') out('approval ' + a.id + ' → ' + a.status, allow ? 'ok' : 'err');
+}
+
+/* ---------------- crew ---------------- */
+let refs = {};
+
+function statusLabel(s) {
+  return { run: 'running', wait: 'waiting', done: 'done', idle: 'idle' }[s.status];
+}
+
+function renderCrew() {
+  const grid = $('#crewGrid');
+  if (!grid) return;
+  const list = S.sessions.filter((s) => S.filter === 'all' || s.status === S.filter);
+  if (!list.length) { grid.innerHTML = '<div class="empty" style="grid-column:1/-1">no sessions match this filter</div>'; }
+  else {
+    grid.innerHTML = list.map((s) => (
+      '<div class="agent' + (S.sel === s.id ? ' sel' : '') + '" data-ses="' + s.id + '">' +
+        '<div class="agent-h">' +
+          '<div class="av">' + esc(s.name.slice(0, 2).toUpperCase()) + '</div>' +
+          '<div><div class="an">' + esc(s.name) + '</div><div class="am">' + esc(s.model) + ' · ' + s.id + '</div></div>' +
+          '<span class="stt ' + s.status + '">' + statusLabel(s) + '</span>' +
+        '</div>' +
+        '<div class="agent-b"><div class="agent-task">' + esc(s.task) + '</div>' +
+          '<div class="agent-log" id="log-' + s.id + '">' + s.logs.slice(-3).map((l) => '<div>' + esc(l) + '</div>').join('') + '</div>' +
+        '</div>' +
+        '<div class="prog"><i id="prog-' + s.id + '" style="width:' + s.progress + '%"></i></div>' +
+        '<div class="agent-f">' +
+          '<button class="btn sm" data-act="open" data-id="' + s.id + '">Open in IDE</button>' +
+          '<button class="btn sm" data-act="' + (s.status === 'run' ? 'pause' : 'resume') + '" data-id="' + s.id + '">' + (s.status === 'run' ? 'Pause' : 'Resume') + '</button>' +
+          '<button class="btn sm" data-act="ev" data-id="' + s.id + '">Evidence</button>' +
+        '</div>' +
+      '</div>'
+    )).join('');
+  }
+  $$('[data-act]', grid).forEach((b) => b.addEventListener('click', (e) => {
+    e.stopPropagation();
+    const s = S.sessions.find((x) => x.id === b.dataset.id);
+    if (b.dataset.act === 'open') { openFile('src/harness/session.ts'); go('ide'); }
+    if (b.dataset.act === 'pause') { s.status = 'idle'; renderCrew(); renderInspector(); toast(s.name + ' paused', 'warn'); }
+    if (b.dataset.act === 'resume') { s.status = 'run'; renderCrew(); renderInspector(); toast(s.name + ' resumed', 'ok'); }
+    if (b.dataset.act === 'ev') { go('evidence'); }
+  }));
+  $$('.agent', grid).forEach((c) => c.addEventListener('click', () => { S.sel = c.dataset.ses; renderCrew(); renderInspector(); }));
+
+  $('#statRun').textContent = S.sessions.filter((s) => s.status === 'run').length;
+  $('#statWait').textContent = S.sessions.filter((s) => s.status === 'wait').length;
+  $('#statDone').textContent = S.sessions.filter((s) => s.status === 'done').length;
+  $('#statTok').textContent = S.sessions.reduce((a, s) => a + s.tokens, 0).toLocaleString('en-IN');
+  $('#statEv').textContent = S.evidence.length;
+  $('#statAppr').textContent = S.approvals.filter((a) => a.status === 'pending').length;
+  const cb = $('#crewBadge'); if (cb) cb.textContent = S.sessions.length;
+}
+
+$$('#crewFilter button').forEach((b) => b.addEventListener('click', () => {
+  S.filter = b.dataset.f;
+  $$('#crewFilter button').forEach((x) => x.setAttribute('aria-pressed', String(x === b)));
+  renderCrew();
+}));
+
+$('#pauseAll').addEventListener('click', () => {
+  const anyRun = S.sessions.some((s) => s.status === 'run');
+  S.sessions.forEach((s) => { if (s.status === 'run') s.status = 'idle'; else if (anyRun === false && s.status === 'idle') s.status = 'run'; });
+  renderCrew(); renderInspector();
+  toast(anyRun ? 'All sessions paused' : 'All sessions resumed', anyRun ? 'warn' : 'ok');
+});
+
+$('#spawnAgent').addEventListener('click', () => spawnAgent(false));
+
+let spawnN = 0;
+function spawnAgent(fromCli) {
+  spawnN++;
+  const names = ['Reviewer', 'Docs', 'Perf', 'Security'];
+  const name = names[(spawnN - 1) % names.length];
+  const id = 's-' + pad(S.sessions.length + 1);
+  const s = mkSession(id, name, 'kiro-sonnet-4', 'Ad-hoc task from ' + (fromCli ? 'CLI' : 'crew'), 'run', 6, 1200,
+    ['container started (isolated)', 'cloned 4 repos into workspace', 'reading project context']);
+  s.script.push('drafting change set', 'opening evidence channel', 'sealing artefact');
+  S.sessions.push(s);
+  renderCrew(); renderInspector();
+  toast(name + ' spawned · ' + id, 'ok');
+  if (!fromCli) go('crew');
+}
+
+/* ---------------- tick: live sessions ---------------- */
+setInterval(() => {
+  let changed = false;
+  S.sessions.forEach((s) => {
+    if (s.status !== 'run') return;
+    if (s.cursor < s.script.length) {
+      const line = s.script[s.cursor++];
+      s.logs.push(line);
+      s.tokens += 420 + Math.floor(Math.random() * 900);
+      s.progress = Math.min(96, s.progress + 4 + Math.floor(Math.random() * 6));
+      changed = true;
+      if (s.id === 's-02' && s.cursor === s.script.length && !s.evidenceMade) {
+        s.evidenceMade = true;
+        s.status = 'done'; s.progress = 100;
+        addEvidence('commit', 'feat(harness): session store + permission gate', 's-02');
+      }
+      if (s.id === 's-03' && !S.perms.net && s.cursor >= s.script.length) { s.status = 'wait'; }
+    } else if (s.progress < 100) {
+      s.progress = Math.min(100, s.progress + 8);
+      if (s.progress >= 100) {
+        s.status = 'done';
+        if (!s.evidenceMade) { s.evidenceMade = true; addEvidence('log', s.name + ' session completed', s.id); }
+        changed = true;
+      }
+    }
+  });
+  if (changed) {
+    if (S.mod === 'crew') {
+      S.sessions.forEach((s) => {
+        const lg = document.getElementById('log-' + s.id);
+        const pr = document.getElementById('prog-' + s.id);
+        if (lg) lg.innerHTML = s.logs.slice(-3).map((l) => '<div>' + esc(l) + '</div>').join('');
+        if (pr) pr.style.width = s.progress + '%';
+      });
+      $$('.agent').forEach((c) => {
+        const s = S.sessions.find((x) => x.id === c.dataset.ses);
+        if (!s) return;
+        const st = c.querySelector('.stt');
+        st.className = 'stt ' + s.status;
+        st.textContent = statusLabel(s);
+      });
+      $('#statRun').textContent = S.sessions.filter((x) => x.status === 'run').length;
+      $('#statWait').textContent = S.sessions.filter((x) => x.status === 'wait').length;
+      $('#statDone').textContent = S.sessions.filter((x) => x.status === 'done').length;
+      $('#statTok').textContent = S.sessions.reduce((a, x) => a + x.tokens, 0).toLocaleString('en-IN');
+    }
+    renderInspector(); renderMini();
+  }
+}, 2400);
+
+/* ---------------- web surface ---------------- */
+const WEBTESTS = [
+  { n: 'nav /sessions', d: 'route resolves, list mounts' },
+  { n: 'agent-status', d: 'live statuses match the crew' },
+  { n: 'approve-flow', d: 'gated action raises an approval' },
+  { n: 'evidence-link', d: 'session links to sealed artefact' }
+];
+let webState = [];
+
+function renderWebTests() {
+  $('#webTests').innerHTML = WEBTESTS.map((t, i) => {
+    const st = webState[i] || 'idle';
+    const mark = st === 'pass' ? '✓' : st === 'fail' ? '×' : st === 'run' ? '›' : '·';
+    return '<div class="test" data-st="' + st + '"><span class="tk">' + mark + '</span>' +
+      '<span><span class="nm">' + t.n + '</span><span class="d">' + t.d + '</span></span></div>';
+  }).join('');
+}
+
+function renderWebGates() {
+  const el = $('#webEgress');
+  if (el) { el.textContent = S.perms.net ? 'granted' : 'approval needed'; el.className = S.perms.net ? 'ok' : 'warn'; }
+  $('#sbEgress').textContent = S.perms.net ? 'open' : 'blocked';
+}
+
+$('#runWeb').addEventListener('click', () => {
+  const btn = $('#runWeb');
+  btn.disabled = true;
+  webState = [];
+  renderWebTests();
+  $('#webSuiteState').textContent = 'running';
+  let i = 0;
+  const step = () => {
+    if (i >= WEBTESTS.length) {
+      btn.disabled = false;
+      const fails = webState.filter((s) => s === 'fail').length;
+      $('#webSuiteState').textContent = fails ? fails + ' failed' : 'passed';
+      if (!fails) { addEvidence('shot', '/sessions suite passed — 4 checks', 's-03'); toast('Browser suite passed · 4 checks', 'ok'); }
+      else toast('Suite blocked · policy gate', 'warn');
+      return;
+    }
+    webState[i] = 'run'; renderWebTests();
+    setTimeout(() => {
+      const gate = i === 3 && !S.perms.net;
+      webState[i] = gate ? 'fail' : 'pass';
+      renderWebTests();
+      i++;
+      setTimeout(step, 260);
+    }, 620);
+  };
+  step();
+});
+
+$('#brReload').addEventListener('click', () => {
+  const v = $('.br-view');
+  v.style.opacity = '.4';
+  setTimeout(() => { v.style.opacity = '1'; renderMini(); toast('Container reloaded · localhost:3000'); }, 380);
+});
+
+function renderMini() {
+  const rows = $('#miniRows');
+  if (!rows) return;
+  rows.innerHTML = S.sessions.map((s) => (
+    '<div class="mini-row"><span class="sdot ' + (s.status === 'wait' ? 'w' : s.status === 'idle' ? 'i' : '') + '"></span>' +
+      '<span class="who">' + esc(s.name) + '</span>' +
+      '<span class="what">' + esc(s.task) + '</span>' +
+      '<span class="tm">' + (s.status === 'done' ? 'done' : s.progress + '%') + '</span></div>'
+  )).join('');
+}
+
+/* ---------------- mobile surface ---------------- */
+function phoneScreen(label) {
+  return '<div class="mob-screen">' +
+    '<div class="mob-status"><span>9:41</span><span>' + label + '</span></div>' +
+    '<div class="mob-h">Sessions</div>' +
+    '<div class="mob-sub">4 agents · 1 workspace</div>' +
+    S.sessions.slice(0, 3).map((s) => (
+      '<div class="mob-card"><div class="r1"><span class="sdot" style="width:6px;height:6px;border-radius:50%;background:' +
+        (s.status === 'wait' ? '#ffcf6b' : s.status === 'done' ? '#77e0a6' : '#a878ff') + '"></span>' +
+        esc(s.name) + '<span style="margin-left:auto;font-size:9px;color:#6c7086">' + s.progress + '%</span></div>' +
+        '<div class="r2">' + esc(s.task) + '</div>' +
+        '<div class="bar"><i style="width:' + s.progress + '%"></i></div></div>'
+    )).join('') +
+    '<div class="mob-tabs"><span class="on">Sessions</span><span>Crew</span><span>Evidence</span><span>You</span></div>' +
+    '</div>';
+}
+
+function renderMobile() {
+  $('#screenA').innerHTML = phoneScreen('atlas');
+  $('#screenB').innerHTML = phoneScreen('atlas');
+  $('#mobSessions').textContent = S.sessions.length;
+  $('#mobEvidence').textContent = S.evidence.length + ' items';
+}
+
+$('#mobRun').addEventListener('click', () => {
+  addEvidence('shot', 'device checks — iPhone 16 + Pixel 9 render /sessions', 's-03');
+  toast('2 devices passed · evidence sealed', 'ok');
+});
+
+/* ---------------- inspector ---------------- */
+function renderInspector() {
+  $('#insTree').textContent = S.project.dirty.length ? S.project.dirty.length + ' modified' : 'clean';
+  $('#insTree').className = S.project.dirty.length ? 'warn' : 'ok';
+  $('#sbDirty').textContent = S.project.dirty.length ? '● ' + S.project.dirty.length : '';
+
+  $('#insSessions').innerHTML = S.sessions.map((s) => {
+    const color = s.status === 'run' ? 'var(--green)' : s.status === 'wait' ? 'var(--yellow)' : s.status === 'done' ? 'var(--blue)' : 'var(--over)';
+    return '<div class="ins-session"><div class="s1"><i style="background:' + color + '"></i>' + esc(s.name) +
+      '<span style="margin-left:auto;font-family:var(--mono);font-size:9.5px;color:var(--over)">' + s.progress + '%</span></div>' +
+      '<div class="s2">' + esc(s.task) + '</div></div>';
+  }).join('');
+  $('#insSessCount').textContent = S.sessions.length;
+
+  const dots = POLICY.map((p) => '<span class="pdot' + (S.perms[p.k] ? ' on' : '') + '">' + p.k + '</span>').join('');
+  $('#insPermDots').innerHTML = dots;
+
+  const pend = S.approvals.filter((a) => a.status === 'pending').length;
+  $('#insApprCount').textContent = pend;
+  $('#permBadge').textContent = pend;
+  $('#permBadge').style.display = pend ? '' : 'none';
+
+  $('#insEvCount').textContent = S.evidence.length;
+  const ok = S.evidence.filter((e) => e.verified).length;
+  $('#insEvOk').textContent = ok + ' / ' + S.evidence.length;
+
+  $('#sessPill').textContent = S.sessions.length + ' sessions';
+  $('#sbHarness').textContent = 'pid 214 · ' + S.sessions.length + ' sessions';
+  $('#sbTokens').textContent = S.sessions.reduce((a, s) => a + s.tokens, 0).toLocaleString('en-IN') + ' tok';
+  $('#evBadge').textContent = S.evidence.length;
+  $('#apprCount') && ($('#apprCount').textContent = pend + ' pending');
+  renderWebGates();
+}
+
+/* ---------------- command palette ---------------- */
+const PAL = [
+  { k: 'go', label: 'Go to Plan', run: () => go('plan') },
+  { k: 'go', label: 'Go to IDE', run: () => go('ide') },
+  { k: 'go', label: 'Go to CLI', run: () => go('cli') },
+  { k: 'go', label: 'Go to Web', run: () => go('web') },
+  { k: 'go', label: 'Go to Mobile', run: () => go('mobile') },
+  { k: 'go', label: 'Go to Crew', run: () => go('crew') },
+  { k: 'go', label: 'Go to Evidence', run: () => go('evidence') },
+  { k: 'go', label: 'Go to Permissions', run: () => go('perm') },
+  { k: 'run', label: 'Spawn agent', run: () => spawnAgent(false) },
+  { k: 'run', label: 'Run browser suite', run: () => { go('web'); $('#runWeb').click(); } },
+  { k: 'run', label: 'Verify evidence chain', run: () => { go('evidence'); $('#verifyChain').click(); } },
+  { k: 'run', label: 'Run npm test', run: () => { go('cli'); runCmd('npm test'); } },
+  { k: 'run', label: 'kiro status', run: () => { go('cli'); runCmd('kiro status'); } },
+  { k: 'run', label: 'Export evidence bundle', run: () => { go('evidence'); $('#exportEv').click(); } },
+  { k: 'run', label: 'Approve oldest pending request', run: () => { const p = S.approvals.find((a) => a.status === 'pending'); if (p) decide(p.id, true); else toast('nothing pending', 'warn'); } }
+];
+let palAct = 0;
+
+function openPal() {
+  $('#palette').classList.add('on');
+  $('#palIn').value = '';
+  $('#palIn').focus();
+  renderPal('');
+}
+function closePal() { $('#palette').classList.remove('on'); }
+
+function renderPal(q) {
+  const list = PAL.filter((p) => p.label.toLowerCase().includes(q.toLowerCase()));
+  palAct = 0;
+  $('#palList').innerHTML = list.length
+    ? list.map((p, i) => '<button class="pal-item' + (i === 0 ? ' act' : '') + '" data-i="' + i + '">' + esc(p.label) + '<span class="pk">' + p.k + '</span></button>').join('')
+    : '<div class="empty">no match</div>';
+  $$('.pal-item', $('#palList')).forEach((b) => {
+    b.addEventListener('click', () => { const p = list[+b.dataset.i]; closePal(); p.run(); });
+  });
+  return list;
+}
+
+const pb = $('#paletteBtn'); if (pb) pb.addEventListener('click', openPal);
+$('#palette').addEventListener('click', (e) => { if (e.target.id === 'palette') closePal(); });
+$('#palIn').addEventListener('input', (e) => renderPal(e.target.value));
+$('#palIn').addEventListener('keydown', (e) => {
+  const items = $$('.pal-item', $('#palList'));
+  if (e.key === 'Escape') closePal();
+  if (e.key === 'ArrowDown') { e.preventDefault(); palAct = Math.min(items.length - 1, palAct + 1); }
+  if (e.key === 'ArrowUp') { e.preventDefault(); palAct = Math.max(0, palAct - 1); }
+  items.forEach((b, i) => b.classList.toggle('act', i === palAct));
+  if (e.key === 'Enter') {
+    const q = e.target.value;
+    const list = PAL.filter((p) => p.label.toLowerCase().includes(q.toLowerCase()));
+    const p = list[palAct];
+    if (p) { closePal(); p.run(); }
+  }
+});
+
+document.addEventListener('keydown', (e) => {
+  const bt = document.getElementById('boot');
+  if (bt && !bt.classList.contains('out')) return;
+  if ((e.metaKey || e.ctrlKey) && e.key.toLowerCase() === 'k') { e.preventDefault(); $('#palette').classList.contains('on') ? closePal() : openPal(); }
+  if (e.key === 'Escape') closePal();
+});
+
+/* ---------------- start run ---------------- */
+$('#startRun').addEventListener('click', () => {
+  const s = S.sessions.find((x) => x.status === 'idle');
+  if (s) { s.status = 'run'; s.script.push('queued from Plan · ATL-114'); }
+  else spawnAgent(true);
+  renderCrew(); renderInspector();
+  go('crew');
+  toast('Run started · harness dispatching', 'ok');
+});
+
+/* ---------------- clock ---------------- */
+setInterval(() => {
+  S.uptime++;
+  $('#clock').textContent = pad(Math.floor(S.uptime / 60)) + ':' + pad(S.uptime % 60);
+}, 1000);
+
+/* ---------------- boot ---------------- */
+renderTasks();
+renderTree(); renderTabs(); renderCode(); renderGhost();
+renderCrew(); renderEvidence(); renderPolicy(); renderApprovals();
+renderInspector(); renderMini(); renderWebTests(); renderMobile(); renderChain();
+
+const hashMod = (location.hash || '').replace('#', '');
+if (hashMod && document.getElementById('mod-' + hashMod)) go(hashMod);
+window.addEventListener('hashchange', () => {
+  const m = (location.hash || '').replace('#', '');
+  if (document.getElementById('mod-' + m)) go(m);
+});
+out('<span style="color:var(--mauve)">KIRO OS</span> · agentic browser harness · workspace atlas (4 repos merged)', 'dim');
+out('welcome back, nightcafe — 2 sessions running, 1 approval waiting', '');
+out('type <span class="hl">help</span> for commands, or ⌘K for the palette', 'dim');
+out('', '');
+
+})();
+
+
+/* ============================================================
+   Boot screen — Kiro CLI V3 welcome, then reveal the workspace
+   ============================================================ */
+(function boot() {
+  const el = document.getElementById('boot');
+  if (!el) return;
+  const ghost = document.getElementById('bootGhost');
+  const prog = document.getElementById('bootProg');
+  const reduce = window.matchMedia('(prefers-reduced-motion: reduce)').matches;
+  const ROWS = [
+    '      ##########      ',
+    '    ##############    ',
+    '   ################   ',
+    '  ##################  ',
+    '  ##################  ',
+    '  ###   ####   #####  ',
+    '  ###   ####   #####  ',
+    '  ##################  ',
+    '  ##################  ',
+    '  ##################  ',
+    '  ##################  ',
+    '  #####  ####  #####  ',
+    '  ####    ##    ####  ',
+    '  ###     ##     ###  '
+  ];
+  let done = false;
+
+  function finish() {
+    if (done) return;
+    done = true;
+    el.classList.add('out');
+    setTimeout(() => el.remove(), 460);
+  }
+
+  const lines = Array.from(el.querySelectorAll('[data-i]')).sort((a, b) => +a.dataset.i - +b.dataset.i);
+  let li = 0;
+  function stepText() {
+    if (done) return;
+    if (li < lines.length) {
+      lines[li].classList.add('on');
+      li++;
+      setTimeout(stepText, reduce ? 0 : 175);
+    } else {
+      setTimeout(finish, reduce ? 400 : 1150);
+    }
+  }
+
+  let r = 0;
+  function drawGhost() {
+    if (done) return;
+    if (r < ROWS.length) {
+      ghost.textContent += ROWS[r].replace(/#/g, '█') + '\n';
+      r++;
+      setTimeout(drawGhost, reduce ? 0 : 34);
+    } else {
+      setTimeout(stepText, reduce ? 0 : 120);
+    }
+  }
+
+  el.addEventListener('click', finish);
+  document.addEventListener('keydown', () => finish(), { once: true });
+  setTimeout(() => { if (prog) prog.style.width = '100%'; }, 60);
+  drawGhost();
+})();
+
+</script>
+</body>
+</html>

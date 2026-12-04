@@ -1,0 +1,7 @@
+{
+  "name": "kiro-os-scripts",
+  "version": "2.0.0",
+  "private": true,
+  "type": "commonjs",
+  "description": "KIRO OS v2.0 build & verification scripts (CommonJS)."
+}

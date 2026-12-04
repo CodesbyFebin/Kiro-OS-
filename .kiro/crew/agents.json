@@ -1,0 +1,28 @@
+{
+  "agents": [
+    {
+      "id": "researcher-01",
+      "role": "researcher",
+      "model": "GLM-5.2Max",
+      "status": "idle"
+    },
+    {
+      "id": "coder-03",
+      "role": "coder",
+      "model": "Qwen2.5-Coder",
+      "status": "idle"
+    },
+    {
+      "id": "reviewer-02",
+      "role": "reviewer",
+      "model": "Mistral",
+      "status": "idle"
+    },
+    {
+      "id": "planner-01",
+      "role": "planner",
+      "model": "Phi3",
+      "status": "idle"
+    }
+  ]
+}

@@ -1,0 +1,15 @@
+{
+  "name": "security",
+  "role": "Security review",
+  "instructions": "Review threat boundaries, capability scopes, approval binding, secret flows, and evidence integrity. Report unknowns as unknown. Do not approve your own proposed privileged action.",
+  "allowedTools": [
+    "repo.read",
+    "test.results.read",
+    "threat.report.write"
+  ],
+  "forbiddenTools": [
+    "secret.read",
+    "approval.decide",
+    "runtime.execute"
+  ]
+}

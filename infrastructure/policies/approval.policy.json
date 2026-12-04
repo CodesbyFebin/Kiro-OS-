@@ -1,0 +1,54 @@
+{
+  "default": "DENY",
+  "rules": [
+    {
+      "id": "fs-read",
+      "capability": "fs.read",
+      "outcome": "ALLOW",
+      "scope": "workspace-only"
+    },
+    {
+      "id": "fs-write",
+      "capability": "fs.write",
+      "outcome": "REQUIRE_APPROVAL",
+      "binding": "workspace+principal+canonical-params+expiry+nonce"
+    },
+    {
+      "id": "shell-exec",
+      "capability": "shell.exec",
+      "outcome": "REQUIRE_APPROVAL",
+      "scope": "registered-command-manifest-only"
+    },
+    {
+      "id": "fs-delete",
+      "capability": "fs.delete",
+      "outcome": "DENY"
+    },
+    {
+      "id": "shell-privileged",
+      "capability": "shell.privileged",
+      "outcome": "DENY"
+    },
+    {
+      "id": "net-egress",
+      "capability": "net.egress",
+      "outcome": "DENY"
+    },
+    {
+      "id": "pkg-install",
+      "capability": "pkg.install",
+      "outcome": "REQUIRE_APPROVAL"
+    },
+    {
+      "id": "git-commit",
+      "capability": "git.commit",
+      "outcome": "REQUIRE_APPROVAL"
+    },
+    {
+      "id": "secret-read",
+      "capability": "secret.read",
+      "outcome": "DENY"
+    }
+  ],
+  "enforcement": "NOT_IMPLEMENTED; policy document is not an enforcement point"
+}

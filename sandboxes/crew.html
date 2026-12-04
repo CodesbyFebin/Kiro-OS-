@@ -1,182 +1,1106 @@
 <!DOCTYPE html>
 <html lang="en">
 <head>
-<meta charset="UTF-8">
-<meta name="viewport" content="width=device-width, initial-scale=1">
-<title>KIRO OS — Crew</title>
-<style>
-:root{--base:#0e0a1a;--s0:#171029;--s1:#211838;--s2:#322450;--text:#ece7f8;--sub:#a99dc6;--over:#6d6190;--mauve:#a878ff;--deep:#7c3aed;--teal:#5fe0d4;--green:#77e0a6;--yellow:#ffcf6b;--red:#ff6f9d;--line:rgba(200,180,255,.10);--line2:rgba(200,180,255,.18);--mono:"IBM Plex Mono",Menlo,monospace;--sans:"IBM Plex Sans",system-ui,sans-serif}
-*{box-sizing:border-box}html,body{height:100%;margin:0}
-body{background:var(--base);color:var(--text);font-family:var(--sans);font-size:12.5px;overflow:hidden;display:flex;flex-direction:column}
-button{font-family:inherit;color:inherit;cursor:pointer}
-::-webkit-scrollbar{width:8px;height:8px}::-webkit-scrollbar-thumb{background:var(--s2);border-radius:6px}
-header{display:flex;align-items:center;gap:8px;padding:8px 11px;border-bottom:1px solid var(--line);flex:0 0 auto}
-h2{font-size:11.5px;margin:0;font-weight:600}
-.tag{font-family:var(--mono);font-size:9px;padding:1px 6px;border-radius:999px;border:1px solid var(--line2);color:var(--sub)}
-.tag.ok{color:var(--green);border-color:rgba(119,224,166,.35)}.tag.warn{color:var(--yellow);border-color:rgba(255,207,107,.35)}.tag.err{color:var(--red);border-color:rgba(255,111,157,.35)}
-.tag.mauve{color:var(--mauve);border-color:rgba(168,120,255,.4);background:rgba(168,120,255,.12)}
-.btn{display:inline-flex;align-items:center;gap:5px;padding:4px 9px;border-radius:6px;font-size:10.5px;border:1px solid var(--line2);background:rgba(50,36,80,.55)}
-.btn:hover{background:rgba(168,120,255,.2);border-color:rgba(168,120,255,.5)}
-.btn.p{background:linear-gradient(160deg,var(--deep),#5b21b6);border-color:rgba(168,120,255,.6)}
-#wrap{flex:1;display:grid;grid-template-columns:minmax(0,1.1fr) minmax(0,1fr);gap:10px;padding:10px;min-height:0}
-.col{display:flex;flex-direction:column;gap:10px;min-height:0}
-.card{background:rgba(23,16,41,.7);border:1px solid var(--line);border-radius:10px;display:flex;flex-direction:column;min-height:0;overflow:hidden}
-.card-h{display:flex;align-items:center;gap:8px;padding:8px 11px;border-bottom:1px solid var(--line);font-size:11.5px;font-weight:600;flex:0 0 auto}
-.card-h .right{margin-left:auto;display:flex;gap:5px;align-items:center;font-weight:400}
-.card-b{padding:9px 11px;overflow:auto;min-height:0}
-.pcard{border:1px solid var(--line);border-radius:9px;padding:9px 10px;margin-bottom:8px;background:rgba(14,10,26,.6);position:relative;overflow:hidden}
-.pcard:before{content:"";position:absolute;left:0;top:0;bottom:0;width:2px;background:var(--ac,var(--mauve))}
-.pcard.on{border-color:rgba(168,120,255,.5);background:rgba(168,120,255,.08)}
-.pcard .nm{font-weight:600;font-size:12.5px;display:flex;align-items:center;gap:6px}
-.pcard .bl{color:var(--sub);font-size:11px;margin:4px 0 6px;line-height:1.45}
-.pcard .ft{display:flex;gap:5px;align-items:center;flex-wrap:wrap}
-.agent{display:grid;grid-template-columns:26px minmax(0,1fr) auto;gap:8px;align-items:center;padding:6px 0;border-bottom:1px dashed rgba(200,180,255,.08)}
-.agent:last-child{border:0}
-.agent .av{width:26px;height:26px;border-radius:8px;display:grid;place-items:center;font-family:var(--mono);font-size:10px;background:rgba(168,120,255,.16);border:1px solid rgba(168,120,255,.3);color:var(--mauve)}
-.agent .n{font-size:12px;font-weight:600}
-.agent .r{font-family:var(--mono);font-size:9.5px;color:var(--over)}
-.agent .acts{display:flex;gap:3px}
-.agent .acts button{font-size:9px;padding:2px 6px;border-radius:5px;border:1px solid var(--line2);background:rgba(50,36,80,.5)}
-.skill{display:grid;grid-template-columns:minmax(0,1fr) auto auto;gap:8px;align-items:center;padding:4px 0;font-size:11.5px}
-.skill .g{font-family:var(--mono);font-size:8.5px;color:var(--over);text-transform:uppercase;letter-spacing:.1em}
-.skill .runs{font-family:var(--mono);font-size:9px;color:var(--over)}
-.sw{width:28px;height:15px;border-radius:99px;background:var(--s2);border:1px solid var(--line2);position:relative;padding:0}
-.sw i{position:absolute;top:1.5px;left:2px;width:10px;height:10px;border-radius:50%;background:var(--over);transition:.15s}
-.sw.on{background:rgba(168,120,255,.35);border-color:rgba(168,120,255,.6)}
-.sw.on i{left:14px;background:var(--mauve)}
-input[type=search]{background:rgba(14,10,26,.9);border:1px solid var(--line2);border-radius:6px;padding:3px 8px;color:var(--text);font-size:10.5px;font-family:var(--mono);outline:none;width:130px}
-.mono{font-family:var(--mono)}
-@media (max-width:800px){#wrap{grid-template-columns:1fr;overflow:auto}}
-</style>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>Kiro Crew — Shared Workspace, Multi-Agent Orchestrator &amp; SHA-256 Ledger</title>
+  <style>
+    :root {
+      --bg: #19161d;
+      --panel: #211d25;
+      --panel-2: #28242e;
+      --border: #383242;
+      --text: #ffffff;
+      --muted: #938f9b;
+      --accent: #b080ff;
+      --accent-btn: #7138cc;
+      --cyan: #80f4ff;
+      --green: #80ffb5;
+      --amber: #ffcf99;
+      --red: #ff8080;
+      --font-sans: -apple-system, BlinkMacSystemFont, "Inter", "Segoe UI", sans-serif;
+      --font-mono: ui-monospace, SFMono-Regular, Menlo, Consolas, monospace;
+    }
+
+    body.light {
+      --bg: #dcdadf;
+      --panel: #f2f1f4;
+      --panel-2: #eae8ed;
+      --border: #cfcace;
+      --text: #352f3d;
+      --muted: #6e6878;
+      --accent: #7138cc;
+      --accent-btn: #8e47ff;
+      --cyan: #0c9aa7;
+      --green: #2c6e49;
+      --amber: #b36615;
+      --red: #a82828;
+    }
+
+    * { box-sizing: border-box; margin: 0; padding: 0; }
+    html, body {
+      height: 100%; width: 100%;
+      background: var(--bg); color: var(--text);
+      font-family: var(--font-sans); overflow: hidden;
+      -webkit-font-smoothing: antialiased;
+    }
+
+    .shell {
+      display: grid;
+      grid-template-rows: 44px 1fr 26px;
+      height: 100vh; width: 100vw;
+    }
+
+    /* Top Bar */
+    .topbar {
+      background: var(--panel);
+      border-bottom: 1px solid var(--border);
+      display: flex; align-items: center; justify-content: space-between;
+      padding: 0 12px; gap: 10px;
+    }
+    .brand { display: flex; align-items: center; gap: 8px; font-weight: 700; font-size: 13px; white-space: nowrap; }
+    .brand-dot { width: 9px; height: 9px; border-radius: 50%; background: var(--accent); box-shadow: 0 0 8px var(--accent); }
+    .metric-strip {
+      display: flex; align-items: center; gap: 10px;
+      font-family: var(--font-mono); font-size: 11px; color: var(--muted);
+      overflow-x: auto; white-space: nowrap;
+    }
+    .metric-val { color: var(--text); font-weight: 700; }
+    .top-actions { display: flex; align-items: center; gap: 6px; flex-shrink: 0; }
+
+    .btn {
+      background: var(--panel-2); border: 1px solid var(--border); color: var(--text);
+      font-size: 11.5px; padding: 5px 9px; border-radius: 6px; cursor: pointer;
+      display: inline-flex; align-items: center; gap: 5px; font-family: var(--font-sans);
+      transition: border-color 0.15s, background 0.15s; white-space: nowrap;
+    }
+    .btn:hover { border-color: var(--accent); }
+    .btn:disabled { opacity: 0.45; cursor: not-allowed; }
+    .btn-primary { background: var(--accent-btn); border-color: var(--accent); color: #fff; font-weight: 600; }
+    .btn-green { background: rgba(128, 255, 181, 0.15); border-color: var(--green); color: var(--green); font-weight: 600; }
+    .btn-amber { background: rgba(255, 207, 153, 0.15); border-color: var(--amber); color: var(--amber); font-weight: 600; }
+    .btn-danger { background: rgba(255, 128, 128, 0.15); border-color: var(--red); color: var(--red); font-weight: 600; }
+
+    /* 3-Column Workspace */
+    .workspace-grid {
+      display: grid;
+      grid-template-columns: 260px 1fr 370px;
+      min-height: 0; overflow: hidden;
+    }
+    @media (max-width: 1024px) {
+      .workspace-grid { grid-template-columns: 220px 1fr 320px; }
+    }
+    @media (max-width: 820px) {
+      .workspace-grid { grid-template-columns: 1fr; grid-template-rows: 220px 1fr 300px; }
+    }
+
+    /* Left Pane: Shared VFS + KiroGit */
+    .left-pane {
+      background: var(--panel);
+      border-right: 1px solid var(--border);
+      display: flex; flex-direction: column; min-height: 0;
+    }
+    .pane-hdr {
+      padding: 8px 10px; background: var(--panel-2); border-bottom: 1px solid var(--border);
+      display: flex; align-items: center; justify-content: space-between; gap: 6px;
+      font-size: 11px; font-family: var(--font-mono); font-weight: 700; color: var(--accent);
+      text-transform: uppercase; letter-spacing: 0.05em;
+    }
+    .vfs-tree {
+      flex: 1; overflow-y: auto; padding: 6px; display: flex; flex-direction: column; gap: 2px;
+    }
+    .file-item {
+      padding: 5px 8px; border-radius: 5px; cursor: pointer;
+      font-family: var(--font-mono); font-size: 11.5px; color: var(--muted);
+      display: flex; align-items: center; justify-content: space-between; gap: 6px;
+      border: 1px solid transparent;
+    }
+    .file-item:hover { background: var(--panel-2); color: var(--text); }
+    .file-item.active { background: rgba(176, 128, 255, 0.14); border-color: rgba(176, 128, 255, 0.4); color: var(--text); }
+    .file-badge { font-size: 9.5px; color: var(--cyan); }
+
+    .git-box {
+      border-top: 1px solid var(--border); padding: 8px 10px;
+      background: var(--panel-2); display: flex; flex-direction: column; gap: 6px; max-height: 220px;
+    }
+    .git-row { display: flex; align-items: center; justify-content: space-between; gap: 6px; font-size: 11px; font-family: var(--font-mono); }
+    .git-select {
+      width: 100%; background: var(--bg); color: var(--text); border: 1px solid var(--border);
+      border-radius: 5px; padding: 4px 6px; font-family: var(--font-mono); font-size: 11px;
+    }
+    .commit-list {
+      overflow-y: auto; max-height: 110px; display: flex; flex-direction: column; gap: 4px;
+      font-family: var(--font-mono); font-size: 10.5px;
+    }
+    .commit-item {
+      padding: 4px 6px; border-radius: 4px; background: var(--bg); border: 1px solid var(--border);
+      display: flex; flex-direction: column; gap: 2px;
+    }
+
+    /* Center Pane: Line-Numbered Editor + Isolated Sandbox */
+    .center-pane {
+      display: grid; grid-template-rows: 1fr 220px; min-height: 0; overflow: hidden;
+    }
+    .editor-wrap { display: flex; flex-direction: column; min-height: 0; }
+    .editor-bar {
+      padding: 6px 10px; background: var(--panel-2); border-bottom: 1px solid var(--border);
+      display: flex; align-items: center; justify-content: space-between; gap: 8px; flex-wrap: wrap;
+    }
+    .tab-name { font-family: var(--font-mono); font-size: 11.5px; color: var(--cyan); font-weight: 600; }
+    .editor-actions { display: flex; gap: 6px; flex-wrap: wrap; }
+    .editor-body {
+      flex: 1; display: flex; min-height: 0; background: var(--bg); overflow: hidden;
+    }
+    .line-nums {
+      width: 44px; padding: 10px 6px; text-align: right;
+      font-family: var(--font-mono); font-size: 12px; line-height: 1.55;
+      color: var(--muted); background: var(--panel); border-right: 1px solid var(--border);
+      user-select: none; overflow: hidden; white-space: pre;
+    }
+    .code-area {
+      flex: 1; background: var(--bg); color: var(--text); border: none; outline: none;
+      padding: 10px 12px; font-family: var(--font-mono); font-size: 12px; line-height: 1.55;
+      resize: none; overflow: auto; tab-size: 2;
+    }
+
+    .sandbox-wrap {
+      border-top: 1px solid var(--border); background: var(--panel);
+      display: flex; flex-direction: column; min-height: 0;
+    }
+    .console-out {
+      flex: 1; overflow-y: auto; padding: 8px 10px;
+      font-family: var(--font-mono); font-size: 11px; line-height: 1.5;
+      display: flex; flex-direction: column; gap: 3px;
+    }
+    .log-ok { color: var(--green); }
+    .log-err { color: var(--red); }
+    .log-warn { color: var(--amber); }
+    .log-dim { color: var(--muted); }
+
+    /* Right Pane: Kiro Crew + Gatekeeper + Receipt */
+    .right-pane {
+      background: var(--panel); border-left: 1px solid var(--border);
+      display: flex; flex-direction: column; min-height: 0;
+    }
+    .agent-roster {
+      padding: 8px; border-bottom: 1px solid var(--border);
+      display: flex; flex-direction: column; gap: 5px; max-height: 225px; overflow-y: auto;
+    }
+    .agent-card {
+      background: var(--panel-2); border: 1px solid var(--border); border-radius: 6px;
+      padding: 6px 8px; display: flex; align-items: center; justify-content: space-between; gap: 6px;
+    }
+    .agent-meta { display: flex; flex-direction: column; gap: 1px; min-width: 0; flex: 1; }
+    .agent-title { font-size: 11.5px; font-weight: 700; display: flex; align-items: center; gap: 6px; }
+    .agent-sub { font-family: var(--font-mono); font-size: 10px; color: var(--muted); white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+    .pill-status {
+      font-family: var(--font-mono); font-size: 9.5px; padding: 1px 6px; border-radius: 99px;
+      background: rgba(128, 255, 181, 0.14); color: var(--green);
+    }
+    .pill-status.paused { background: rgba(255, 207, 153, 0.16); color: var(--amber); }
+    .pill-status.dead { background: rgba(255, 128, 128, 0.16); color: var(--red); }
+
+    .jevs-slot { padding: 8px 8px 0; }
+    .jevs-card {
+      background: rgba(255, 207, 153, 0.08); border: 1px solid var(--amber);
+      border-radius: 8px; padding: 9px; font-size: 11.5px; display: flex; flex-direction: column; gap: 6px;
+    }
+    .jevs-title { font-family: var(--font-mono); font-weight: 700; color: var(--amber); font-size: 11px; }
+    .diff-box {
+      background: var(--bg); border: 1px solid var(--border); border-radius: 5px;
+      padding: 6px; font-family: var(--font-mono); font-size: 10px; color: var(--cyan);
+      max-height: 85px; overflow-y: auto; white-space: pre-wrap; word-break: break-word;
+    }
+
+    .chat-feed {
+      flex: 1; overflow-y: auto; padding: 8px; display: flex; flex-direction: column; gap: 6px;
+    }
+    .msg {
+      background: var(--panel-2); border: 1px solid var(--border); border-radius: 7px;
+      padding: 7px 9px; font-size: 11.5px; line-height: 1.45; white-space: pre-wrap; word-break: break-word;
+    }
+    .msg.user { border-color: var(--accent); background: rgba(176, 128, 255, 0.12); }
+    .msg-hdr {
+      display: flex; justify-content: space-between; font-family: var(--font-mono);
+      font-size: 9.5px; color: var(--muted); margin-bottom: 3px;
+    }
+
+    .composer {
+      padding: 8px; border-top: 1px solid var(--border); background: var(--panel-2);
+      display: flex; flex-direction: column; gap: 6px;
+    }
+    .composer textarea {
+      width: 100%; min-height: 48px; max-height: 90px; resize: vertical;
+      background: var(--bg); border: 1px solid var(--border); border-radius: 6px;
+      color: var(--text); padding: 7px; font-size: 11.5px; font-family: var(--font-sans); outline: none;
+    }
+    .composer textarea:focus { border-color: var(--accent); }
+    .composer-row { display: flex; align-items: center; justify-content: space-between; gap: 6px; flex-wrap: wrap; }
+    select.mode-sel {
+      background: var(--bg); color: var(--text); border: 1px solid var(--border);
+      border-radius: 5px; padding: 4px 7px; font-family: var(--font-mono); font-size: 11px;
+    }
+
+    /* Footer */
+    .statusbar {
+      background: var(--panel-2); border-top: 1px solid var(--border);
+      padding: 0 12px; display: flex; align-items: center; justify-content: space-between;
+      font-size: 11px; font-family: var(--font-mono); color: var(--muted);
+    }
+    .receipt-pill { color: var(--green); cursor: pointer; }
+    .receipt-pill:hover { text-decoration: underline; }
+  </style>
 </head>
 <body>
-<header>
-  <h2>Crew</h2>
-  <span class="tag mauve" id="active">—</span>
-  <span class="tag" id="counts">—</span>
-  <span style="margin-left:auto"></span>
-  <button class="btn p" id="spawn">+ spawn agent</button>
-</header>
-<div id="wrap">
-  <div class="col">
-    <div class="card" style="flex:1"><div class="card-h">Personalities<span class="right"><span class="tag">system prompt + workspace + skills</span></span></div><div class="card-b" id="personalities"></div></div>
+  <div class="shell">
+    <!-- Top Bar -->
+    <header class="topbar">
+      <div class="brand">
+        <span class="brand-dot"></span>
+        <span>Kiro Crew</span>
+      </div>
+      <div class="metric-strip">
+        <span>Branch: <span class="metric-val" id="topBranch">main</span></span>
+        <span>•</span>
+        <span>Agents: <span class="metric-val" id="topAgents">6 / 6</span></span>
+        <span>•</span>
+        <span id="topGateStatus" style="color:var(--green);">Gatekeeper: Enforced</span>
+        <span>•</span>
+        <span id="topBridgeStatus" style="color:var(--amber);">Bridge: Standalone</span>
+      </div>
+      <div class="top-actions">
+        <button class="btn" id="btnAttach">Attach Bridge</button>
+        <button class="btn btn-primary" id="btnRunPipeline">▶ Run Crew Pipeline</button>
+        <button class="btn" id="btnVerifyChain">✓ Verify Chain</button>
+        <button class="btn" id="btnTheme">☀ / ☾</button>
+      </div>
+    </header>
+
+    <!-- 3-Column Main Grid -->
+    <div class="workspace-grid">
+      <!-- Left: Shared /workspace VFS + KiroGit -->
+      <aside class="left-pane">
+        <div class="pane-hdr">
+          <span>/workspace</span>
+          <div style="display:flex;gap:4px;">
+            <button class="btn" id="btnNewFile" style="padding:2px 6px;font-size:10px;">+ File</button>
+            <button class="btn" id="btnResetVfs" style="padding:2px 6px;font-size:10px;">Reset</button>
+          </div>
+        </div>
+        <div class="vfs-tree" id="vfsTree"></div>
+
+        <div class="git-box">
+          <div class="git-row">
+            <span style="color:var(--accent);font-weight:700;">KIROGIT</span>
+            <span id="gitDirty" style="color:var(--muted);">clean</span>
+          </div>
+          <select class="git-select" id="branchSelect" title="Switch KiroGit branch"></select>
+          <div class="commit-list" id="commitList"></div>
+        </div>
+      </aside>
+
+      <!-- Center: Line-Numbered Editor + Isolated Sandbox Runner -->
+      <main class="center-pane">
+        <section class="editor-wrap">
+          <div class="editor-bar">
+            <span class="tab-name" id="editorTabName">/workspace/src/index.ts</span>
+            <div class="editor-actions">
+              <button class="btn" id="btnStripTypes">Strip Types</button>
+              <button class="btn" id="btnSaveFile">⌘S Save</button>
+              <button class="btn btn-green" id="btnRunSandbox">▶ Run in Sandbox</button>
+            </div>
+          </div>
+          <div class="editor-body">
+            <div class="line-nums" id="lineNums">1</div>
+            <textarea class="code-area" id="codeEditor" spellcheck="false"></textarea>
+          </div>
+        </section>
+
+        <section class="sandbox-wrap">
+          <div class="pane-hdr">
+            <span>Isolated Sandbox Runner (sandbox="allow-scripts", null-origin)</span>
+            <button class="btn" id="btnClearConsole" style="padding:2px 6px;font-size:10px;">Clear</button>
+          </div>
+          <div class="console-out" id="consoleOut"></div>
+          <!-- Isolated sandbox iframe: omits allow-same-origin so untrusted code cannot touch parent DOM/storage -->
+          <iframe id="sandboxFrame" sandbox="allow-scripts" style="display:none;" title="Isolated Sandbox"></iframe>
+        </section>
+      </main>
+
+      <!-- Right: 6-Agent Kiro Crew + Gatekeeper + Receipt Feed -->
+      <aside class="right-pane">
+        <div class="pane-hdr">
+          <span>Kiro Crew (6 Agents)</span>
+          <button class="btn" id="btnSpawnAgent" style="padding:2px 6px;font-size:10px;">+ Spawn</button>
+        </div>
+
+        <div class="agent-roster" id="agentRoster"></div>
+        <div class="jevs-slot" id="jevsSlot"></div>
+        <div class="chat-feed" id="chatFeed"></div>
+
+        <div class="composer">
+          <textarea id="crewPrompt" placeholder="Describe a feature or fix (e.g., 'Add multiply helper with test')..."></textarea>
+          <div class="composer-row">
+            <select class="mode-sel" id="modeSelect" title="Execution mode">
+              <option value="Spec">Mode: Spec</option>
+              <option value="Vibe">Mode: Vibe</option>
+              <option value="Strict">Mode: Strict</option>
+            </select>
+            <button class="btn btn-primary" id="btnDispatch">Dispatch Crew</button>
+          </div>
+        </div>
+      </aside>
+    </div>
+
+    <!-- Bottom Status Bar -->
+    <footer class="statusbar">
+      <div id="statusLeft">SharedRepoVFS · 5 seeded files · Isolation: iframe[sandbox=allow-scripts]</div>
+      <div>
+        <span class="receipt-pill" id="receiptBadge">Receipt: GENESIS (0)</span>
+      </div>
+    </footer>
   </div>
-  <div class="col">
-    <div class="card"><div class="card-h">Agents<span class="right" id="toktot"></span></div><div class="card-b" id="agents"></div></div>
-    <div class="card" style="flex:1"><div class="card-h">Skills<span class="right"><input type="search" id="q" placeholder="filter…"><span class="tag" id="skcount"></span></span></div><div class="card-b" id="skills"></div></div>
-  </div>
-</div>
-<script>
-var HOST=(function(){try{if(window.parent&&window.parent!==window&&window.parent.KIRO&&window.parent.KIRO.RPC)return window.parent.KIRO;}catch(e){}return null;})();
-function $(id){return document.getElementById(id)}
-function esc(s){return String(s==null?'':s).replace(/[&<>"]/g,function(c){return({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;'})[c]})}
-function M(m,p){ try{ return HOST?HOST.RPC.call(m,p||{}):null; }catch(e){ return null; } }
-function nf(n){return n>=1000?(n/1000).toFixed(1)+'k':String(n)}
-var DEMO={
- personalities:[{id:'kiro-dev',name:'Kiro Dev',tag:'build',accent:'#a878ff',blurb:'Full-stack build agent.',model:'webgpu-local-1.5b',agents:2,skills:5,active:true},
-  {id:'research',name:'Research Node',tag:'retrieval',accent:'#5fe0d4',blurb:'RAG-first analyst.',model:'webgpu-local-1.5b',agents:2,skills:4,active:false}],
- agents:[{id:'a1',name:'kiro-dev',role:'build',status:'running',tokens:{in:4200,out:900}},{id:'a2',name:'reviewer',role:'diff review',status:'idle',tokens:{in:7300,out:1600}}],
- skills:[{id:'repo-map',name:'repo-map',group:'dev',desc:'Index the workspace.',enabled:true,runs:37},{id:'test-driven',name:'test-driven',group:'dev',desc:'Failing test first.',enabled:true,runs:12},{id:'ragas-eval',name:'ragas-eval',group:'research',desc:'Faithfulness scoring.',enabled:false,runs:4}]
-};
 
-function renderPersonalities(){
-  var rows=M('personality.list')||DEMO.personalities;
-  $('personalities').innerHTML=rows.map(function(p){
-    return '<div class="pcard'+(p.active?' on':'')+'" style="--ac:'+esc(p.accent)+'">'+
-      '<div class="nm">'+esc(p.name)+' <span class="tag">'+esc(p.tag)+'</span>'+(p.active?' <span class="tag ok">active</span>':'')+'</div>'+
-      '<div class="bl">'+esc(p.blurb)+'</div>'+
-      '<div class="ft"><span class="tag mono">'+esc(p.model)+'</span><span class="tag">'+p.agents+' agents</span><span class="tag">'+p.skills+' skills</span>'+
-      (p.active?'':'<button class="btn" data-apply="'+esc(p.id)+'" style="margin-left:auto">apply</button>')+'</div></div>';
-  }).join('');
-  document.querySelectorAll('[data-apply]').forEach(function(b){
-    b.onclick=function(){
-      M('personality.apply',{id:b.dataset.apply});
-      if(HOST&&HOST.Shell)HOST.Shell.toast('personality applied — workspace and crew rebuilt','ok');
-      renderAll();
-    };
-  });
-  var act=rows.filter(function(p){return p.active})[0]||rows[0];
-  $('active').textContent=act?act.name:'—';
-  $('counts').textContent=rows.length+' personalities';
+  <script>
+    (function () {
+      'use strict';
+
+      /* =========================================================
+         1. Cryptographic SHA-256 (WebCrypto + Pure-JS Sync Fallback)
+         ========================================================= */
+      const K256 = [
+        0x428a2f98,0x71374491,0xb5c0fbcf,0xe9b5dba5,0x3956c25b,0x59f111f1,0x923f82a4,0xab1c5ed5,
+        0xd807aa98,0x12835b01,0x243185be,0x550c7dc3,0x72be5d74,0x80deb1fe,0x9bdc06a7,0xc19bf174,
+        0xe49b69c1,0xefbe4786,0x0fc19dc6,0x240ca1cc,0x2de92c6f,0x4a7484aa,0x5cb0a9dc,0x76f988da,
+        0x983e5152,0xa831c66d,0xb00327c8,0xbf597fc7,0xc6e00bf3,0xd5a79147,0x06ca6351,0x14292967,
+        0x27b70a85,0x2e1b2138,0x4d2c6dfc,0x53380d13,0x650a7354,0x766a0abb,0x81c2c92e,0x92722c85,
+        0xa2bfe8a1,0xa81a664b,0xc24b8b70,0xc76c51a3,0xd192e819,0xd6990624,0xf40e3585,0x106aa070,
+        0x19a4c116,0x1e376c08,0x2748774c,0x34b0bcb5,0x391c0cb3,0x4ed8aa4a,0x5b9cca4f,0x682e6ff3,
+        0x748f82ee,0x78a5636f,0x84c87814,0x8cc70208,0x90befffa,0xa4506ceb,0xbef9a3f7,0xc67178f2
+      ];
+      const H256 = [0x6a09e667,0xbb67ae85,0x3c6ef372,0xa54ff53a,0x510e527f,0x9b05688c,0x1f83d9ab,0x5be0cd19];
+      function rrot(x, n) { return ((x >>> n) | (x << (32 - n))) >>> 0; }
+      function sha256Sync(str) {
+        const bytes = Array.from(new TextEncoder().encode(String(str)));
+        const bitLen = bytes.length * 8;
+        bytes.push(0x80);
+        while (bytes.length % 64 !== 56) bytes.push(0);
+        for (let i = 7; i >= 0; i--) bytes.push(Math.floor(bitLen / Math.pow(2, i * 8)) & 0xff);
+        const h = H256.slice();
+        for (let off = 0; off < bytes.length; off += 64) {
+          const w = new Array(64);
+          for (let i = 0; i < 16; i++) {
+            w[i] = ((bytes[off+i*4]<<24)|(bytes[off+i*4+1]<<16)|(bytes[off+i*4+2]<<8)|bytes[off+i*4+3]) >>> 0;
+          }
+          for (let i = 16; i < 64; i++) {
+            const s0 = (rrot(w[i-15],7)^rrot(w[i-15],18)^(w[i-15]>>>3))>>>0;
+            const s1 = (rrot(w[i-2],17)^rrot(w[i-2],19)^(w[i-2]>>>10))>>>0;
+            w[i] = (w[i-16]+s0+w[i-7]+s1)>>>0;
+          }
+          let [a,b,c,d,e,f,g,hh] = h;
+          for (let i = 0; i < 64; i++) {
+            const S1 = (rrot(e,6)^rrot(e,11)^rrot(e,25))>>>0;
+            const ch = ((e&f)^(~e&g))>>>0;
+            const t1 = (hh+S1+ch+K256[i]+w[i])>>>0;
+            const S0 = (rrot(a,2)^rrot(a,13)^rrot(a,22))>>>0;
+            const maj = ((a&b)^(a&c)^(b&c))>>>0;
+            const t2 = (S0+maj)>>>0;
+            hh=g; g=f; f=e; e=(d+t1)>>>0; d=c; c=b; b=a; a=(t1+t2)>>>0;
+          }
+          h[0]=(h[0]+a)>>>0; h[1]=(h[1]+b)>>>0; h[2]=(h[2]+c)>>>0; h[3]=(h[3]+d)>>>0;
+          h[4]=(h[4]+e)>>>0; h[5]=(h[5]+f)>>>0; h[6]=(h[6]+g)>>>0; h[7]=(h[7]+hh)>>>0;
+        }
+        return h.map(v => v.toString(16).padStart(8, '0')).join('');
+      }
+      async function sha256Hex(str) {
+        if (window.crypto && window.crypto.subtle) {
+          try {
+            const buf = await crypto.subtle.digest('SHA-256', new TextEncoder().encode(String(str)));
+            return Array.from(new Uint8Array(buf)).map(b => b.toString(16).padStart(2, '0')).join('');
+          } catch (e) {}
+        }
+        return sha256Sync(str);
+      }
+
+      /* =========================================================
+         2. SharedRepoVFS (/workspace + KiroGit Branches)
+         ========================================================= */
+      const STORAGE_KEY = 'kiro-crew.v1.repo';
+      const SEED_FILES = {
+        '/workspace/src/index.ts':
+`export interface TaskSpec {
+  id: string;
+  title: string;
+  verified: boolean;
 }
 
-function renderAgents(){
-  var rows=M('agent.list')||DEMO.agents;
-  var tot=(M('agent.tokens')||{in:0,out:0});
-  $('toktot').innerHTML='<span class="tag">'+nf(tot.in+tot.out)+' tok</span>';
-  $('agents').innerHTML=rows.map(function(a){
-    return '<div class="agent"><div class="av">'+esc(a.name.slice(0,2))+'</div>'+
-      '<div><div class="n">'+esc(a.name)+' <span class="tag '+(a.status==='running'?'ok':a.status==='paused'?'warn':'')+'">'+esc(a.status)+'</span></div>'+
-      '<div class="r">'+esc(a.role)+' · '+esc(a.task||'')+' · '+nf(a.tokens.in+a.tokens.out)+' tok</div></div>'+
-      '<div class="acts"><button data-act="pause" data-id="'+esc(a.id)+'">pause</button>'+
-      '<button data-act="resume" data-id="'+esc(a.id)+'">resume</button>'+
-      '<button data-act="kill" data-id="'+esc(a.id)+'">kill</button></div></div>';
-  }).join('')||'<div class="mono" style="color:var(--over);font-size:11px">no agents</div>';
-  document.querySelectorAll('[data-act]').forEach(function(b){
-    b.onclick=function(){
-      var act=b.dataset.act,id=b.dataset.id;
-      if(act==='pause')M('agent.pause',{id:id});
-      if(act==='resume')M('agent.resume',{id:id});
-      if(act==='kill')M('agent.kill',{id:id});
-      renderAll();
-    };
-  });
+export function add(a: number, b: number): number {
+  return a + b;
 }
 
-function renderSkills(){
-  var q=($('q').value||'').toLowerCase();
-  var rows=(M('skill.list')||DEMO.skills).filter(function(s){
-    return !q||(s.name+' '+s.desc+' '+s.group).toLowerCase().indexOf(q)!==-1;
-  });
-  $('skcount').textContent=rows.filter(function(s){return s.enabled}).length+'/'+rows.length;
-  $('skills').innerHTML=rows.map(function(s){
-    return '<div class="skill"><div><span>'+esc(s.name)+'</span> <span class="g">'+esc(s.group)+'</span>'+
-      '<div class="runs">'+esc(s.desc)+'</div></div>'+
-      '<span class="runs">'+s.runs+' runs</span>'+
-      '<button class="sw'+(s.enabled?' on':'')+'" data-sk="'+esc(s.id)+'" aria-label="toggle '+esc(s.id)+'"><i></i></button></div>';
-  }).join('')||'<div class="mono" style="color:var(--over);font-size:11px">nothing matches "'+esc(q)+'"</div>';
-  document.querySelectorAll('[data-sk]').forEach(function(b){
-    b.onclick=function(){
-      var on=b.classList.contains('on');
-      M(on?'skill.disable':'skill.enable',{id:b.dataset.sk});
-      renderAll();
-    };
-  });
-}
-$('q').addEventListener('input',renderSkills);
-$('spawn').onclick=function(){
-  var a=M('agent.spawn',{name:'agent-'+Math.floor(Math.random()*900+100),role:'task',task:'allocated from crew view'});
-  if(HOST&&HOST.Shell)HOST.Shell.toast(a?('spawned '+a.name):'preview: no crew',a?'ok':'');
-  renderAll();
-};
-function renderAll(){renderPersonalities();renderAgents();renderSkills();}
-renderAll();
-window.KIRO_ON_STORE=renderAll;
-</script>
+console.log('KIRO CREW entrypoint ready · add(2, 3) =', add(2, 3));
+`,
+        '/workspace/tests/index.test.ts':
+`import { add } from '../src/index';
 
-<!-- kiro bridge panel -->
-<div id="kb" style="position:fixed;right:10px;bottom:10px;width:340px;max-width:calc(100% - 20px);background:#0a0614;border:1px solid rgba(200,180,255,.18);border-radius:10px;font:12px ui-monospace,Menlo,monospace;color:#ece7f8;z-index:50">
- <div id="kb-h" style="padding:6px 10px;cursor:pointer;display:flex;justify-content:space-between"><span>Kiro agent · crew</span><span id="kb-s" style="color:#a99dc6">not attached</span></div>
- <div id="kb-b" style="display:none;padding:0 10px 10px">
-  <div style="display:flex;gap:6px;margin-bottom:6px"><input id="kb-t" type="password" placeholder="bridge token" style="flex:1;background:#06030c;color:inherit;border:1px solid rgba(200,180,255,.18);border-radius:6px;padding:4px 6px"><button id="kb-c" style="background:#7c3aed;color:#fff;border:0;border-radius:6px;padding:4px 10px;cursor:pointer">Attach</button></div>
-  <div style="display:flex;gap:6px;margin-bottom:6px"><input id="kb-p" placeholder="ask the agent…" style="flex:1;background:#06030c;color:inherit;border:1px solid rgba(200,180,255,.18);border-radius:6px;padding:4px 6px"><button id="kb-g" style="background:#1d1433;color:#ece7f8;border:1px solid rgba(200,180,255,.18);border-radius:6px;padding:4px 10px;cursor:pointer">Send</button></div>
-  <label style="color:#a99dc6"><input id="kb-a" type="checkbox"> allow tool use for this prompt</label>
-  <pre id="kb-o" style="margin:6px 0 0;max-height:150px;overflow:auto;white-space:pre-wrap;color:#a99dc6"></pre>
-  <div style="color:#6d6190;margin-top:4px">needs tools/kiro-bridge.mjs running locally</div>
- </div>
-</div>
-<script>
-(function(){var SB='crew',$=function(i){return document.getElementById(i)},H=null;
-try{if(window.parent&&window.parent!==window&&window.parent.KIRO&&window.parent.KIRO.RPC)H=window.parent.KIRO}catch(e){}
-$('kb-h').onclick=function(){var b=$('kb-b');b.style.display=b.style.display==='none'?'block':'none'};
-function out(t){$('kb-o').textContent=t}
-if(!H){$('kb-s').textContent='preview (no harness)';$('kb-c').disabled=$('kb-g').disabled=true;return}
-$('kb-c').onclick=async function(){out('connecting…');var r=await H.RPC.callAsync('bridge.connect',{sandbox:SB,token:$('kb-t').value});
- if(r.error){out(r.error.message);return}$('kb-s').textContent='attached';$('kb-s').style.color='#77e0a6';$('kb-t').value='';out('session '+r.result.sessionId+'\ncwd '+r.result.cwd)};
-$('kb-g').onclick=async function(){var t=$('kb-p').value.trim();if(!t)return;out('waiting for the agent…');
- var r=await H.RPC.callAsync('bridge.prompt',{sandbox:SB,text:t,allowTools:$('kb-a').checked});
- out(r.error?r.error.message:(r.result.text||'(no text)')+'\n— '+r.result.stopReason)};
-})();
-</script>
+function assertEq(actual: number, expected: number, label: string): void {
+  if (actual !== expected) throw new Error(label + ': expected ' + expected + ', got ' + actual);
+  console.log('PASS:', label);
+}
+
+assertEq(add(2, 3), 5, 'add(2, 3) === 5');
+assertEq(add(-1, 1), 0, 'add(-1, 1) === 0');
+`,
+        '/workspace/.kiro/steering/rules.md':
+`# KIRO Crew Steering Rules
+- Never mutate main directly; stage patches on crew/<task-id>.
+- Every file.write, git.merge, crew.dispatch, and sandbox.exec requires human approval.
+- Zero innerHTML interpolation of user or agent strings.
+`,
+        '/workspace/.kiro/hooks/pre-tool-use.json':
+`{
+  "hook": "PreToolUse",
+  "enforceGatekeeper": true,
+  "blockedPatterns": ["eval(", "innerHTML", "PRIVATE KEY", "AWS_SECRET"]
+}
+`,
+        '/workspace/.kiro/specs/requirements.md':
+`# EARS Acceptance Requirements
+1. WHEN a developer dispatches a crew task, THE ReconAgent SHALL index /workspace symbols.
+2. WHEN CodeAgent proposes a patch, THE patch SHALL target an isolated crew/<task-id> branch.
+3. WHEN VerifierAgent executes code, THE runner SHALL isolate execution in a null-origin iframe.
+`
+      };
+
+      function createDefaultRepo() {
+        return {
+          currentBranch: 'main',
+          activeFile: '/workspace/src/index.ts',
+          branches: {
+            main: { files: { ...SEED_FILES }, commits: [{ sha: '0000000', msg: 'chore: seed /workspace & .kiro/', branch: 'main', receiptHash: 'GENESIS', ts: new Date().toISOString() }] }
+          },
+          receipts: []
+        };
+      }
+
+      function loadRepo() {
+        try {
+          const raw = localStorage.getItem(STORAGE_KEY);
+          if (raw) {
+            const parsed = JSON.parse(raw);
+            if (parsed && parsed.branches && parsed.branches.main) return parsed;
+          }
+        } catch (e) {}
+        return createDefaultRepo();
+      }
+
+      const SharedRepoVFS = {
+        state: loadRepo(),
+        save() {
+          try { localStorage.setItem(STORAGE_KEY, JSON.stringify(this.state)); } catch (e) {}
+        },
+        reset() {
+          this.state = createDefaultRepo();
+          this.save();
+        },
+        files() {
+          return this.state.branches[this.state.currentBranch].files;
+        },
+        read(path) {
+          return this.files()[path] ?? '';
+        },
+        write(path, content) {
+          this.files()[path] = content;
+          this.save();
+        },
+        ensureBranch(branchName) {
+          if (!this.state.branches[branchName]) {
+            this.state.branches[branchName] = {
+              files: { ...this.state.branches.main.files },
+              commits: [...this.state.branches.main.commits]
+            };
+          }
+          this.state.currentBranch = branchName;
+          this.save();
+        },
+        commit(branchName, msg, receiptHash) {
+          const b = this.state.branches[branchName];
+          const sha = sha256Sync(branchName + '|' + msg + '|' + Date.now()).slice(0, 7);
+          b.commits.unshift({ sha, msg, branch: branchName, receiptHash, ts: new Date().toISOString() });
+          this.save();
+          return sha;
+        },
+        mergeToMain(branchName, receiptHash) {
+          const src = this.state.branches[branchName];
+          if (!src) return;
+          this.state.branches.main.files = { ...src.files };
+          const sha = sha256Sync('merge|' + branchName + '|' + Date.now()).slice(0, 7);
+          this.state.branches.main.commits.unshift({
+            sha, msg: `merge: ${branchName} -> main`, branch: 'main', receiptHash, ts: new Date().toISOString()
+          });
+          this.state.currentBranch = 'main';
+          this.save();
+          return sha;
+        }
+      };
+
+      /* =========================================================
+         3. Cryptographic ReceiptAgent Chain
+         ========================================================= */
+      const GENESIS = '0'.repeat(64);
+      async function mintReceipt(action, diffHash, testOutputHash) {
+        const chain = SharedRepoVFS.state.receipts;
+        const prevHash = chain.length ? chain[chain.length - 1].hash : GENESIS;
+        const timestamp = new Date().toISOString();
+        const hash = await sha256Hex(`${prevHash}|${action}|${diffHash}|${testOutputHash}|${timestamp}`);
+        const rec = { seq: chain.length + 1, action, diffHash, testOutputHash, prevHash, hash, timestamp };
+        chain.push(rec);
+        SharedRepoVFS.save();
+        renderReceiptBadge();
+        mirrorToBridge(rec); try { if (location.protocol.startsWith('http')) { fetch('../actions', { method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify({ name: 'receipt.write', params: { agent: 'crew', capability: action, outcome: 'ok', claim: action } }) }).catch(() => {}); } } catch (e) {}
+        return rec;
+      }
+
+      async function verifyChain() {
+        const chain = SharedRepoVFS.state.receipts;
+        let prev = GENESIS;
+        for (let i = 0; i < chain.length; i++) {
+          const r = chain[i];
+          if (r.prevHash !== prev) return { ok: false, brokenAt: r.seq, count: chain.length };
+          const expected = await sha256Hex(`${prev}|${r.action}|${r.diffHash}|${r.testOutputHash}|${r.timestamp}`);
+          if (expected !== r.hash) return { ok: false, brokenAt: r.seq, count: chain.length };
+          prev = r.hash;
+        }
+        return { ok: true, brokenAt: null, count: chain.length };
+      }
+
+      /* =========================================================
+         4. 6-Agent Kiro Crew Roster & Bridge
+         ========================================================= */
+      const CREW_AGENTS = [
+        { id: 'recon',    name: 'ReconAgent',    role: 'Indexes /workspace symbols',      status: 'Ready' },
+        { id: 'spec',     name: 'SpecAgent',     role: 'Writes EARS specs',               status: 'Ready' },
+        { id: 'code',     name: 'CodeAgent',     role: 'Patches on crew/<task-id>',       status: 'Ready' },
+        { id: 'security', name: 'SecurityAgent', role: 'Scans diffs for secrets/XSS',     status: 'Ready' },
+        { id: 'verifier', name: 'VerifierAgent', role: 'Runs code in null-origin iframe', status: 'Ready' },
+        { id: 'receipt',  name: 'ReceiptAgent',  role: 'Seals 64-char SHA-256 receipts',  status: 'Ready' },
+      ];
+
+      let bridgeWs = null;
+      function mirrorToBridge(rec) {
+        if (bridgeWs && bridgeWs.readyState === 1) {
+          try { bridgeWs.send(JSON.stringify({ type: 'receipt.mirror', receipt: rec })); } catch (e) {}
+        }
+      }
+
+      /* =========================================================
+         5. TypeScript Strip & Isolated Sandbox Execution
+         ========================================================= */
+      function stripTypes(ts) {
+        return String(ts)
+          .replace(/^\s*import\s+[^;]+;\s*$/gm, '// [stripped import]')
+          .replace(/\bexport\s+(interface|type)\s+\w+[\s\S]*?\n\}\s*/g, '')
+          .replace(/\bexport\s+/g, '')
+          .replace(/(\w+)\s*:\s*(number|string|boolean|void|any|unknown|Record<[^>]+>|\w+\[\])/g, '$1')
+          .replace(/\)\s*:\s*(number|string|boolean|void|any|unknown|\w+)/g, ')');
+      }
+
+      let pendingSandboxResolve = null;
+      window.addEventListener('message', (ev) => {
+        const frame = document.getElementById('sandboxFrame');
+        if (ev.source !== frame.contentWindow) return;
+        const d = ev.data || {};
+        if (d.type === 'sandbox.log') appendConsole(d.level || 'ok', d.text);
+        if (d.type === 'sandbox.done' && pendingSandboxResolve) {
+          const fn = pendingSandboxResolve;
+          pendingSandboxResolve = null;
+          fn(d);
+        }
+      });
+
+      function runInIsolatedSandbox(codeText) {
+        return new Promise((resolve) => {
+          pendingSandboxResolve = resolve;
+          const logs = [];
+          const stripped = stripTypes(codeText);
+          const html = `<!DOCTYPE html><html><head><meta charset="UTF-8"></head><body><script>
+            const out = [];
+            function send(level, args) {
+              const text = args.map(a => typeof a === 'object' ? JSON.stringify(a) : String(a)).join(' ');
+              out.push(text);
+              parent.postMessage({ type: 'sandbox.log', level, text }, '*');
+            }
+            console.log = (...a) => send('ok', a);
+            console.warn = (...a) => send('warn', a);
+            console.error = (...a) => send('err', a);
+            try {
+              ${stripped}
+              parent.postMessage({ type: 'sandbox.done', ok: true, output: out.join('\\n') }, '*');
+            } catch (e) {
+              send('err', ['Uncaught:', e && e.message ? e.message : String(e)]);
+              parent.postMessage({ type: 'sandbox.done', ok: false, output: out.join('\\n'), error: String(e) }, '*');
+            }
+          <\/script></body></html>`;
+          document.getElementById('sandboxFrame').srcdoc = html;
+          setTimeout(() => {
+            if (pendingSandboxResolve) {
+              pendingSandboxResolve = null;
+              resolve({ ok: false, output: 'Sandbox timeout', error: 'timeout' });
+            }
+          }, 3000);
+        });
+      }
+
+      /* =========================================================
+         6. Non-Bypassable Approval Gate (JEVS Gatekeeper)
+         ========================================================= */
+      function requestApproval({ agent, capability, path, diff, approveLabel, onApprove, onDeny }) {
+        const slot = document.getElementById('jevsSlot');
+        while (slot.firstChild) slot.removeChild(slot.firstChild);
+
+        const gateEl = document.getElementById('topGateStatus');
+        gateEl.textContent = 'Gatekeeper: PAUSED';
+        gateEl.style.color = 'var(--amber)';
+
+        const card = document.createElement('div');
+        card.className = 'jevs-card';
+
+        const title = document.createElement('div');
+        title.className = 'jevs-title';
+        title.textContent = `⚠ APPROVAL REQUIRED · ${agent} (${capability})`;
+
+        const target = document.createElement('div');
+        target.style.fontFamily = 'var(--font-mono)';
+        target.style.fontSize = '10.5px';
+        target.textContent = `Target: ${path}`;
+
+        const diffBox = document.createElement('div');
+        diffBox.className = 'diff-box';
+        diffBox.textContent = diff || '(no diff preview)';
+
+        const row = document.createElement('div');
+        row.style.display = 'flex';
+        row.style.gap = '6px';
+
+        const btnOk = document.createElement('button');
+        btnOk.className = 'btn btn-green';
+        btnOk.textContent = approveLabel || 'Approve & Seal Receipt';
+        btnOk.addEventListener('click', async () => {
+          while (slot.firstChild) slot.removeChild(slot.firstChild);
+          gateEl.textContent = 'Gatekeeper: Enforced';
+          gateEl.style.color = 'var(--green)';
+          await onApprove();
+        });
+
+        const btnNo = document.createElement('button');
+        btnNo.className = 'btn btn-danger';
+        btnNo.textContent = 'Deny';
+        btnNo.addEventListener('click', () => {
+          while (slot.firstChild) slot.removeChild(slot.firstChild);
+          gateEl.textContent = 'Gatekeeper: Enforced';
+          gateEl.style.color = 'var(--green)';
+          if (onDeny) onDeny();
+        });
+
+        row.append(btnOk, btnNo);
+        card.append(title, target, diffBox, row);
+        slot.appendChild(card);
+      }
+
+      /* =========================================================
+         7. Safe-DOM Rendering (Zero innerHTML interpolation)
+         ========================================================= */
+      function appendConsole(level, text) {
+        const el = document.getElementById('consoleOut');
+        const line = document.createElement('div');
+        line.className = level === 'err' ? 'log-err' : level === 'warn' ? 'log-warn' : level === 'dim' ? 'log-dim' : 'log-ok';
+        line.textContent = `[${new Date().toLocaleTimeString([], { hour12: false })}] ${text}`;
+        el.appendChild(line);
+        el.scrollTop = el.scrollHeight;
+      }
+
+      function addChat(sender, text, isUser) {
+        const feed = document.getElementById('chatFeed');
+        const card = document.createElement('div');
+        card.className = isUser ? 'msg user' : 'msg';
+        const hdr = document.createElement('div');
+        hdr.className = 'msg-hdr';
+        const s1 = document.createElement('span'); s1.textContent = sender;
+        const s2 = document.createElement('span'); s2.textContent = new Date().toLocaleTimeString([], { hour: '2-digit', minute: '2-digit' });
+        hdr.append(s1, s2);
+        const body = document.createElement('div');
+        body.textContent = text;
+        card.append(hdr, body);
+        feed.appendChild(card);
+        feed.scrollTop = feed.scrollHeight;
+      }
+
+      function renderVfs() {
+        const tree = document.getElementById('vfsTree');
+        while (tree.firstChild) tree.removeChild(tree.firstChild);
+        const files = SharedRepoVFS.files();
+        Object.keys(files).sort().forEach((p) => {
+          const item = document.createElement('div');
+          item.className = 'file-item' + (p === SharedRepoVFS.state.activeFile ? ' active' : '');
+          const name = document.createElement('span');
+          name.textContent = p.replace('/workspace/', '');
+          const badge = document.createElement('span');
+          badge.className = 'file-badge';
+          badge.textContent = `${files[p].length}B`;
+          item.append(name, badge);
+          item.addEventListener('click', () => {
+            SharedRepoVFS.state.activeFile = p;
+            SharedRepoVFS.save();
+            renderAll();
+          });
+          tree.appendChild(item);
+        });
+      }
+
+      function renderEditor() {
+        const path = SharedRepoVFS.state.activeFile;
+        document.getElementById('editorTabName').textContent = path;
+        const ed = document.getElementById('codeEditor');
+        ed.value = SharedRepoVFS.read(path);
+        updateLineNumbers();
+      }
+
+      function updateLineNumbers() {
+        const lines = document.getElementById('codeEditor').value.split('\n').length;
+        const nums = [];
+        for (let i = 1; i <= lines; i++) nums.push(String(i));
+        document.getElementById('lineNums').textContent = nums.join('\n');
+      }
+
+      function renderGit() {
+        document.getElementById('topBranch').textContent = SharedRepoVFS.state.currentBranch;
+        const sel = document.getElementById('branchSelect');
+        while (sel.firstChild) sel.removeChild(sel.firstChild);
+        Object.keys(SharedRepoVFS.state.branches).forEach((b) => {
+          const opt = document.createElement('option');
+          opt.value = b;
+          opt.textContent = `branch: ${b}`;
+          if (b === SharedRepoVFS.state.currentBranch) opt.selected = true;
+          sel.appendChild(opt);
+        });
+
+        const list = document.getElementById('commitList');
+        while (list.firstChild) list.removeChild(list.firstChild);
+        const commits = SharedRepoVFS.state.branches[SharedRepoVFS.state.currentBranch].commits.slice(0, 6);
+        commits.forEach((c) => {
+          const row = document.createElement('div');
+          row.className = 'commit-item';
+          const top = document.createElement('div');
+          top.style.color = 'var(--cyan)';
+          top.textContent = `${c.sha} · ${c.msg}`;
+          const bot = document.createElement('div');
+          bot.style.color = 'var(--muted)';
+          bot.textContent = `rcpt: ${String(c.receiptHash).slice(0, 14)}`;
+          row.append(top, bot);
+          list.appendChild(row);
+        });
+      }
+
+      function renderRoster() {
+        const el = document.getElementById('agentRoster');
+        while (el.firstChild) el.removeChild(el.firstChild);
+        const activeCount = CREW_AGENTS.filter(a => a.status === 'Ready' || a.status === 'Running').length;
+        document.getElementById('topAgents').textContent = `${activeCount} / ${CREW_AGENTS.length}`;
+
+        CREW_AGENTS.forEach((ag) => {
+          const card = document.createElement('div');
+          card.className = 'agent-card';
+          const meta = document.createElement('div');
+          meta.className = 'agent-meta';
+          const title = document.createElement('div');
+          title.className = 'agent-title';
+          const nm = document.createElement('span'); nm.textContent = ag.name;
+          const pill = document.createElement('span');
+          pill.className = 'pill-status ' + (ag.status === 'Paused' ? 'paused' : ag.status === 'Killed' ? 'dead' : '');
+          pill.textContent = ag.status;
+          title.append(nm, pill);
+          const sub = document.createElement('div');
+          sub.className = 'agent-sub';
+          sub.textContent = ag.role;
+          meta.append(title, sub);
+
+          const ctrls = document.createElement('div');
+          ctrls.style.display = 'flex'; ctrls.style.gap = '4px';
+          const bPause = document.createElement('button');
+          bPause.className = 'btn btn-amber';
+          bPause.style.padding = '2px 6px'; bPause.style.fontSize = '10px';
+          bPause.textContent = ag.status === 'Paused' ? 'Resume' : 'Pause';
+          bPause.disabled = ag.status === 'Killed';
+          bPause.addEventListener('click', () => {
+            ag.status = ag.status === 'Paused' ? 'Ready' : 'Paused';
+            renderRoster();
+          });
+
+          const bKill = document.createElement('button');
+          bKill.className = 'btn btn-danger';
+          bKill.style.padding = '2px 6px'; bKill.style.fontSize = '10px';
+          bKill.textContent = ag.status === 'Killed' ? 'Revive' : 'Kill';
+          bKill.addEventListener('click', () => {
+            ag.status = ag.status === 'Killed' ? 'Ready' : 'Killed';
+            renderRoster();
+          });
+
+          ctrls.append(bPause, bKill);
+          card.append(meta, ctrls);
+          el.appendChild(card);
+        });
+      }
+
+      function renderReceiptBadge() {
+        const list = SharedRepoVFS.state.receipts;
+        const badge = document.getElementById('receiptBadge');
+        if (!list.length) {
+          badge.textContent = 'Receipt: GENESIS (0)';
+        } else {
+          const last = list[list.length - 1];
+          badge.textContent = `Receipt #${list.length}: ${last.hash.slice(0, 14)}…`;
+        }
+      }
+
+      function renderAll() {
+        renderVfs();
+        renderEditor();
+        renderGit();
+        renderRoster();
+        renderReceiptBadge();
+      }
+
+      /* =========================================================
+         8. Multi-Agent Crew Pipeline (Recon -> Spec -> Code -> Security -> Verifier -> Receipt)
+         ========================================================= */
+      function scanSecurity(diffText) {
+        const patterns = [/AWS_SECRET/i, /PRIVATE KEY/, /\beval\s*\(/, /\.innerHTML\s*=/];
+        return patterns.filter(rx => rx.test(diffText)).map(rx => rx.toString());
+      }
+
+      async function runCrewPipeline(userPrompt) {
+        const taskId = 'task-' + Date.now().toString(36).slice(-4);
+        const branchName = 'crew/' + taskId;
+        addChat('ReconAgent', `Indexed ${Object.keys(SharedRepoVFS.files()).length} files in /workspace. Creating isolated branch ${branchName}.`);
+        SharedRepoVFS.ensureBranch(branchName);
+        renderAll();
+
+        // SpecAgent
+        const specPath = '/workspace/.kiro/specs/requirements.md';
+        const newSpec = SharedRepoVFS.read(specPath) + `\n- Task (${taskId}): ${userPrompt}\n`;
+        SharedRepoVFS.write(specPath, newSpec);
+        addChat('SpecAgent', `Appended EARS requirement to ${specPath} on ${branchName}.`);
+
+        // CodeAgent
+        const targetPath = '/workspace/src/index.ts';
+        const oldCode = SharedRepoVFS.read(targetPath);
+        const patchCode = oldCode + `\nexport function multiply(a: number, b: number): number {\n  return a * b;\n}\nconsole.log('Crew (${taskId}) · multiply(3, 4) =', multiply(3, 4));\n`;
+
+        // SecurityAgent scan
+        const findings = scanSecurity(patchCode);
+        if (findings.length) {
+          addChat('SecurityAgent', `BLOCKED: Security scan flagged ${findings.join(', ')}`);
+          return;
+        }
+        addChat('SecurityAgent', 'Diff scan clean (0 secrets, 0 unsafe eval/innerHTML patterns).');
+
+        requestApproval({
+          agent: 'CodeAgent',
+          capability: 'file.write + git.commit',
+          path: `${branchName}:${targetPath}`,
+          diff: `+ export function multiply(a: number, b: number): number { return a * b; }`,
+          approveLabel: 'Approve Patch & Run Verifier',
+          onApprove: async () => {
+            SharedRepoVFS.write(targetPath, patchCode);
+            const diffHash = await sha256Hex(patchCode);
+            const rec1 = await mintReceipt(`file.write:${targetPath}`, diffHash, 'pending-test');
+            SharedRepoVFS.commit(branchName, `feat(${taskId}): ${userPrompt.slice(0, 42)}`, rec1.hash);
+            SharedRepoVFS.state.activeFile = targetPath;
+            renderAll();
+
+            // VerifierAgent in null-origin iframe
+            const runRes = await runInIsolatedSandbox(patchCode);
+            const outHash = await sha256Hex(runRes.output || '');
+            addChat('VerifierAgent', `Null-origin sandbox ${runRes.ok ? 'PASSED' : 'FAILED'}.\nOutput hash: ${outHash.slice(0, 16)}…`);
+
+            // ReceiptAgent + Merge Gate
+            requestApproval({
+              agent: 'ReceiptAgent',
+              capability: 'git.merge',
+              path: `${branchName} -> main`,
+              diff: `Test status: ${runRes.ok ? 'PASS' : 'FAIL'}\nOutput: ${runRes.output}`,
+              approveLabel: 'Approve & Merge to main',
+              onApprove: async () => {
+                const rec2 = await mintReceipt(`git.merge:${branchName}->main`, diffHash, outHash);
+                const sha = SharedRepoVFS.mergeToMain(branchName, rec2.hash);
+                renderAll();
+                addChat('ReceiptAgent', `Merged ${branchName} into main (${sha}).\nSHA-256 Receipt #${rec2.seq}: ${rec2.hash}`);
+              },
+              onDeny: () => addChat('Gatekeeper', `Merge of ${branchName} denied. Changes remain isolated on branch.`)
+            });
+          },
+          onDeny: () => addChat('Gatekeeper', `Patch write on ${branchName} denied.`)
+        });
+      }
+
+      /* =========================================================
+         9. Wire UI Controls
+         ========================================================= */
+      document.getElementById('codeEditor').addEventListener('input', updateLineNumbers);
+      document.getElementById('codeEditor').addEventListener('scroll', (e) => {
+        document.getElementById('lineNums').scrollTop = e.target.scrollTop;
+      });
+
+      document.getElementById('branchSelect').addEventListener('change', (e) => {
+        SharedRepoVFS.state.currentBranch = e.target.value;
+        SharedRepoVFS.save();
+        renderAll();
+      });
+
+      document.getElementById('btnSaveFile').addEventListener('click', () => {
+        const path = SharedRepoVFS.state.activeFile;
+        const content = document.getElementById('codeEditor').value;
+        requestApproval({
+          agent: 'User/Editor',
+          capability: 'file.write',
+          path: `${SharedRepoVFS.state.currentBranch}:${path}`,
+          diff: content.slice(0, 220),
+          approveLabel: 'Save & Mint Receipt',
+          onApprove: async () => {
+            SharedRepoVFS.write(path, content);
+            const dh = await sha256Hex(content);
+            await mintReceipt(`file.write:${path}`, dh, 'editor-save');
+            renderAll();
+            appendConsole('ok', `Saved ${path} (${content.length} bytes)`);
+          }
+        });
+      });
+
+      document.getElementById('btnStripTypes').addEventListener('click', () => {
+        const stripped = stripTypes(document.getElementById('codeEditor').value);
+        appendConsole('dim', '--- Stripped JS Preview ---\n' + stripped);
+      });
+
+      document.getElementById('btnRunSandbox').addEventListener('click', () => {
+        const path = SharedRepoVFS.state.activeFile;
+        const code = document.getElementById('codeEditor').value;
+        requestApproval({
+          agent: 'VerifierAgent',
+          capability: 'sandbox.exec',
+          path: path,
+          diff: `Execute ${path} inside <iframe sandbox="allow-scripts"> (no allow-same-origin)`,
+          approveLabel: 'Run in Isolated Sandbox',
+          onApprove: async () => {
+            appendConsole('dim', `Running ${path} in null-origin sandbox…`);
+            const res = await runInIsolatedSandbox(code);
+            const oh = await sha256Hex(res.output || '');
+            await mintReceipt(`sandbox.exec:${path}`, await sha256Hex(code), oh);
+          }
+        });
+      });
+
+      document.getElementById('btnNewFile').addEventListener('click', () => {
+        const name = prompt('New file path under /workspace:', '/workspace/src/util.ts');
+        if (!name || !name.startsWith('/workspace/')) return;
+        SharedRepoVFS.write(name, '// New file in ' + SharedRepoVFS.state.currentBranch + '\n');
+        SharedRepoVFS.state.activeFile = name;
+        renderAll();
+      });
+
+      document.getElementById('btnResetVfs').addEventListener('click', () => {
+        SharedRepoVFS.reset();
+        renderAll();
+        appendConsole('warn', 'SharedRepoVFS reset to seeded /workspace.');
+      });
+
+      document.getElementById('btnClearConsole').addEventListener('click', () => {
+        const el = document.getElementById('consoleOut');
+        while (el.firstChild) el.removeChild(el.firstChild);
+      });
+
+      document.getElementById('btnSpawnAgent').addEventListener('click', () => {
+        const n = CREW_AGENTS.length + 1;
+        CREW_AGENTS.push({ id: 'custom-' + n, name: 'CustomAgent-' + n, role: 'Scoped /workspace worker', status: 'Ready' });
+        renderRoster();
+      });
+
+      document.getElementById('btnRunPipeline').addEventListener('click', () => {
+        runCrewPipeline('Implement multiply helper & verify in sandbox');
+      });
+
+      document.getElementById('btnDispatch').addEventListener('click', () => {
+        const inp = document.getElementById('crewPrompt');
+        const txt = inp.value.trim();
+        if (!txt) return;
+        const mode = document.getElementById('modeSelect').value;
+        addChat(`YOU (${mode})`, txt, true);
+        inp.value = '';
+        requestApproval({
+          agent: 'KiroCrew',
+          capability: 'crew.dispatch',
+          path: `/workspace (${mode} mode)`,
+          diff: txt,
+          approveLabel: 'Approve Crew Dispatch',
+          onApprove: () => runCrewPipeline(txt),
+          onDeny: () => addChat('Gatekeeper', 'Crew dispatch denied.')
+        });
+      });
+
+      document.getElementById('btnVerifyChain').addEventListener('click', async () => {
+        const res = await verifyChain();
+        addChat('ReceiptAgent (Verifier)', res.ok
+          ? `✓ SHA-256 chain intact — ${res.count} receipt(s) verified.`
+          : `✗ Chain broken at receipt #${res.brokenAt}!`);
+      });
+
+      document.getElementById('receiptBadge').addEventListener('click', () => {
+        document.getElementById('btnVerifyChain').click();
+      });
+
+      document.getElementById('btnAttach').addEventListener('click', () => {
+        const el = document.getElementById('topBridgeStatus');
+        if (bridgeWs && bridgeWs.readyState === 1) {
+          bridgeWs.close();
+          return;
+        }
+        try {
+          const wsUrl = (location.protocol === 'https:' ? 'wss://' : 'ws://') + (location.host || '127.0.0.1:7778') + '/ws';
+          const ws = new WebSocket(wsUrl);
+          ws.onopen = () => {
+            bridgeWs = ws;
+            el.textContent = 'Bridge: Connected (:8787)';
+            el.style.color = 'var(--green)';
+            document.getElementById('btnAttach').textContent = 'Detach Bridge';
+            addChat('Bridge', 'Connected to local server.js on ws://127.0.0.1:8787.');
+          };
+          ws.onerror = () => {
+            el.textContent = 'Bridge: Standalone';
+            el.style.color = 'var(--amber)';
+            addChat('Bridge', 'No local server.js on ws://127.0.0.1:8787 — running 100% standalone in browser.');
+          };
+          ws.onclose = () => {
+            bridgeWs = null;
+            el.textContent = 'Bridge: Standalone';
+            el.style.color = 'var(--amber)';
+            document.getElementById('btnAttach').textContent = 'Attach Bridge';
+          };
+        } catch (e) {}
+      });
+
+      document.getElementById('btnTheme').addEventListener('click', () => document.body.classList.toggle('light'));
+
+      document.addEventListener('keydown', (e) => {
+        if ((e.metaKey || e.ctrlKey) && e.key.toLowerCase() === 's') {
+          e.preventDefault();
+          document.getElementById('btnSaveFile').click();
+        }
+      });
+
+      // Init
+      renderAll();
+      addChat('KIRO CREW', 'Workspace ready. Click "▶ Run Crew Pipeline" or edit /workspace/src/index.ts and click "▶ Run in Sandbox".');
+      appendConsole('dim', 'Isolated sandbox ready (iframe sandbox="allow-scripts", no allow-same-origin).');
+    })();
+  </script>
 </body>
 </html>

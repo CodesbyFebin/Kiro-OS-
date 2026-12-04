@@ -151,6 +151,28 @@
         });
         return done;
       }
+      if ((spec.id === 'ollama-local' || opts.ollama) && typeof fetch === 'function') {
+        var ollamaUrl = (S.data.keys && S.data.keys.ollamaUrl) || 'http://127.0.0.1:11434/api/chat';
+        return fetch(ollamaUrl, {
+          method: 'POST',
+          headers: { 'Content-Type': 'application/json' },
+          body: JSON.stringify({
+            model: (S.data.keys && S.data.keys.ollamaModel) || 'qwen2.5-coder:1.5b',
+            messages: [{ role: 'system', content: personality.prompt }].concat(messages),
+            stream: false
+          })
+        }).then(function (res) {
+          if (!res.ok) throw new Error('Ollama HTTP ' + res.status);
+          return res.json();
+        }).then(function (data) {
+          var reply = (data && data.message && data.message.content) ? data.message.content : '';
+          if (!reply) throw new Error('Empty Ollama response');
+          onToken(reply);
+          return finish(reply, 'ollama');
+        }).catch(function () {
+          return self.stub({ messages: messages, last: last, personality: personality, onToken: onToken, finish: finish });
+        });
+      }
       return this.stub({ messages: messages, last: last, personality: personality, onToken: onToken, finish: finish });
     },
 

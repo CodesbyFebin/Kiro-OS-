@@ -314,7 +314,7 @@ function buildPreviewHtml(app) {
 const log = document.getElementById('log');
 const status = document.getElementById('status');
 function addLog(msg) {
-  log.innerHTML += msg + '\\n';
+  log.textContent += msg + '\n';
   log.scrollTop = log.scrollHeight;
 }
 
@@ -422,7 +422,7 @@ function renderDetail(app) {
 
   const pf = document.getElementById('previewFrame');
   if (app.status === 'live' && app.blobUrl) {
-    pf.innerHTML = `<iframe src="${app.blobUrl}" sandbox="allow-scripts allow-same-origin"></iframe>`;
+    pf.innerHTML = `<iframe src="${app.blobUrl}" sandbox="allow-scripts"></iframe>`;
   } else {
     pf.innerHTML = `<span style="color:var(--subtext0);font-size:12px">Building…</span>`;
   }

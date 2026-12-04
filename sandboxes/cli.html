@@ -97,7 +97,7 @@ async function run(line){
       write('  rpc <method> [json]   call any json-rpc method directly');
       write('  clear                 clear the screen');
       break;
-    case 'clear': term.innerHTML=''; break;
+    case 'clear': term.replaceChildren(); break;
     case 'ls': {
       var dir=argv[1]?('/workspace/'+argv[1]).replace('//','/'):'/workspace';
       var rows=M('file.tree',{dir:'/workspace'});

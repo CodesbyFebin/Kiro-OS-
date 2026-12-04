@@ -1,30 +1,43 @@
-# Product — KIRO OS
+# Steering — Product
 
-KIRO OS is the control plane for agentic work.
+KIRO OS is the operating system the browser should have been: one shared harness that
+runs the whole agentic lifecycle — plan, IDE, CLI, browser, mobile, crew, evidence,
+runtime and models — without a server, without an install, and without an API key for
+the local path.
 
-One browser interface for the complete lifecycle: plan, code, execute, test, review, verify.
+## v2.0 product shape
 
-## Core thesis
+The v2.0 release unifies every entrypoint from the 1.x archive into a single shell
+with a top-bar launcher. A visitor lands on `index.html`, picks a surface from the
+launcher, and the harness switches live between:
 
-Agents are ghosts in the machine until their outcomes are provable.
-KIRO OS makes every outcome provable via Problem-Solved Receipts.
+1. **Harness Workspace** — the original 11-sandbox agentic desktop (Sessions, IDE,
+   CLI, Browser, Mobile, Crew, Evidence, Registry, Knowledge, MCP, Settings).
+2. **ShipOS + JEVS Gatekeeper** — the Verse Control Tower that orchestrates the
+   6-agent swarm and pauses for human judgement on irreversible actions.
+3. **KiroGit** — the in-browser commit graph and hash-chained evidence log.
+4. **WebVM Linux (v86)** — a booted Alpine Linux WASM kernel for native-style
+   shell work inside the page.
+5. **SHA-256 Ledger** — the problem-solved receipt chain, verifiable offline.
+6. **Tahoe 64-App Desktop** — the showcase desktop with 64 launchable apps.
+7. **Boot Replay** — the 50-second allocation sequence as a standalone demo.
 
-## Three pillars
+## Non-negotiables
 
-| Pillar | Mechanism | What it replaces |
-|---|---|---|
-| Isolation | WebVM / browser-native Node runtime | local shell, cloud containers |
-| Observability | Verse Control Tower + WebSocket telemetry | chat logs, scattered dashboards |
-| Verification | RISC Zero zkVM + Zero-Trust Claim Ledger | trust in agent claims |
+* **One origin.** Every surface must work from `http://localhost:8000` or
+  `file://` (standalone). No required backend for the demo path; the unified
+  Express server is optional and only adds `/actions` persistence + WebSocket fan-out.
+* **Honest limits.** If a subsystem cannot really do something (no real v86
+  network egress, no real WhatsApp send), the UI says so. The receipt chain only
+  records what actually happened.
+* **Receipts over claims.** Every agent turn, every approval, every tool call
+  either produces a SHA-256 receipt or it didn't happen.
+* **Composable.** The 139-method JSON-RPC bus is the only contract between
+  surfaces. New surfaces add RPC methods; they do not invent new transports.
 
-## Non-goals
+## Submission framing (KIROWEEN 2026)
 
-- Not another Kiro proxy.
-- Not another VS Code theme.
-- Not another skill catalog.
-- Not a framework that replaces the ecosystem — it governs it.
-
-## Submission
-
-Kiroween 2026 — GIT COMMIT TO THE DARKNESS
-Category: Full Ecosystem Integration + Best Kiro Crew App (6-agent)
+The story is "from chaotic agents to verified outcomes": the same harness that lets
+an agent spawn, plan, and execute also forces it to stop, produce evidence, and
+accept a human's gatekeeper pause before anything irreversible happens. The
+problem-solved receipt is the artifact a judge can verify offline after the demo.

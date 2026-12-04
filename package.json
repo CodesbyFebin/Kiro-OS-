@@ -1,27 +1,40 @@
 {
-  "name": "kiro-os-mvp",
-  "version": "1.7.0",
-  "description": "KIRO OS — Agentic Browser Harness. Kiroween 2026 submission.",
-  "type": "module",
-  "scripts": {
-    "start":   "node backend/server.js",
-    "dev":     "PORT=3000 node backend/server.js",
-    "serve":   "python3 -m http.server 8000 --bind 127.0.0.1",
-    "bundle":  "node tools/bundle.mjs",
-    "test":    "node tools/test/bridge.test.mjs",
-    "bridge":  "KIRO_BRIDGE_TOKEN=kiro-dev node tools/kiro-bridge.mjs"
-  },
-  "dependencies": {
-    "express": "^4.19.2",
-    "ws":      "^8.17.0"
-  },
+  "name": "kiro-os",
+  "version": "1.0.0",
+  "private": true,
+  "packageManager": "pnpm@9.15.0",
   "engines": {
-    "node": ">=20"
+    "node": ">=22"
   },
-  "keywords": ["kiro", "agentic", "browser-harness", "webgpu", "zkvm", "kiroween2026"],
-  "license": "MIT",
-  "repository": {
-    "type": "git",
-    "url": "https://github.com/chithramathew/Kiro-OS--Agentic-Browser-Harness"
-  }
+  "scripts": {
+    "start": "node backend/server.js",
+    "verify": "node scripts/verify-receipt.js",
+    "assemble": "bash scripts/assemble-final.sh",
+    "arch:verify": "bash scripts/verify-arch.sh",
+    "typecheck": "turbo run typecheck",
+    "test": "vitest run",
+    "test:watch": "vitest",
+    "build": "turbo run build",
+    "format:check": "prettier --check .",
+    "test:ws": "node scripts/test-ws.js",
+    "boot": "node scripts/kiro-os.js boot",
+    "status": "node scripts/kiro-os.js status",
+    "stop": "node scripts/kiro-os.js stop",
+    "doctor": "node scripts/kiro-os.js doctor",
+    "test:golden": "node scripts/test-golden-path.js",
+    "security:check": "node scripts/test-security.js"
+  },
+  "devDependencies": {
+    "@types/node": "^22.0.0",
+    "prettier": "^3.4.2",
+    "turbo": "^2.3.3",
+    "typescript": "^5.7.2",
+    "vitest": "^2.1.8",
+    "@playwright/test": "^1.49.0"
+  },
+  "type": "module",
+  "bin": {
+    "kiro-os": "./scripts/kiro-os.js"
+  },
+  "license": "MIT"
 }

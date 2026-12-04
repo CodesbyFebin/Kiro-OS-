@@ -1,0 +1,1 @@
+export function ApprovalCenter() { return <section><h3>Approval Center</h3><p>STUB: no approval can be granted from this screen. Server-side policy and runtime-boundary enforcement are not implemented.</p></section>; }

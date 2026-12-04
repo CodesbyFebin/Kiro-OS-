@@ -1,0 +1,11 @@
+flowchart TB
+  S[Surface] --> G[Harness Gateway]
+  O[Orchestration] --> G
+  G --> H[External Harness]
+  H --> T[Tool Fabric]
+  T --> P[Policy Engine]
+  P --> R[Runtime Adapter]
+  R --> X[Execution Fabric]
+  X --> L[Trust & Persistence]
+  L --> V[Independent Verification]
+  V --> Q[Receipt Projection]

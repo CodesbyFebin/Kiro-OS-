@@ -1,8 +1,0 @@
-{
-  "name": "verify receipt on commit",
-  "description": "After every git commit that touches backend/verification/, run the receipt verifier and append the result to the evidence chain.",
-  "when": "git:commit backend/verification/**",
-  "then": "node tools/test/verify-receipt.mjs",
-  "on_failure": "block_commit",
-  "evidence": true
-}

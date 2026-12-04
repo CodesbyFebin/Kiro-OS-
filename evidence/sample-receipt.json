@@ -1,0 +1,15 @@
+{
+  "seq": 1,
+  "ts": "2026-12-04T11:50:23.556Z",
+  "agent": "verification",
+  "capability": "tests.run",
+  "params": {
+    "suite": "kiroween-2026-smoke",
+    "passed": true
+  },
+  "outcome": "solved",
+  "nonce": "sample_2026_12_04",
+  "claim": "SHA-256 receipt chain verified for KIRO OS v2.0",
+  "prevHash": "0000000000000000000000000000000000000000000000000000000000000000",
+  "hash": "89b1c11f4306d82f61ed1d302a32b583e831ab8959c5e48f88d7e332074a4db1"
+}

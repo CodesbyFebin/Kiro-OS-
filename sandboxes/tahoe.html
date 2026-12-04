@@ -1,0 +1,420 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>KIRO OS · Tahoe 64-App Desktop</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700;800&family=JetBrains+Mono:wght@400;500&display=swap" rel="stylesheet">
+<style>
+  :root { --bg1:#0b1226; --bg2:#4c1d95; --bg3:#0e7490; --ink:#fff; --muted:rgba(255,255,255,.7); --glass:rgba(255,255,255,.18); --glass-strong:rgba(255,255,255,.28); --line:rgba(255,255,255,.18); --accent:#0a82ff; --accent2:#7c3aed; --green:#28c840; --red:#ff5f57; --yellow:#febc2e; --mono:'JetBrains Mono',ui-monospace,monospace; }
+  * { box-sizing:border-box; margin:0; padding:0; }
+  html, body { height:100%; }
+  body {
+    font-family:'Inter',-apple-system,system-ui,sans-serif;
+    color:var(--ink); overflow:hidden; height:100vh;
+    background:
+      radial-gradient(900px 500px at 15% 10%, #ff9a9e 0%, transparent 55%),
+      radial-gradient(800px 600px at 85% 15%, #a78bfa 0%, transparent 55%),
+      radial-gradient(900px 600px at 50% 95%, #38bdf8 0%, transparent 55%),
+      linear-gradient(135deg, var(--bg1), var(--bg2) 45%, var(--bg3));
+  }
+  .mono { font-family:var(--mono); }
+  .topbar { position:fixed; top:0; left:0; right:0; height:32px; display:flex; align-items:center; padding:0 14px; background:var(--glass); backdrop-filter:blur(28px) saturate(1.6); border-bottom:1px solid var(--line); z-index:100; font-size:13px; }
+  .topbar .brand { font-weight:700; letter-spacing:.3px; }
+  .topbar .brand .accent { color:#a78bfa; }
+  .topbar .menu { display:flex; gap:14px; margin-left:18px; }
+  .topbar .menu span { cursor:default; padding:2px 6px; border-radius:4px; }
+  .topbar .menu span:hover { background:rgba(255,255,255,.15); }
+  .topbar .spacer { flex:1; }
+  .topbar .right { display:flex; align-items:center; gap:10px; font-size:12px; color:var(--muted); }
+  .dot { width:6px; height:6px; border-radius:50%; background:var(--green); }
+  .wall { position:fixed; inset:0; z-index:0; }
+  .grid-overlay { position:fixed; inset:0; z-index:1; pointer-events:none;
+    background-image:linear-gradient(rgba(255,255,255,.04) 1px,transparent 1px),linear-gradient(90deg,rgba(255,255,255,.04) 1px,transparent 1px);
+    background-size:48px 48px; }
+  .desktop { position:fixed; inset:32px 0 0 0; z-index:2; padding:24px; display:flex; flex-direction:column; }
+  .hero { display:flex; flex-direction:column; align-items:center; justify-content:center; flex:1; text-align:center; gap:18px; }
+  .hero h1 { font-size:64px; font-weight:800; letter-spacing:-2px; line-height:1.05; text-shadow:0 8px 32px rgba(0,0,0,.4); }
+  .hero h1 .accent { background:linear-gradient(135deg,#ff9a9e,#a78bfa,#38bdf8); -webkit-background-clip:text; background-clip:text; color:transparent; }
+  .hero p { font-size:18px; color:var(--muted); max-width:640px; line-height:1.55; }
+  .hero .cta { display:flex; gap:10px; margin-top:8px; }
+  .hero .cta button { padding:10px 22px; border-radius:99px; border:1px solid var(--glass-strong); background:var(--glass-strong); color:var(--ink); font-weight:600; font-size:14px; cursor:pointer; backdrop-filter:blur(20px); }
+  .hero .cta button.primary { background:#0a82ff; border-color:#0a82ff; }
+  .stats { position:fixed; top:50px; right:24px; z-index:3; background:var(--glass); backdrop-filter:blur(28px); border:1px solid var(--line); border-radius:14px; padding:14px 16px; min-width:220px; }
+  .stats h3 { font-size:10px; text-transform:uppercase; letter-spacing:1.5px; color:var(--muted); margin-bottom:8px; }
+  .stats .row { display:flex; justify-content:space-between; align-items:center; font-size:13px; padding:3px 0; }
+  .stats .row .v { font-family:var(--mono); font-weight:600; }
+  .stats .row .v.green { color:var(--green); }
+  .dock { position:fixed; left:50%; bottom:14px; transform:translateX(-50%); z-index:50; display:flex; align-items:flex-end; gap:8px; padding:8px; background:var(--glass); backdrop-filter:blur(28px) saturate(1.6); border:1px solid var(--line); border-radius:22px; box-shadow:0 18px 60px rgba(0,0,0,.35); max-width:96vw; overflow-x:auto; }
+  .dock::-webkit-scrollbar { display:none; }
+  .icon { width:48px; height:48px; border-radius:24%; display:flex; align-items:center; justify-content:center; color:white; font-weight:800; font-size:18px; cursor:pointer; transition:transform .18s cubic-bezier(.3,1.4,.5,1); flex-shrink:0; box-shadow:inset 0 1px 0 rgba(255,255,255,.35), 0 6px 16px rgba(0,0,0,.18); user-select:none; position:relative; }
+  .icon:hover { transform:translateY(-12px) scale(1.35); }
+  .icon .badge { position:absolute; top:-2px; right:-2px; min-width:16px; height:16px; border-radius:99px; background:var(--red); color:white; font-size:9px; display:flex; align-items:center; justify-content:center; padding:0 4px; }
+  .icon.running::after { content:''; position:absolute; bottom:-6px; left:50%; transform:translateX(-50%); width:4px; height:4px; border-radius:50%; background:white; }
+  .icon[data-cat="system"] { background:linear-gradient(135deg,#0a82ff,#7c3aed); }
+  .icon[data-cat="agentic"] { background:linear-gradient(135deg,#7c3aed,#ec4899); }
+  .icon[data-cat="creative"] { background:linear-gradient(135deg,#f43f5e,#fb7185); }
+  .icon[data-cat="data"] { background:linear-gradient(135deg,#f59e0b,#ef4444); }
+  .icon[data-cat="dev"] { background:linear-gradient(135deg,#10b981,#06b6d4); }
+  .icon[data-cat="native"] { background:linear-gradient(135deg,#3b82f6,#9333ea); }
+  .icon[data-cat="media"] { background:linear-gradient(135deg,#8b5cf6,#6366f1); }
+  .icon[data-cat="comms"] { background:linear-gradient(135deg,#22c55e,#16a34a); }
+  .icon[data-cat="evidence"] { background:linear-gradient(135deg,#facc15,#f59e0b); color:#222; }
+  .icon[data-cat="kernel"] { background:linear-gradient(135deg,#1f2937,#111827); }
+  .launcher-grid { position:fixed; inset:0; z-index:200; background:rgba(0,0,0,.55); backdrop-filter:blur(28px); display:none; align-items:center; justify-content:center; }
+  .launcher-grid.open { display:flex; }
+  .launcher-grid .panel { background:var(--glass); border:1px solid var(--line); border-radius:24px; padding:28px; width:min(900px, 92vw); max-height:80vh; overflow:auto; }
+  .launcher-grid .panel h2 { font-size:22px; font-weight:700; margin-bottom:6px; }
+  .launcher-grid .panel p { color:var(--muted); font-size:13px; margin-bottom:18px; }
+  .launcher-grid .grid { display:grid; grid-template-columns:repeat(8,1fr); gap:10px; }
+  .launcher-grid .grid .icon { width:64px; height:64px; font-size:22px; }
+  .launcher-grid .grid .icon .label { position:absolute; top:72px; left:50%; transform:translateX(-50%); font-size:10px; color:white; white-space:nowrap; font-weight:500; }
+  .window { position:fixed; background:rgba(20,20,30,.85); backdrop-filter:blur(28px); border:1px solid var(--line); border-radius:14px; box-shadow:0 30px 80px rgba(0,0,0,.45); z-index:80; min-width:340px; min-height:200px; display:flex; flex-direction:column; }
+  .window .titlebar { display:flex; align-items:center; gap:8px; padding:8px 12px; border-bottom:1px solid var(--line); cursor:grab; }
+  .window .titlebar:active { cursor:grabbing; }
+  .window .traffic { width:12px; height:12px; border-radius:50%; }
+  .window .traffic.close { background:var(--red); }
+  .window .traffic.min { background:var(--yellow); }
+  .window .traffic.max { background:var(--green); }
+  .window .title { font-size:12px; font-weight:600; margin-left:8px; }
+  .window .body { padding:14px; flex:1; overflow:auto; font-size:13px; line-height:1.5; }
+  .window .body h3 { font-size:14px; margin-bottom:6px; }
+  .window .body pre { font-family:var(--mono); font-size:11px; background:#000; padding:8px; border-radius:6px; overflow:auto; color:#a8ffb8; }
+  .window .body .receipt { font-family:var(--mono); font-size:11px; padding:4px 0; border-bottom:1px dashed var(--line); }
+  .window .resize { position:absolute; right:0; bottom:0; width:16px; height:16px; cursor:nwse-resize; }
+  .filter { position:fixed; top:50px; left:24px; z-index:3; background:var(--glass); backdrop-filter:blur(28px); border:1px solid var(--line); border-radius:14px; padding:10px 12px; display:flex; flex-direction:column; gap:4px; min-width:160px; }
+  .filter h3 { font-size:10px; text-transform:uppercase; letter-spacing:1.5px; color:var(--muted); margin-bottom:4px; }
+  .filter button { text-align:left; background:transparent; border:none; color:var(--ink); padding:4px 8px; border-radius:6px; cursor:pointer; font-size:11px; }
+  .filter button:hover, .filter button.active { background:rgba(10,130,255,.3); }
+</style>
+</head>
+<body>
+
+<div class="topbar">
+  <span class="brand">KIRO OS <span class="accent">Tahoe</span></span>
+  <span class="menu">
+    <span id="mFile">File</span><span id="mEdit">Edit</span><span id="mView">View</span><span id="mGo">Go</span><span id="mHelp">Help</span>
+  </span>
+  <span class="spacer"></span>
+  <span class="right">
+    <span class="dot"></span>
+    <span id="topClock">--:--</span>
+    <span class="mono" id="topReceipts">0 receipts</span>
+  </span>
+</div>
+
+<div class="wall"></div>
+<div class="grid-overlay"></div>
+
+<div class="desktop">
+  <div class="hero">
+    <h1>The OS the <span class="accent">Browser</span><br>Should Have Been.</h1>
+    <p>Tahoe is the showcase surface of KIRO OS v2.0 — 64 launchable apps over one
+       shared harness, one SHA-256 receipt chain, one JSON-RPC bus. Click any dock
+       icon or open the launcher to browse every app.</p>
+    <div class="cta">
+      <button class="primary" id="openLauncher">Open Launcher (64 apps)</button>
+      <button id="spawnDemo">Spawn demo windows</button>
+    </div>
+  </div>
+</div>
+
+<div class="filter">
+  <h3>Filter Dock</h3>
+  <button data-cat="all" class="active">All (64)</button>
+  <button data-cat="system">System (8)</button>
+  <button data-cat="agentic">Agentic (8)</button>
+  <button data-cat="creative">Creative (8)</button>
+  <button data-cat="data">Data (8)</button>
+  <button data-cat="dev">Dev (8)</button>
+  <button data-cat="native">Native (8)</button>
+  <button data-cat="media">Media (4)</button>
+  <button data-cat="comms">Comms (4)</button>
+  <button data-cat="evidence">Evidence (4)</button>
+  <button data-cat="kernel">Kernel (4)</button>
+</div>
+
+<div class="stats">
+  <h3>Harness</h3>
+  <div class="row"><span>Receipts</span><span class="v" id="sR">0</span></div>
+  <div class="row"><span>Problem-solved</span><span class="v green" id="sS">0</span></div>
+  <div class="row"><span>Chain head</span><span class="v mono" id="sH">—</span></div>
+  <div class="row"><span>Open windows</span><span class="v" id="sW">0</span></div>
+  <div class="row"><span>DID</span><span class="v mono" id="sD">none</span></div>
+</div>
+
+<div class="dock" id="dock"></div>
+
+<div class="launcher-grid" id="launcher">
+  <div class="panel">
+    <h2>64-App Launcher</h2>
+    <p>Click any tile to open the app as a window on the Tahoe desktop.</p>
+    <div class="grid" id="launcherGrid"></div>
+  </div>
+</div>
+
+<script src="../backend/receipt.js"></script>
+<script src="../assets/native-capabilities.js"></script>
+<script src="../assets/kirogit.js"></script>
+<script>
+(function () {
+  const R = window.KIRO_RECEIPT;
+  const N = window.KIRO_NATIVE;
+  const K = window.KIROGIT;
+  K.ensureSeed();
+  if (!N.did.current()) N.did.create({ seed: 'kiro-tahoe-seed' });
+  if (!N.wallet.current()) N.wallet.create({ seed: 'kiro-tahoe-wallet', startBalance: 1000000 });
+
+  /* 64 apps across 11 categories */
+  const APPS = [
+    // system (8)
+    { id:'finder',    name:'Finder',    cat:'system',  glyph:'🗂' },
+    { id:'settings',  name:'Settings',  cat:'system',  glyph:'⚙' },
+    { id:'terminal',  name:'Terminal',  cat:'system',  glyph:'⌥' },
+    { id:'activity',  name:'Activity',  cat:'system',  glyph:'📉' },
+    { id:'network',   name:'Network',   cat:'system',  glyph:'🌐' },
+    { id:'storage',   name:'Storage',   cat:'system',  glyph:'💾' },
+    { id:'power',     name:'Power',     cat:'system',  glyph:'⏻' },
+    { id:'updates',   name:'Updates',   cat:'system',  glyph:'⤴' },
+    // agentic (8)
+    { id:'architect', name:'Architect', cat:'agentic', glyph:'🜨' },
+    { id:'builder',   name:'Builder',   cat:'agentic', glyph:'🛠' },
+    { id:'verify',    name:'Verify',    cat:'agentic', glyph:'✓' },
+    { id:'security',  name:'Security',  cat:'agentic', glyph:'🛡' },
+    { id:'crew',      name:'Crew',      cat:'agentic', glyph:'👯' },
+    { id:'writer',    name:'Writer',    cat:'agentic', glyph:'✍' },
+    { id:'shipos',    name:'ShipOS',    cat:'agentic', glyph:'🚀' },
+    { id:'gatekeep',  name:'Gatekeeper',cat:'agentic', glyph:'🚦' },
+    // creative (8)
+    { id:'photos',    name:'Photos',    cat:'creative',glyph:'📷' },
+    { id:'draw',      name:'Draw',      cat:'creative',glyph:'✏' },
+    { id:'music',     name:'Music',     cat:'creative',glyph:'♪' },
+    { id:'video',     name:'Video',     cat:'creative',glyph:'🎞' },
+    { id:'voice',     name:'Voice',     cat:'creative',glyph:'🎙' },
+    { id:'avatar',    name:'Avatar',    cat:'creative',glyph:'🙂' },
+    { id:'brush',     name:'Brush',     cat:'creative',glyph:'🖌' },
+    { id:'meme',      name:'Meme Lab',  cat:'creative',glyph:'😹' },
+    // data (8)
+    { id:'ledger',    name:'Ledger',    cat:'data',    glyph:'📒' },
+    { id:'sheets',    name:'Sheets',    cat:'data',    glyph:'📊' },
+    { id:'charts',    name:'Charts',    cat:'data',    glyph:'📈' },
+    { id:'sql',       name:'SQL',       cat:'data',    glyph:'🗄' },
+    { id:'pipeline',  name:'Pipeline',  cat:'data',    glyph:'🔌' },
+    { id:'etl',       name:'ETL',       cat:'data',    glyph:'⇄' },
+    { id:'warehouse', name:'Warehouse', cat:'data',    glyph:'🏭' },
+    { id:'reports',   name:'Reports',   cat:'data',    glyph:'📑' },
+    // dev (8)
+    { id:'ide',       name:'IDE',       cat:'dev',     glyph:'{}' },
+    { id:'git',       name:'KiroGit',   cat:'dev',     glyph:'⎇' },
+    { id:'cli',       name:'kirosh',    cat:'dev',     glyph:'$_' },
+    { id:'docker',    name:'Pods',      cat:'dev',     glyph:'📦' },
+    { id:'ci',        name:'CI',        cat:'dev',     glyph:'⚙' },
+    { id:'tests',     name:'Tests',     cat:'dev',     glyph:'✓' },
+    { id:'debug',     name:'Debug',     cat:'dev',     glyph:'🐞' },
+    { id:'inspect',   name:'Inspect',   cat:'dev',     glyph:'🔍' },
+    // native (8)
+    { id:'did',       name:'DID',       cat:'native',  glyph:'🪪' },
+    { id:'wallet',    name:'Wallet',    cat:'native',  glyph:'👛' },
+    { id:'email',     name:'Email',     cat:'native',  glyph:'✉' },
+    { id:'whatsapp',  name:'WhatsApp',  cat:'native',  glyph:'💬' },
+    { id:'sms',       name:'SMS',       cat:'native',  glyph:'📱' },
+    { id:'push',      name:'Push',      cat:'native',  glyph:'🔔' },
+    { id:'webauth',   name:'WebAuthn',  cat:'native',  glyph:'🔑' },
+    { id:'vault',     name:'Vault',     cat:'native',  glyph:'🔒' },
+    // media (4)
+    { id:'stream',    name:'Stream',    cat:'media',   glyph:'📡' },
+    { id:'podcast',   name:'Podcast',   cat:'media',   glyph:'🎧' },
+    { id:'book',      name:'Reader',    cat:'media',   glyph:'📖' },
+    { id:'maps',      name:'Maps',      cat:'media',   glyph:'🗺' },
+    // comms (4)
+    { id:'chat',      name:'Chat',      cat:'comms',   glyph:'💭' },
+    { id:'call',      name:'Call',      cat:'comms',   glyph:'📞' },
+    { id:'meet',      name:'Meet',      cat:'comms',   glyph:'🎥' },
+    { id:'inbox',     name:'Inbox',     cat:'comms',   glyph:'📥' },
+    // evidence (4)
+    { id:'receipts',  name:'Receipts',  cat:'evidence',glyph:'🧾' },
+    { id:'verifyApp', name:'Verify',    cat:'evidence',glyph:'✓' },
+    { id:'audit',     name:'Audit',     cat:'evidence',glyph:'📜' },
+    { id:'export',    name:'Export',    cat:'evidence',glyph:'⤓' },
+    // kernel (4)
+    { id:'v86',       name:'v86 Linux', cat:'kernel',  glyph:'🐧' },
+    { id:'wasm',      name:'WASM Bus',  cat:'kernel',  glyph:'⬢' },
+    { id:'gpu',       name:'WebGPU',    cat:'kernel',  glyph:'🎮' },
+    { id:'syscalls',  name:'Syscalls',  cat:'kernel',  glyph:'⚙' },
+  ];
+
+  /* dock shows the first 18 apps by default, launcher shows all 64 */
+  const dockEl = document.getElementById('dock');
+  const launcherGrid = document.getElementById('launcherGrid');
+  const launcher = document.getElementById('launcher');
+
+  function iconFor(app) {
+    const div = document.createElement('div');
+    div.className = 'icon';
+    div.setAttribute('data-cat', app.cat);
+    div.setAttribute('data-id', app.id);
+    div.textContent = app.glyph;
+    div.title = esc(app.name);
+    div.onclick = () => openApp(app);
+    return div;
+  }
+
+  function renderDock(cat) {
+    dockEl.replaceChildren();
+    const apps = cat === 'all' ? APPS.slice(0, 18) : APPS.filter((a) => a.cat === cat);
+    apps.forEach((a) => dockEl.appendChild(iconFor(a)));
+  }
+  function renderLauncher() {
+    launcherGrid.replaceChildren();
+    APPS.forEach((a) => {
+      const wrap = document.createElement('div');
+      wrap.style.position = 'relative';
+      const ic = iconFor(a);
+      ic.style.width = '64px'; ic.style.height = '64px'; ic.style.fontSize = '22px';
+      const label = document.createElement('div');
+      label.className = 'label';
+      label.textContent = a.name;
+      label.style.cssText = 'position:absolute;top:72px;left:50%;transform:translateX(-50%);font-size:10px;color:white;white-space:nowrap;font-weight:500;';
+      wrap.appendChild(ic);
+      wrap.appendChild(label);
+      launcherGrid.appendChild(wrap);
+    });
+  }
+
+  document.querySelectorAll('.filter button').forEach((b) => {
+    b.onclick = () => {
+      document.querySelectorAll('.filter button').forEach((x) => x.classList.remove('active'));
+      b.classList.add('active');
+      renderDock(b.dataset.cat);
+    };
+  });
+  document.getElementById('openLauncher').onclick = () => { launcher.classList.add('open'); renderLauncher(); };
+  launcher.onclick = (e) => { if (e.target === launcher) launcher.classList.remove('open'); };
+
+  /* ---- window manager ---- */
+  const wins = [];
+  let z = 80;
+  let wx = 80, wy = 60;
+
+  function openApp(app) {
+    if (launcher.classList.contains('open')) launcher.classList.remove('open');
+    const w = document.createElement('div');
+    w.className = 'window';
+    w.style.left = (wx + wins.length * 24) + 'px';
+    w.style.top = (wy + wins.length * 22) + 'px';
+    w.style.width = '440px';
+    w.style.height = '320px';
+    w.style.zIndex = ++z;
+    w.innerHTML = '<div class="titlebar"><span class="traffic close"></span><span class="traffic min"></span><span class="traffic max"></span><span class="title">' + app.glyph + ' ' + esc(app.name) + '</span></div><div class="body"></div><div class="resize"></div>';
+    documenesc(t.body).appendChild(w);
+    const body = w.querySelector('.body');
+    renderAppBody(app, body);
+    w.querySelector('.traffic.close').onclick = () => { w.remove(); const i = wins.indexOf(w); if (i >= 0) wins.splice(i, 1); refreshStats(); };
+    w.querySelector('.titlebar').addEventListener('mousedown', (e) => startDrag(w, e));
+    w.addEventListener('mousedown', () => { w.style.zIndex = ++z; });
+    wins.push(w);
+    refreshStats();
+    R.write({ agent: 'system', capability: 'tahoe.open', params: { app: app.id }, outcome: 'ok', claim: 'opened app: ' + esc(app.name) });
+  }
+
+  function startDrag(w, e) {
+    const sx = e.clientX, sy = e.clientY, ox = parseInt(w.style.left), oy = parseInt(w.style.top);
+    function mv(ev) { w.style.left = (ox + ev.clientX - sx) + 'px'; w.style.top = (oy + ev.clientY - sy) + 'px'; }
+    function up() { document.removeEventListener('mousemove', mv); document.removeEventListener('mouseup', up); }
+    document.addEventListener('mousemove', mv);
+    document.addEventListener('mouseup', up);
+  }
+
+  function renderAppBody(app, body) {
+    const c = R.list().length;
+    switch (app.id) {
+      case 'receipts': case 'verifyApp': case 'audit': {
+        const list = R.list().slice(-12).reverse();
+        const v = R.verify();
+        body.innerHTML = '<h3>SHA-256 Receipt Chain</h3><p style="color:#bbb;font-size:12px;margin-bottom:8px;">' + (v.ok ? '✓ chain valid' : '✗ broken at #' + v.brokenAt) + ' — ' + v.count + ' receipts</p>' + list.map((r) => '<div class="receipt">#' + r.seq + ' <span style="color:#a78bfa">' + r.hash.slice(0, 12) + '</span> ' + r.agent + ' · ' + r.capability + ' · ' + r.outcome + (r.claim ? '<br>&nbsp;&nbsp;' + r.claim : '') + '</div>').join('') || '<p>No receipts yet.</p>';
+        break;
+      }
+      case 'export': {
+        const jsonl = R.exportJSONL();
+        body.innerHTML = '<h3>Export receipts.jsonl</h3><pre>' + esc(jsonl.slice(0, 2000)) + (jsonl.length > 2000 ? '\n… (' + jsonl.length + ' bytes total)' : '') + '</pre>';
+        break;
+      }
+      case 'did': {
+        const d = N.did.current();
+        body.innerHTML = '<h3>Decentralized Identity</h3><pre>' + esc(JSON.stringify(d, null, 2)) + '</pre>';
+        break;
+      }
+      case 'wallet': {
+        const w = N.wallet.current();
+        body.innerHTML = '<h3>Wallet</h3><p>address: <span class="mono">' + (w ? esc(w.address) : 'none') + '</span></p><p>balance: <span class="mono">' + (w ? w.balance : 0) + ' uK</span></p><p>txs: ' + (w ? w.txs.length : 0) + '</p>';
+        break;
+      }
+      case 'email': {
+        const inbox = N.email.inbox();
+        body.innerHTML = '<h3>Email Inbox (loopback)</h3>' + (inbox.length ? inbox.slice(-8).map((m) => '<div class="receipt"><b>' + esc(m.subject) + '</b> — ' + esc(m.to) + '<br><span style="color:#bbb">' + esc(m.body).slice(0, 60) + '</span></div>').join('') : '<p style="color:#bbb">Empty. Use the WhatsApp/SMS apps to send messages.</p>');
+        break;
+      }
+      case 'whatsapp': {
+        const log = N.whatsapp.log();
+        const tpls = N.whatsapp.templates();
+        body.innerHTML = '<h3>WhatsApp Templates</h3>' + tpls.map((t) => '<div class="receipt"><span class="mono">' + esc(t.id) + '</span> — ' + esc(t.body) + '</div>').join('') + '<h3 style="margin-top:10px;">Sent Log</h3>' + (log.length ? log.slice(-6).map((m) => '<div class="receipt">to ' + esc(m.to) + ' · ' + m.templateId + '<br><span style="color:#bbb">' + esc(m.body).slice(0, 60) + '</span></div>').join('') : '<p style="color:#bbb">No messages sent.</p>');
+        break;
+      }
+      case 'sms': case 'push': {
+        const inbox = N.mobile.inbox();
+        body.innerHTML = '<h3>Mobile Inbox</h3>' + (inbox.length ? inbox.slice(-8).map((m) => '<div class="receipt"><b>' + (m.direction === 'in' ? '← ' + (m.from || '?') : '→ ' + esc(m.to)) + '</b> ' + esc(m.body) + '</div>').join('') : '<p style="color:#bbb">No messages.</p>');
+        break;
+      }
+      case 'git': {
+        const st = K.status();
+        const log = K.log().slice(0, 8);
+        body.innerHTML = '<h3>KiroGit — branch: ' + st.head + '</h3>' + log.map((c) => '<div class="receipt"><span class="mono" style="color:#a78bfa">' + c.hash.slice(0, 12) + '</span> ' + esc(c.message) + '<br><span style="color:#bbb">' + esc(c.author) + ' · ' + c.ts.slice(0, 19).replace('T', ' ') + '</span></div>').join('') || '<p>No commits.</p>';
+        break;
+      }
+      case 'v86': case 'wasm': case 'syscalls': case 'gpu': {
+        body.innerHTML = '<h3>' + esc(app.name) + '</h3><p style="color:#bbb">This surface is the v86 Alpine Linux sandbox. Open it from the top-bar launcher for the full boot log and shell prompt.</p><pre>$ uname -a\nLinux kiro-v86 6.6.21-kiro #1 SMP x86_64 WASM GNU/Linux</pre>';
+        break;
+      }
+      case 'shipos': case 'gatekeep': case 'architect': case 'builder': case 'verify': case 'security': case 'crew': case 'writer': {
+        body.innerHTML = '<h3>' + esc(app.name) + '</h3><p style="color:#bbb">One of the six swarm agents. Open the ShipOS surface from the top-bar launcher to see the swarm orchestrate with the JEVS Gatekeeper.</p><pre>agent: ' + app.id + '\nstatus: idle\npolicy: deny destructive\nlast turn: —</pre>';
+        break;
+      }
+      default: {
+        body.innerHTML = '<h3>' + esc(app.name) + '</h3><p style="color:#bbb">This app is part of the Tahoe 64-app showcase. It opens a window and writes a SHA-256 receipt to the chain — that is the demo. To plug a real implementation in, route its capability through the JSON-RPC bus.</p><pre>{\n  "app": "' + app.id + '",\n  "category": "' + app.cat + '",\n  "opened_at": "' + new Date().toISOString() + '"\n}</pre>';
+      }
+    }
+  }
+
+  function refreshStats() {
+    const chain = R.list();
+    const solved = R.list({ outcome: 'solved' });
+    document.getElementById('sR').textContent = chain.length;
+    document.getElementById('sS').textContent = solved.length;
+    document.getElementById('sH').textContent = chain.length ? chain[chain.length - 1].hash.slice(0, 16) : '—';
+    document.getElementById('sW').textContent = wins.length;
+    document.getElementById('sD').textContent = N.did.current() ? N.did.current().id.slice(0, 16) : 'none';
+    document.getElementById('topReceipts').textContent = chain.length + ' receipts';
+  }
+
+  function tickClock() {
+    const d = new Date();
+    document.getElementById('topClock').textContent = d.toLocaleTimeString('en-GB', { hour: '2-digit', minute: '2-digit' });
+  }
+  setInterval(tickClock, 1000); tickClock();
+  setInterval(refreshStats, 1500);
+
+  document.getElementById('spawnDemo').onclick = () => {
+    ['receipts', 'did', 'wallet', 'git', 'whatsapp', 'sms'].forEach((id, i) => {
+      const app = APPS.find((a) => a.id === id);
+      setTimeout(() => openApp(app), i * 220);
+    });
+  };
+
+  renderDock('all');
+  refreshStats();
+})();
+</script>
+</body>
+</html>

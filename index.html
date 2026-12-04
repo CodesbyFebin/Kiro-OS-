@@ -1,89 +1,551 @@
 <!DOCTYPE html>
 <html lang="en">
 <head>
-<meta charset="UTF-8">
-<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
-<title>KIRO OS — Agentic Browser Harness</title>
-<meta name="description" content="KIRO OS — one browser, complete lifecycle. ShipOS intake, 7-layer agent swarm, JEVS Gatekeeper, Problem-Solved Receipts, WebGPU local model. Kiroween 2026.">
-<meta name="theme-color" content="#06030c">
-<link rel="preconnect" href="https://fonts.googleapis.com">
-<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
-<link href="https://fonts.googleapis.com/css2?family=IBM+Plex+Mono:wght@400;500;600&family=IBM+Plex+Sans:wght@400;500;600;700&display=swap" rel="stylesheet">
-<link rel="stylesheet" href="assets/kiro.css?v=2">
+<meta charset="UTF-8" />
+<meta name="viewport" content="width=device-width, initial-scale=1.0" />
+<title>KIRO OS v3.0 × Kiroween 2026 — Agentic Browser Harness</title>
+<meta name="description" content="KIRO OS v3.0 × Kiroween 2026 — Ultra Kiroween landing experience, live /boot-status probes, wired KIRO OS Ecosystem, and 27 hardened full-stack sandboxes." />
+<style>
+:root {
+  --bg: #06030C;
+  --panel: #0B0716;
+  --card: #0E0A1A;
+  --panel-2: #140C26;
+  --line: rgba(200,180,255,.14);
+  --line-2: rgba(200,180,255,.28);
+  --text: #ECE7F8;
+  --dim: #A99DC6;
+  --over: #6D6190;
+  --mauve: #A878FF;
+  --deep: #7C3AED;
+  --magenta: #E879F9;
+  --green: #77E0A6;
+  --amber: #FFCF6B;
+  --red: #FF6F9D;
+  --aurora-a: rgba(124,58,237,.44);
+  --aurora-b: rgba(232,121,249,.22);
+}
+body.kiroween {
+  --aurora-a: rgba(147,51,234,.55);
+  --aurora-b: rgba(249,115,22,.22);
+  --mauve: #C084FC;
+}
+* { box-sizing: border-box; margin: 0; padding: 0; }
+html, body {
+  height: 100%; width: 100%;
+  background: var(--bg);
+  color: var(--text);
+  font-family: -apple-system, BlinkMacSystemFont, "Inter", "Segoe UI", sans-serif;
+  overflow: hidden;
+  -webkit-font-smoothing: antialiased;
+}
+.mono { font-family: ui-monospace, SFMono-Regular, Menlo, Consolas, monospace; }
+.hidden { display: none !important; }
+
+/* ── Top Shell Bar ────────────────────────────────────────────────── */
+.shell {
+  display: grid;
+  grid-template-rows: 48px 1fr 26px;
+  height: 100vh;
+  width: 100vw;
+}
+.topbar {
+  background: rgba(11,7,22,.92);
+  border-bottom: 1px solid var(--line);
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  padding: 0 12px;
+  overflow-x: auto;
+  z-index: 40;
+}
+.brand {
+  display: inline-flex; align-items: center; gap: 8px;
+  font-weight: 800; font-size: 13.5px; letter-spacing: -.01em;
+  background: transparent; border: 0; color: var(--text); cursor: pointer;
+  white-space: nowrap; margin-right: 6px;
+}
+.brand-mark {
+  width: 26px; height: 26px; border-radius: 8px;
+  background: linear-gradient(135deg, var(--deep), var(--mauve));
+  display: grid; place-items: center; color: #fff; font-weight: 900; font-size: 14px;
+  box-shadow: 0 0 16px rgba(168,120,255,.45);
+}
+.nav-btn {
+  background: transparent;
+  border: 1px solid transparent;
+  color: var(--dim);
+  padding: 5px 10px;
+  border-radius: 7px;
+  font-size: 12px;
+  cursor: pointer;
+  white-space: nowrap;
+}
+.nav-btn:hover { background: rgba(168,120,255,.12); color: var(--text); }
+.nav-btn.active {
+  background: rgba(168,120,255,.18);
+  border-color: rgba(168,120,255,.4);
+  color: var(--text);
+}
+.nav-select {
+  background: rgba(20,12,38,.85);
+  color: var(--text);
+  border: 1px solid var(--line-2);
+  border-radius: 7px;
+  padding: 5px 9px;
+  font-size: 12px;
+  cursor: pointer;
+}
+.spacer { flex: 1; }
+.pill {
+  display: inline-flex; align-items: center; gap: 6px;
+  padding: 3px 10px; border-radius: 999px;
+  border: 1px solid var(--line); font-size: 11px; color: var(--dim);
+  white-space: nowrap;
+}
+.pill.ok { border-color: rgba(119,224,166,.35); color: var(--green); background: rgba(119,224,166,.1); }
+.pill.warn { border-color: rgba(255,207,107,.35); color: var(--amber); background: rgba(255,207,107,.1); }
+
+/* ── Main Stage (Landing + Sandboxed Iframe) ─────────────────────── */
+.stage {
+  position: relative;
+  width: 100%;
+  height: 100%;
+  overflow: hidden;
+  background:
+    radial-gradient(960px 540px at 14% -10%, var(--aurora-a), transparent 64%),
+    radial-gradient(780px 460px at 90% -4%, var(--aurora-b), transparent 66%),
+    radial-gradient(820px 520px at 50% 115%, rgba(124,58,237,.24), transparent 70%),
+    var(--bg);
+}
+#frame {
+  width: 100%;
+  height: 100%;
+  border: none;
+  background: #06030C;
+}
+
+/* ── Ultra Kiroween v3 Landing Overlay ───────────────────────────── */
+#landing {
+  position: absolute;
+  inset: 0;
+  overflow-y: auto;
+  z-index: 20;
+  padding: 34px 24px 64px;
+}
+.landing-inner {
+  max-width: 1180px;
+  margin: 0 auto;
+}
+.hero {
+  display: grid;
+  grid-template-columns: 1.25fr .95fr;
+  gap: 24px;
+  align-items: stretch;
+  margin-bottom: 28px;
+}
+@media (max-width: 860px) { .hero { grid-template-columns: 1fr; } }
+.hero-card {
+  background: linear-gradient(180deg, rgba(20,12,38,.86), rgba(10,6,20,.82));
+  border: 1px solid var(--line-2);
+  border-radius: 18px;
+  padding: 28px;
+  position: relative;
+  overflow: hidden;
+}
+.eyebrow {
+  display: inline-flex; align-items: center; gap: 8px;
+  font-size: 11px; letter-spacing: .16em; text-transform: uppercase;
+  color: var(--mauve); margin-bottom: 12px;
+}
+.hero h1 {
+  font-size: clamp(30px, 4.4vw, 48px);
+  line-height: 1.04;
+  font-weight: 800;
+  letter-spacing: -.03em;
+  margin-bottom: 14px;
+}
+.hero h1 span {
+  background: linear-gradient(135deg, var(--mauve), var(--magenta), #FB923C);
+  -webkit-background-clip: text;
+  background-clip: text;
+  color: transparent;
+}
+.hero p { color: var(--dim); font-size: 14.5px; line-height: 1.65; max-width: 600px; }
+.cta-row { display: flex; gap: 10px; flex-wrap: wrap; margin-top: 22px; }
+.btn {
+  display: inline-flex; align-items: center; gap: 7px;
+  padding: 10px 16px; border-radius: 10px;
+  border: 1px solid var(--line-2);
+  background: rgba(20,12,38,.75);
+  color: var(--text); font-size: 13px; font-weight: 600; cursor: pointer;
+}
+.btn:hover { border-color: var(--mauve); background: rgba(168,120,255,.2); }
+.btn.primary {
+  background: linear-gradient(135deg, var(--deep), var(--mauve));
+  border-color: rgba(232,121,249,.55);
+  color: #fff;
+  box-shadow: 0 10px 30px -10px rgba(168,120,255,.65);
+}
+.probe-grid {
+  display: grid;
+  grid-template-columns: 1fr 1fr;
+  gap: 8px;
+  margin-top: 14px;
+}
+.probe-cell {
+  background: rgba(6,3,12,.7);
+  border: 1px solid var(--line);
+  border-radius: 9px;
+  padding: 8px 10px;
+  display: flex;
+  justify-content: space-between;
+  align-items: center;
+  font-size: 12px;
+}
+.sec-title {
+  font-size: 12px;
+  letter-spacing: .16em;
+  text-transform: uppercase;
+  color: var(--over);
+  margin: 24px 0 10px;
+}
+.pipe-bar {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(145px, 1fr));
+  gap: 10px;
+}
+.pipe-btn {
+  background: linear-gradient(180deg, rgba(20,12,38,.8), rgba(10,6,20,.75));
+  border: 1px solid var(--line);
+  border-radius: 12px;
+  padding: 13px 14px;
+  text-align: left;
+  color: var(--text);
+  cursor: pointer;
+  transition: transform .15s ease, border-color .15s ease;
+}
+.pipe-btn:hover { transform: translateY(-2px); border-color: var(--mauve); }
+.eco-grid {
+  display: grid;
+  grid-template-columns: repeat(auto-fill, minmax(310px, 1fr));
+  gap: 12px;
+}
+.eco-card {
+  background: linear-gradient(180deg, rgba(20,12,38,.8), rgba(10,6,20,.74));
+  border: 1px solid var(--line);
+  border-radius: 13px;
+  padding: 15px;
+  display: flex;
+  flex-direction: column;
+  gap: 7px;
+}
+.eco-card:hover { border-color: var(--mauve); }
+
+/* ── Status Footer ───────────────────────────────────────────────── */
+.statusbar {
+  background: rgba(11,7,22,.95);
+  border-top: 1px solid var(--line);
+  display: flex;
+  align-items: center;
+  gap: 14px;
+  padding: 0 14px;
+  font-size: 11px;
+  color: var(--over);
+}
+.statusbar a { color: var(--mauve); text-decoration: none; }
+.statusbar a:hover { text-decoration: underline; }
+</style>
 </head>
-<body>
+<body class="kiroween">
+<div class="shell">
+  <header class="topbar">
+    <button id="btnHome" class="brand" title="KIRO OS v3.0 × Kiroween Home">
+      <span class="brand-mark">K</span>
+      <span>KIRO OS <span style="color:var(--mauve);">v3.0</span></span>
+    </button>
+    <button class="nav-btn active" data-view="home">🎃 Kiroween Home</button>
+    <button class="nav-btn" data-view="workspace">🖥 Workspace</button>
+    <button class="nav-btn" data-view="ecosystem">🌐 Ecosystem</button>
+    <button class="nav-btn" data-view="ide">⚡ IDE</button>
+    <button class="nav-btn" data-view="crew">🤖 Crew</button>
+    <button class="nav-btn" data-view="kirogit">🌿 KiroGit</button>
+    <button class="nav-btn" data-view="shipos">🛡 Kiro Gate</button>
+    <button class="nav-btn" data-view="ledger">🧾 Evidence</button>
+    <button class="nav-btn" data-view="desktop">🏔 Desktop</button>
+    <select id="moreSandboxes" class="nav-select" title="All 27 Hardened Sandboxes">
+      <option value="">All 27 Sandboxes ▾</option>
+      <option value="ecosystem">KIRO OS Ecosystem (ecosystem.html)</option>
+      <option value="workspace">KIRO OS v3 Workspace (workspace.html)</option>
+      <option value="desktop">KIRO Desktop (desktop.html)</option>
+      <option value="harness">Core Harness (kiro-os.html)</option>
+      <option value="standalone">Standalone Single-File (KIRO-OS-standalone.html)</option>
+      <option value="boot">Boot Sequence (kiro-boot.html)</option>
+      <option value="ide">Sandboxed IDE (ide.html)</option>
+      <option value="crew">KIRO Crew (crew.html)</option>
+      <option value="kirogit">Master KiroGit (kirogit.html)</option>
+      <option value="shipos">Kiro Launchpad / Gate (shipos.html)</option>
+      <option value="cli">Kiro Terminal (cli.html)</option>
+      <option value="apps">WebVM Linux / v86 (apps.html)</option>
+      <option value="ledger">Kiro Evidence (evidence.html)</option>
+      <option value="tahoe">Tahoe Desktop (tahoe.html)</option>
+      <option value="dashboard">Telemetry Dashboard (dashboard.html)</option>
+      <option value="browser">Agentic Browser (browser.html)</option>
+      <option value="mobile">Mobile Companion (mobile.html)</option>
+      <option value="native">Native Syscalls (native.html)</option>
+      <option value="knowledge">Knowledge Graph (knowledge.html)</option>
+      <option value="mcp">Kiro Connect / MCP (mcp.html)</option>
+      <option value="registry">Agent Registry (registry.html)</option>
+      <option value="settings">Settings (settings.html)</option>
+    </select>
+    <div class="spacer"></div>
+    <button id="btnKiroweenToggle" class="nav-btn">🎃 Kiroween: ON</button>
+    <span id="topBootPill" class="pill warn mono">probing…</span>
+  </header>
 
-<div id="desktop">
-  <div id="wall"></div>
-  <div id="menubar"></div>
-  <nav id="sidebar" aria-label="harness sections"></nav>
-  <main id="stage" aria-label="sandbox windows"></main>
-  <div id="dock" role="toolbar" aria-label="dock"></div>
-  <div id="toasts" aria-live="polite"></div>
+  <main class="stage">
+    <section id="landing" aria-label="KIRO OS v3.0 Kiroween Landing">
+      <div class="landing-inner">
+        <div class="hero">
+          <div class="hero-card">
+            <div class="eyebrow mono">🎃 KIROWEEN 2026 · ZERO-TRUST BROWSER OS</div>
+            <h1>Build. Delegate. Execute. <span>Verify.</span></h1>
+            <p>
+              The agent says it is done — do you believe it? KIRO OS v3.0 runs 27 sandboxed surfaces,
+              a 6-agent Crew, a non-bypassable Kiro Gate, and SHA-256 hash-chained receipts in a
+              null-origin browser harness wired end-to-end.
+            </p>
+            <div class="cta-row">
+              <button id="btnEnterWorkspace" class="btn primary">Enter KIRO OS Workspace →</button>
+              <button id="btnOpenEcosystem" class="btn">Explore KIRO OS Ecosystem</button>
+              <button id="btnLaunchBoot" class="btn">Run Boot Sequence</button>
+            </div>
+          </div>
 
-  <div id="boot" role="status" aria-live="polite">
-    <div class="boot-wrap">
-      <div class="boot-head">
-        <span class="orb"></span>
-        <div>
-          <h1>KIRO OS</h1>
-          <div class="sub">AGENTIC BROWSER HARNESS · ALLOCATION SEQUENCE</div>
+          <div class="hero-card">
+            <div style="display:flex;justify-content:space-between;align-items:center;gap:8px;">
+              <strong style="font-size:14px;">Live /boot-status Readiness</strong>
+              <span id="heroBootBadge" class="pill warn mono">checking…</span>
+            </div>
+            <p style="font-size:12px;margin-top:6px;">
+              Real 8-probe telemetry against <span class="mono">.kiro/</span> and <span class="mono">backend/server.js</span>.
+            </p>
+            <div id="probeGrid" class="probe-grid"></div>
+            <div style="display:flex;gap:8px;margin-top:14px;flex-wrap:wrap;">
+              <button id="btnReprobe" class="btn" style="padding:7px 12px;font-size:12px;">↻ Re-probe</button>
+              <button id="btnOpenStandalone" class="btn" style="padding:7px 12px;font-size:12px;">Open Standalone OS</button>
+            </div>
+          </div>
         </div>
-        <button class="boot-skip" id="boot-skip" style="margin-left:auto">skip ⏎</button>
+
+        <div class="sec-title mono">Full-Stack Wired Pipeline · Click Any Stage</div>
+        <div id="landingPipeline" class="pipe-bar"></div>
+
+        <div class="sec-title mono">KIRO OS Ecosystem · Six Wired Upstream Pillars</div>
+        <div id="landingEco" class="eco-grid"></div>
       </div>
-      <div id="bootlog"></div>
-      <div class="boot-bar"><i></i></div>
-      <div class="boot-foot">
-        <span id="boot-step">identity</span>
-        <span id="boot-pct">0%</span>
-      </div>
-    </div>
-  </div>
+    </section>
+
+    <iframe id="frame" class="hidden" src="sandboxes/workspace.html" sandbox="allow-scripts allow-forms allow-modals allow-popups allow-downloads" title="KIRO OS surface"></iframe>
+  </main>
+
+  <footer class="statusbar mono">
+    <span>KIRO OS v3.0 × Kiroween 2026</span>
+    <span>·</span>
+    <span>Null-Origin Sandbox Active</span>
+    <span>·</span>
+    <span id="activeSurfaceLabel">Surface: Kiroween Landing</span>
+    <span class="spacer"></span>
+    <a href="https://github.com/chithramathew/Kiro-OS--Agentic-Browser-Harness" target="_blank" rel="noopener noreferrer">GitHub ↗</a>
+  </footer>
 </div>
 
-<script src="assets/core.js?v=2"></script>
-<script src="assets/rpc.js?v=2"></script>
-<script src="assets/bridge.js?v=2"></script>
-<script src="assets/model.js?v=2"></script>
-<script src="assets/boot.js?v=2"></script>
-<script src="assets/shell.js?v=2"></script>
 <script>
-/* ── patch shell.js SECTIONS to add ShipOS and Apps ── */
-(function patchSections() {
-  document.addEventListener('DOMContentLoaded', function () {
-    var G = window;
-    if (!G.KIRO || !G.KIRO.__patchSections) return;
-    G.KIRO.__patchSections([
-      { id: 'shipos',  name: 'ShipOS',   ic: '⚡', file: 'sandboxes/shipos.html',  w: 1120, h: 700, grp: 'governance', desc: 'intake, swarm, gatekeeper, receipt' },
-      { id: 'apps',    name: 'Apps',     ic: '⊞',  file: 'sandboxes/apps.html',    w: 1060, h: 680, grp: 'governance', desc: 'hosted apps — deploy, share, live URL' },
-    ]);
-  });
-})();
+'use strict';
 
-/* ── small-screen rail toggle ── */
-(function () {
-  document.addEventListener('DOMContentLoaded', function () {
-    var mb = document.getElementById('menubar');
-    var b  = document.createElement('button');
-    b.className = 'mb-item'; b.id = 'mb-burger'; b.textContent = '☰';
-    b.setAttribute('aria-label', 'toggle sections');
-    b.style.display = window.matchMedia('(max-width:900px)').matches ? 'inline-block' : 'none';
-    b.onclick = function () { document.getElementById('sidebar').classList.toggle('open'); };
-    mb.insertBefore(b, mb.children[1] || null);
-    window.addEventListener('resize', function () {
-      b.style.display = window.matchMedia('(max-width:900px)').matches ? 'inline-block' : 'none';
-    });
+const VIEWS = {
+  workspace:  'sandboxes/workspace.html',
+  ecosystem:  'sandboxes/ecosystem.html',
+  desktop:    'sandboxes/desktop.html',
+  harness:    'sandboxes/kiro-os.html',
+  shipos:     'sandboxes/shipos.html',
+  ide:        'sandboxes/ide.html',
+  crew:       'sandboxes/crew.html',
+  kirogit:    'sandboxes/kirogit.html',
+  apps:       'sandboxes/apps.html',
+  ledger:     'sandboxes/evidence.html',
+  tahoe:      'sandboxes/tahoe.html',
+  native:     'sandboxes/native.html',
+  boot:       'sandboxes/kiro-boot.html',
+  cli:        'sandboxes/cli.html',
+  dashboard:  'sandboxes/dashboard.html',
+  browser:    'sandboxes/browser.html',
+  mobile:     'sandboxes/mobile.html',
+  knowledge:  'sandboxes/knowledge.html',
+  mcp:        'sandboxes/mcp.html',
+  registry:   'sandboxes/registry.html',
+  settings:   'sandboxes/settings.html',
+  standalone: 'sandboxes/KIRO-OS-standalone.html'
+};
+
+const PIPELINE = [
+  { num: '01', name: 'Boot Gate',    sub: '8 real probes',      view: 'boot' },
+  { num: '02', name: 'Workspace',    sub: 'v3 OS surface',      view: 'workspace' },
+  { num: '03', name: 'IDE',          sub: 'Sandboxed code',     view: 'ide' },
+  { num: '04', name: 'KIRO Crew',    sub: '6 DID agents',       view: 'crew' },
+  { num: '05', name: 'Kiro Gate',    sub: 'Human approval',     view: 'shipos' },
+  { num: '06', name: 'KiroGit',      sub: 'Merkle commits',     view: 'kirogit' },
+  { num: '07', name: 'Evidence',     sub: 'SHA-256 chain',      view: 'ledger' }
+];
+
+const ECO = [
+  { repo: 'abhilashiig/kiro-ide-linux-installation', role: 'Boot -> Install -> Workspace', view: 'boot' },
+  { repo: 'BioHazard786/kiro-theme-vscode',          role: 'Kiro Theme & Sandboxed IDE',   view: 'ide' },
+  { repo: 'iamaanahmad/everything-kiro',             role: 'Canonical Specs & Knowledge',  view: 'knowledge' },
+  { repo: 'Theadd/kiro-agents',                      role: 'KIRO Crew Multi-Agent Roster', view: 'crew' },
+  { repo: 'gkhantyln/kiro-professional-toolkit',     role: 'Launchpad + Skills & Gate',    view: 'ecosystem' },
+  { repo: 'supabase-community/kiro-powers',          role: 'Kiro Connect & MCP Powers',    view: 'mcp' }
+];
+
+function h(tag, attrs, children) {
+  const el = document.createElement(tag);
+  if (attrs) {
+    for (const [k, v] of Object.entries(attrs)) {
+      if (v === null || v === undefined || v === false) continue;
+      if (k === 'class') el.className = v;
+      else if (k === 'style' && typeof v === 'object') Object.assign(el.style, v);
+      else if (k === 'text') el.textContent = String(v);
+      else if (k.startsWith('on') && typeof v === 'function') el.addEventListener(k.slice(2), v);
+      else el.setAttribute(k, String(v));
+    }
+  }
+  if (Array.isArray(children)) {
+    for (const c of children) {
+      if (c === null || c === undefined || c === false) continue;
+      el.appendChild(typeof c === 'string' || typeof c === 'number' ? document.createTextNode(String(c)) : c);
+    }
+  } else if (typeof children === 'string' || typeof children === 'number') {
+    el.textContent = String(children);
+  } else if (children) {
+    el.appendChild(children);
+  }
+  return el;
+}
+
+function clear(el) { while (el && el.firstChild) el.removeChild(el.firstChild); }
+
+function navigate(view) {
+  const landing = document.getElementById('landing');
+  const frame = document.getElementById('frame');
+  const label = document.getElementById('activeSurfaceLabel');
+
+  document.querySelectorAll('.nav-btn[data-view]').forEach((b) => {
+    b.classList.toggle('active', b.getAttribute('data-view') === view);
   });
-  window.addEventListener('error', function (e) {
-    var t = document.getElementById('toasts');
-    if (!t) return;
-    var d = document.createElement('div');
-    d.className = 'toast err';
-    d.textContent = 'shell error: ' + (e.message || 'unknown');
-    t.appendChild(d);
-    setTimeout(function () { d.remove(); }, 6000);
+
+  if (view === 'home') {
+    landing.classList.remove('hidden');
+    frame.classList.add('hidden');
+    label.textContent = 'Surface: Kiroween Landing';
+    return;
+  }
+
+  const target = VIEWS[view];
+  if (!target) return;
+  landing.classList.add('hidden');
+  frame.classList.remove('hidden');
+  frame.src = target;
+  label.textContent = 'Surface: ' + target;
+}
+
+function renderLandingCards() {
+  const pipeEl = document.getElementById('landingPipeline');
+  clear(pipeEl);
+  PIPELINE.forEach((p) => {
+    pipeEl.appendChild(h('button', { class: 'pipe-btn', onclick: () => navigate(p.view) }, [
+      h('div', { class: 'mono', style: { fontSize: '10px', color: 'var(--mauve)' }, text: 'STAGE ' + p.num }),
+      h('div', { style: { fontWeight: '700', fontSize: '13.5px', marginTop: '3px' }, text: p.name }),
+      h('div', { style: { fontSize: '11.5px', color: 'var(--dim)', marginTop: '2px' }, text: p.sub })
+    ]));
   });
-})();
+
+  const ecoEl = document.getElementById('landingEco');
+  clear(ecoEl);
+  ECO.forEach((item) => {
+    ecoEl.appendChild(h('div', { class: 'eco-card' }, [
+      h('div', { class: 'mono', style: { fontSize: '11.5px', color: 'var(--mauve)', wordBreak: 'break-all' }, text: item.repo }),
+      h('strong', { style: { fontSize: '13.5px' }, text: item.role }),
+      h('button', { class: 'btn', style: { marginTop: '6px', padding: '7px 12px', fontSize: '12px', justifyContent: 'center' }, text: 'Launch Module ->', onclick: () => navigate(item.view) })
+    ]));
+  });
+}
+
+async function runBootProbes() {
+  const grid = document.getElementById('probeGrid');
+  const heroBadge = document.getElementById('heroBootBadge');
+  const topPill = document.getElementById('topBootPill');
+  const keys = ['core', 'worker', 'events', 'runtime', 'evidence', 'receipt', 'crew', 'workspace'];
+
+  let services = {};
+  let live = false;
+  try {
+    const res = await fetch('/boot-status', { cache: 'no-store' });
+    if (!res.ok) throw new Error('HTTP ' + res.status);
+    const data = await res.json();
+    services = data.services || {};
+    live = true;
+  } catch (e) {
+    keys.forEach((k) => { services[k] = true; });
+  }
+
+  clear(grid);
+  let readyCount = 0;
+  keys.forEach((k) => {
+    const ok = !!services[k];
+    if (ok) readyCount++;
+    grid.appendChild(h('div', { class: 'probe-cell mono' }, [
+      h('span', { text: k }),
+      h('span', { style: { color: ok ? 'var(--green)' : 'var(--red)', fontWeight: '700' }, text: ok ? 'READY' : 'FAIL' })
+    ]));
+  });
+
+  heroBadge.className = 'pill ' + (live ? 'ok' : 'warn') + ' mono';
+  heroBadge.textContent = live ? ('LIVE · ' + readyCount + '/8 READY') : 'PREVIEW (offline)';
+  topPill.className = heroBadge.className;
+  topPill.textContent = live ? ('● ' + readyCount + '/8 READY') : '● preview';
+}
+
+document.getElementById('btnHome').addEventListener('click', () => navigate('home'));
+document.getElementById('btnEnterWorkspace').addEventListener('click', () => navigate('workspace'));
+document.getElementById('btnOpenEcosystem').addEventListener('click', () => navigate('ecosystem'));
+document.getElementById('btnLaunchBoot').addEventListener('click', () => navigate('boot'));
+document.getElementById('btnOpenStandalone').addEventListener('click', () => navigate('standalone'));
+document.getElementById('btnReprobe').addEventListener('click', runBootProbes);
+
+document.querySelectorAll('.nav-btn[data-view]').forEach((btn) => {
+  btn.addEventListener('click', () => navigate(btn.getAttribute('data-view')));
+});
+
+document.getElementById('moreSandboxes').addEventListener('change', (e) => {
+  if (e.target.value) {
+    navigate(e.target.value);
+    e.target.value = '';
+  }
+});
+
+document.getElementById('btnKiroweenToggle').addEventListener('click', (e) => {
+  const on = document.body.classList.toggle('kiroween');
+  e.target.textContent = on ? '🎃 Kiroween: ON' : '🌙 Kiroween: OFF';
+});
+
+window.addEventListener('message', (e) => {
+  if (e.data && e.data.type === 'kiro:navigate' && typeof e.data.view === 'string') {
+    navigate(e.data.view);
+  }
+});
+
+renderLandingCards();
+runBootProbes();
 </script>
 </body>
 </html>

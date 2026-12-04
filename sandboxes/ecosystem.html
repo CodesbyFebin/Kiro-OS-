@@ -1,0 +1,316 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8" />
+<meta name="viewport" content="width=device-width, initial-scale=1.0" />
+<title>KIRO OS v3.0 · Ecosystem &amp; Full-Stack Pipeline</title>
+<style>
+:root {
+  --bg: #06030C;
+  --panel: #0B0716;
+  --card: #0E0A1A;
+  --panel-2: #140C26;
+  --line: rgba(200,180,255,.14);
+  --line-2: rgba(200,180,255,.28);
+  --text: #ECE7F8;
+  --dim: #A99DC6;
+  --over: #6D6190;
+  --mauve: #A878FF;
+  --deep: #7C3AED;
+  --magenta: #E879F9;
+  --green: #77E0A6;
+  --amber: #FFCF6B;
+  --red: #FF6F9D;
+}
+* { box-sizing: border-box; margin: 0; padding: 0; }
+html, body {
+  min-height: 100%;
+  background: radial-gradient(900px 520px at 14% -12%, rgba(124,58,237,.35), transparent 65%),
+              radial-gradient(760px 460px at 92% -4%, rgba(232,121,249,.18), transparent 66%),
+              var(--bg);
+  color: var(--text);
+  font-family: -apple-system, BlinkMacSystemFont, "Inter", "Segoe UI", sans-serif;
+  font-size: 14px;
+  line-height: 1.55;
+}
+.mono { font-family: ui-monospace, SFMono-Regular, Menlo, Consolas, monospace; }
+.wrap { max-width: 1180px; margin: 0 auto; padding: 26px 22px 60px; }
+.head { display: flex; align-items: flex-end; justify-content: space-between; gap: 16px; flex-wrap: wrap; margin-bottom: 24px; }
+h1 { font-size: 26px; font-weight: 700; letter-spacing: -.02em; }
+h2 { font-size: 16px; font-weight: 600; margin: 28px 0 12px; display: flex; align-items: center; gap: 8px; }
+.sub { color: var(--dim); font-size: 13px; margin-top: 4px; }
+.grid { display: grid; grid-template-columns: repeat(auto-fill, minmax(300px, 1fr)); gap: 14px; }
+.grid-4 { display: grid; grid-template-columns: repeat(auto-fill, minmax(240px, 1fr)); gap: 12px; }
+.card {
+  background: linear-gradient(180deg, rgba(20,12,38,.84), rgba(10,6,20,.78));
+  border: 1px solid var(--line);
+  border-radius: 13px;
+  padding: 16px;
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+}
+.card:hover { border-color: var(--line-2); }
+.chip {
+  display: inline-flex; align-items: center; gap: 5px;
+  border: 1px solid var(--line); border-radius: 999px;
+  padding: 2px 9px; font-size: 11px; color: var(--dim);
+}
+.chip.ok { border-color: rgba(119,224,166,.35); color: var(--green); background: rgba(119,224,166,.1); }
+.chip.warn { border-color: rgba(255,207,107,.35); color: var(--amber); background: rgba(255,207,107,.1); }
+.btn {
+  display: inline-flex; align-items: center; justify-content: center; gap: 6px;
+  padding: 8px 13px; border-radius: 8px; border: 1px solid var(--line-2);
+  background: rgba(23,16,41,.7); color: var(--text); font-size: 12.5px; cursor: pointer;
+}
+.btn:hover { background: rgba(168,120,255,.2); border-color: var(--mauve); }
+.btn.primary {
+  background: linear-gradient(180deg, rgba(168,120,255,.34), rgba(124,58,237,.28));
+  border-color: rgba(168,120,255,.55);
+}
+.pipeline {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(140px, 1fr));
+  gap: 10px;
+  margin-bottom: 22px;
+}
+.pipe-step {
+  background: var(--card);
+  border: 1px solid var(--line);
+  border-radius: 11px;
+  padding: 12px;
+  cursor: pointer;
+  text-align: left;
+  color: var(--text);
+}
+.pipe-step:hover { border-color: var(--mauve); transform: translateY(-1px); }
+.pipe-num { font-size: 10px; color: var(--mauve); letter-spacing: .12em; text-transform: uppercase; }
+.pipe-name { font-weight: 600; font-size: 13px; margin-top: 3px; }
+.pipe-sub { font-size: 11px; color: var(--dim); margin-top: 2px; }
+.skill-row {
+  background: var(--card); border: 1px solid var(--line); border-radius: 10px;
+  padding: 12px 14px; display: flex; align-items: center; justify-content: space-between;
+  gap: 12px; flex-wrap: wrap; margin-bottom: 8px;
+}
+.log-box {
+  background: #080512; border: 1px solid var(--line); border-radius: 10px;
+  padding: 12px; font-size: 12px; max-height: 180px; overflow-y: auto;
+}
+</style>
+</head>
+<body>
+  <div class="wrap">
+    <div class="head">
+      <div>
+        <h1>KIRO OS v3.0 · Ecosystem &amp; Full-Stack Pipeline</h1>
+        <p class="sub">Six upstream inspirations wired into live hardened sandboxes, workflow templates, and gated skills.</p>
+      </div>
+      <div style="display:flex;gap:8px;align-items:center;flex-wrap:wrap;">
+        <span id="probeBadge" class="chip warn mono">probing /boot-status…</span>
+        <button id="btnRefreshProbes" class="btn">↻ Refresh Probes</button>
+      </div>
+    </div>
+
+    <h2>Full-Stack Pipeline (Click any stage to launch)</h2>
+    <div id="pipelineStrip" class="pipeline"></div>
+
+    <h2>Kiro Ecosystem — Six Wired Modules</h2>
+    <div id="ecoGrid" class="grid"></div>
+
+    <h2>Launchpad Workflow Templates</h2>
+    <div id="tplGrid" class="grid-4"></div>
+
+    <h2>Skills Marketplace (CAN / CANNOT Policy Passport)</h2>
+    <div id="skillsList"></div>
+
+    <h2>Live Ecosystem Evidence Chain (SHA-256)</h2>
+    <div id="ecoLog" class="log-box mono"></div>
+  </div>
+
+<script>
+'use strict';
+
+function h(tag, attrs, children) {
+  const el = document.createElement(tag);
+  if (attrs) {
+    for (const [k, v] of Object.entries(attrs)) {
+      if (v === null || v === undefined || v === false) continue;
+      if (k === 'class') el.className = v;
+      else if (k === 'style' && typeof v === 'object') Object.assign(el.style, v);
+      else if (k === 'text') el.textContent = String(v);
+      else if (k.startsWith('on') && typeof v === 'function') el.addEventListener(k.slice(2), v);
+      else el.setAttribute(k, String(v));
+    }
+  }
+  if (Array.isArray(children)) {
+    for (const c of children) {
+      if (c === null || c === undefined || c === false) continue;
+      el.appendChild(typeof c === 'string' || typeof c === 'number' ? document.createTextNode(String(c)) : c);
+    }
+  } else if (typeof children === 'string' || typeof children === 'number') {
+    el.textContent = String(children);
+  } else if (children) {
+    el.appendChild(children);
+  }
+  return el;
+}
+
+function clear(el) { while (el && el.firstChild) el.removeChild(el.firstChild); }
+
+function openSurface(viewKey, fallbackHref) {
+  logEvent('pipeline', 'Open surface -> ' + viewKey);
+  try {
+    if (window.parent && window.parent !== window) {
+      window.parent.postMessage({ type: 'kiro:navigate', view: viewKey }, '*');
+      return;
+    }
+  } catch (e) {}
+  if (fallbackHref) window.location.href = fallbackHref;
+}
+
+const PIPELINE = [
+  { step: '01 · BOOT',      name: 'Boot & Probes',   sub: '8 real .kiro/ checks',      view: 'boot',      href: 'kiro-boot.html' },
+  { step: '02 · WORKSPACE', name: 'v3 Workspace',    sub: '10-module OS shell',        view: 'workspace', href: 'workspace.html' },
+  { step: '03 · IDE',       name: 'Sandboxed IDE',   sub: 'Null-origin exec + diff',   view: 'ide',       href: 'ide.html' },
+  { step: '04 · CREW',      name: 'KIRO Crew',       sub: '6 DID-signed agents',       view: 'crew',      href: 'crew.html' },
+  { step: '05 · GATE',      name: 'Kiro Gate',       sub: 'Human nonce approval',      view: 'shipos',    href: 'shipos.html' },
+  { step: '06 · GIT',       name: 'Master KiroGit',  sub: '20-feature Merkle Git',     view: 'kirogit',   href: 'kirogit.html' },
+  { step: '07 · EVIDENCE',  name: 'Receipt Ledger',  sub: 'SHA-256 hash chain',        view: 'ledger',    href: 'evidence.html' }
+];
+
+const ECOSYSTEM = [
+  { repo: 'abhilashiig/kiro-ide-linux-installation', role: 'Boot -> Install -> Workspace', contrib: 'Powers the 8-probe preflight boot gate and zero-friction transition into KIRO OS.', tags: ['Boot', 'Linux', 'Preflight'], view: 'boot', href: 'kiro-boot.html' },
+  { repo: 'BioHazard786/kiro-theme-vscode', role: 'Visual Language & IDE Palette', contrib: 'Deep cosmic violet, mauve highlights, emerald ready states, and full-stack IDE editor.', tags: ['Theme', 'IDE', 'Palette'], view: 'ide', href: 'ide.html' },
+  { repo: 'iamaanahmad/everything-kiro', role: 'Canonical Specs & Knowledge', contrib: 'EARS specs, .kiro/steering rules, hooks, and architectural reference graph.', tags: ['Specs', 'Steering', 'Docs'], view: 'knowledge', href: 'knowledge.html' },
+  { repo: 'Theadd/kiro-agents', role: 'Multi-Agent Crew Archetypes', contrib: 'Recon, Coder, Security, Verifier, Gatekeeper, and Receipt agent orchestration.', tags: ['Agents', 'Crew', 'DID'], view: 'crew', href: 'crew.html' },
+  { repo: 'gkhantyln/kiro-professional-toolkit', role: 'Launchpad & Skills Marketplace', contrib: 'Structured workflows (Backlog Factory, Brain AI-DLC, Spec-Driven Build, Security Audit).', tags: ['Templates', 'Gate', 'Skills'], view: 'shipos', href: 'shipos.html' },
+  { repo: 'supabase-community/kiro-powers', role: 'Kiro Connect & MCP Powers', contrib: 'Service connections, MCP relay monitor, and governed tool-fabric schemas.', tags: ['Connect', 'MCP', 'Powers'], view: 'mcp', href: 'mcp.html' }
+];
+
+const TEMPLATES = [
+  { name: 'Backlog Factory', desc: 'Sort -> Reproduce -> Fix -> Review with gated commits.', view: 'crew', href: 'crew.html' },
+  { name: 'Brain AI-DLC', desc: '5-gate Lean lifecycle requiring human approval at every gate.', view: 'shipos', href: 'shipos.html' },
+  { name: 'Spec-Driven Build', desc: 'EARS spec first, then null-origin sandboxed implementation.', view: 'ide', href: 'ide.html' },
+  { name: 'Security Audit', desc: 'OWASP scan, secret audit, sandbox check, sealed SHA-256 receipt.', view: 'kirogit', href: 'kirogit.html' }
+];
+
+const SKILLS = [
+  { name: 'CodeGraph AST', can: 'Read repo structure and symbols', cannot: 'Write files without Kiro Gate', allowed: true },
+  { name: 'OWASP Scan', can: 'Scan staged diffs for secrets and XSS sinks', cannot: 'Auto-fix without review', allowed: true },
+  { name: 'Sandbox Exec', can: 'Run JS inside null-origin iframe', cannot: 'Access parent DOM or tokens', allowed: true },
+  { name: 'Receipt Chain', can: 'Mint and verify SHA-256 receipts', cannot: 'Rewrite historical entries', allowed: true },
+  { name: 'Supabase Query', can: 'Inspect Connect schemas and tables', cannot: 'Drop tables or expose keys', allowed: true }
+];
+
+const logs = [];
+let prevHash = '00000000';
+
+async function shortSha(str) {
+  try {
+    if (window.crypto && window.crypto.subtle) {
+      const buf = await window.crypto.subtle.digest('SHA-256', new TextEncoder().encode(str));
+      return Array.from(new Uint8Array(buf)).map((b) => b.toString(16).padStart(2, '0')).join('').slice(0, 10);
+    }
+  } catch (e) {}
+  let a = 2166136261;
+  for (let i = 0; i < str.length; i++) { a ^= str.charCodeAt(i); a = Math.imul(a, 16777619) >>> 0; }
+  return a.toString(16).padStart(8, '0');
+}
+
+async function logEvent(actor, msg) {
+  const ts = new Date().toLocaleTimeString([], { hour12: false });
+  const digest = await shortSha(prevHash + '|' + ts + '|' + actor + '|' + msg);
+  prevHash = digest;
+  logs.unshift({ ts, actor, msg, digest });
+  if (logs.length > 30) logs.pop();
+  const box = document.getElementById('ecoLog');
+  clear(box);
+  logs.forEach((row) => {
+    box.appendChild(h('div', { style: { padding: '3px 0', borderBottom: '1px solid rgba(200,180,255,.08)' } }, [
+      h('span', { style: { color: 'var(--over)' }, text: row.ts + '  ' }),
+      h('span', { style: { color: 'var(--mauve)' }, text: '[' + row.actor + '] ' }),
+      h('span', { text: row.msg + '  ' }),
+      h('span', { style: { color: 'var(--green)' }, text: '#' + row.digest })
+    ]));
+  });
+}
+
+function renderAll() {
+  const pipe = document.getElementById('pipelineStrip');
+  clear(pipe);
+  PIPELINE.forEach((p) => {
+    pipe.appendChild(h('button', { class: 'pipe-step', onclick: () => openSurface(p.view, p.href) }, [
+      h('div', { class: 'pipe-num mono', text: p.step }),
+      h('div', { class: 'pipe-name', text: p.name }),
+      h('div', { class: 'pipe-sub', text: p.sub })
+    ]));
+  });
+
+  const eco = document.getElementById('ecoGrid');
+  clear(eco);
+  ECOSYSTEM.forEach((item) => {
+    eco.appendChild(h('div', { class: 'card' }, [
+      h('div', { class: 'mono', style: { fontSize: '12px', color: 'var(--mauve)', wordBreak: 'break-all' }, text: item.repo }),
+      h('strong', { text: item.role }),
+      h('p', { style: { color: 'var(--dim)', fontSize: '13px', flex: '1' }, text: item.contrib }),
+      h('div', { style: { display: 'flex', gap: '6px', flexWrap: 'wrap' } }, item.tags.map((t) => h('span', { class: 'chip', text: t }))),
+      h('button', { class: 'btn primary', style: { marginTop: '6px', width: '100%' }, text: 'Open Module ->', onclick: () => openSurface(item.view, item.href) })
+    ]));
+  });
+
+  const tpl = document.getElementById('tplGrid');
+  clear(tpl);
+  TEMPLATES.forEach((t) => {
+    tpl.appendChild(h('div', { class: 'card' }, [
+      h('strong', { text: t.name }),
+      h('p', { style: { color: 'var(--dim)', fontSize: '12.5px', flex: '1' }, text: t.desc }),
+      h('button', { class: 'btn primary', text: 'Launch Workflow ->', onclick: () => openSurface(t.view, t.href) })
+    ]));
+  });
+
+  const sk = document.getElementById('skillsList');
+  clear(sk);
+  SKILLS.forEach((s) => {
+    sk.appendChild(h('div', { class: 'skill-row' }, [
+      h('div', null, [
+        h('strong', { text: s.name }),
+        h('div', { style: { fontSize: '12px', color: 'var(--green)' }, text: 'CAN: ' + s.can }),
+        h('div', { style: { fontSize: '12px', color: 'var(--red)' }, text: 'CANNOT: ' + s.cannot })
+      ]),
+      h('button', {
+        class: s.allowed ? 'btn' : 'btn primary',
+        text: s.allowed ? 'Allowed' : 'Blocked',
+        onclick: () => {
+          s.allowed = !s.allowed;
+          logEvent('gate', s.name + (s.allowed ? ' allowed' : ' blocked'));
+          renderAll();
+        }
+      })
+    ]));
+  });
+}
+
+async function probeBootStatus() {
+  const badge = document.getElementById('probeBadge');
+  try {
+    const res = await fetch('/boot-status', { cache: 'no-store' });
+    if (!res.ok) throw new Error('HTTP ' + res.status);
+    const data = await res.json();
+    const vals = Object.values(data.services || {});
+    const ready = vals.filter(Boolean).length;
+    badge.className = 'chip ok mono';
+    badge.textContent = 'LIVE /boot-status · ' + ready + '/' + vals.length + ' READY';
+    logEvent('boot', 'Verified live /boot-status (' + ready + '/' + vals.length + ' ready)');
+  } catch (e) {
+    badge.className = 'chip warn mono';
+    badge.textContent = 'PREVIEW · offline mode';
+    logEvent('boot', 'Preview mode (/boot-status offline)');
+  }
+}
+
+document.getElementById('btnRefreshProbes').addEventListener('click', probeBootStatus);
+renderAll();
+probeBootStatus();
+</script>
+</body>
+</html>

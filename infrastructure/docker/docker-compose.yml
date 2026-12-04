@@ -1,0 +1,21 @@
+services:
+  postgres:
+    image: postgres:16
+    environment:
+      POSTGRES_DB: kiro_os
+      POSTGRES_USER: postgres
+      POSTGRES_PASSWORD: postgres
+    ports: ["127.0.0.1:5432:5432"]
+    volumes: ["postgres_data:/var/lib/postgresql/data"]
+  control-plane:
+    build:
+      context: ../..
+      dockerfile: infrastructure/docker/Dockerfile.control-plane
+    environment:
+      HOST: 0.0.0.0
+      PORT: 3001
+      DATABASE_URL: postgresql://postgres:postgres@postgres:5432/kiro_os
+    ports: ["127.0.0.1:3001:3001"]
+    depends_on: [postgres]
+volumes:
+  postgres_data:

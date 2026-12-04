@@ -25,9 +25,10 @@
       return;
     }
     if (j.method === 'session/request_permission' && j.id !== undefined) {
-      var opts = (j.params || {}).options || [], title = ((j.params || {}).toolCall || {}).title || 'tool';
-      var pick = c.allowOnce ? opts.filter(function (o) { return o.kind === 'allow_once'; })[0] : opts.filter(function (o) { return /^reject/.test(o.kind || ''); })[0];
-      ev('bridge.' + sb + '.permission', (pick ? (c.allowOnce ? 'allowed once: ' : 'rejected: ') : 'cancelled: ') + title);
+      var opts = (j.params || {}).options || [], tc = (j.params || {}).toolCall || {}, title = tc.title || 'tool';
+      var approved = typeof G.confirm === 'function' ? G.confirm('Approve ACP tool "' + title + '" in sandbox "' + sb + '"?') : false;
+      var pick = approved ? opts.filter(function (o) { return o.kind === 'allow_once'; })[0] : opts.filter(function (o) { return /^reject/.test(o.kind || ''); })[0];
+      ev('bridge.' + sb + '.permission', (pick ? (approved ? 'human-approved: ' : 'rejected: ') : 'cancelled: ') + title);
       send(c, { jsonrpc: '2.0', id: j.id, result: { outcome: pick ? { outcome: 'selected', optionId: pick.optionId } : { outcome: 'cancelled' } } });
       return;
     }
@@ -71,7 +72,7 @@
   function prompt(p) {
     var c = need(p.sandbox); if (!p.text) throw Object.assign(new Error('missing param: text'), { rpcCode: -32602 });
     if (c.cur) throw Object.assign(new Error('a prompt is already running in ' + p.sandbox), { rpcCode: -32602 });
-    c.allowOnce = p.allowTools === true; c.cur = { chunks: [] };
+    c.cur = { chunks: [] };
     ev('bridge.' + p.sandbox + '.prompt', String(p.text).slice(0, 80));
     var cur = c.cur;
     return req(c, 'session/prompt', { sessionId: c.sessionId, prompt: [{ type: 'text', text: String(p.text) }] }, 600000)

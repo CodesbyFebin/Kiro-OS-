@@ -17,7 +17,7 @@ const PORT = Number(arg('port', process.env.KIRO_BRIDGE_PORT || 7777));
 const ROOT = path.resolve(arg('root', process.env.KIRO_BRIDGE_ROOT || './kiro-work'));
 const TOKEN = process.env.KIRO_BRIDGE_TOKEN || crypto.randomBytes(12).toString('hex');
 const CMD = (process.env.KIRO_ACP_CMD || 'kiro-cli acp').trim().split(/\s+/);
-const ORIGINS = (process.env.KIRO_BRIDGE_ORIGINS || 'null,http://localhost:8000,http://127.0.0.1:8000').split(',');
+const ORIGINS = (process.env.KIRO_BRIDGE_ORIGINS || 'http://localhost:8000,http://127.0.0.1:8000,http://localhost:7778,http://127.0.0.1:7778').split(',');
 const SANDBOXES = ['ide', 'cli', 'crew'];
 const GUID = '258EAFA5-E914-47DA-95CA-C5AB0DC85B11';
 
@@ -70,7 +70,8 @@ server.on('upgrade', (req, sock) => {
   const cwd = path.join(ROOT, sb); fs.mkdirSync(cwd, { recursive: true });
   const send = (o) => { if (!sock.destroyed) sock.write(frame(JSON.stringify(o))); };
   let child;
-  try { child = spawn(CMD[0], CMD.slice(1), { cwd, stdio: ['pipe', 'pipe', 'pipe'] }); }
+  const safeEnv = { PATH: process.env.PATH || '', HOME: process.env.HOME || '', LANG: process.env.LANG || 'C.UTF-8', TERM: process.env.TERM || 'xterm-256color' };
+  try { child = spawn(CMD[0], CMD.slice(1), { cwd, env: safeEnv, stdio: ['pipe', 'pipe', 'pipe'] }); }
   catch (e) { send({ bridge: 'error', message: String(e.message) }); return sock.destroy(); }
   live.set(sb, { child, sock });
   console.log(`[${sb}] attached, cwd ${cwd}`);
@@ -91,6 +92,6 @@ server.on('upgrade', (req, sock) => {
 
 server.listen(PORT, '127.0.0.1', () => {
   console.log(`kiro-bridge listening on ws://127.0.0.1:${PORT}`);
-  console.log(`token: ${TOKEN}`);
+  console.log('token: [redacted — pass via KIRO_BRIDGE_TOKEN env]');
   console.log(`agent: ${CMD.join(' ')}   workdirs under ${ROOT}`);
 });

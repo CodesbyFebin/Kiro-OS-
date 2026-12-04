@@ -1,0 +1,890 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8" />
+<meta name="viewport" content="width=device-width, initial-scale=1" />
+<title>KIRO OS — Workspace</title>
+<meta name="description" content="KIRO OS v3.0 workspace. Kiro Launchpad, KIRO Crew, Kiro Workspaces, Kiro Runtime, Kiro Browser, Kiro Model Hub, Kiro Gate, Kiro Evidence, Kiro Receipt, Kiro Connect.">
+<style>
+:root{
+  --bg:#06030c; --panel:#0b0716; --card:#0e0a1a; --panel-2:#140c26;
+  --line:rgba(200,180,255,.12); --line-2:rgba(200,180,255,.22);
+  --text:#ece7f8; --dim:#a99dc6; --over:#6d6190;
+  --mauve:#a878ff; --deep:#7c3aed; --magenta:#e879f9;
+  --green:#77e0a6; --amber:#ffcf6b; --teal:#5fe0d4; --red:#ff6f9d;
+  --sans:"IBM Plex Sans",ui-sans-serif,system-ui,-apple-system,"Segoe UI",sans-serif;
+  --mono:"IBM Plex Mono",ui-monospace,"SF Mono",Menlo,Consolas,monospace;
+}
+*{box-sizing:border-box}
+html,body{height:100%;margin:0}
+body{
+  background:var(--bg); color:var(--text); font-family:var(--sans);
+  font-size:14px; line-height:1.55; -webkit-font-smoothing:antialiased; overflow:hidden;
+}
+body::before{
+  content:"";position:fixed;inset:0;pointer-events:none;z-index:0;
+  background:
+    radial-gradient(900px 520px at 16% -14%, rgba(124,58,237,.42), transparent 66%),
+    radial-gradient(760px 460px at 94% -6%,  rgba(232,121,249,.20), transparent 68%),
+    radial-gradient(900px 560px at 50% 118%, rgba(96,60,225,.24),  transparent 70%),
+    radial-gradient(460px 340px at -6% 50%,  rgba(74,96,230,.16),  transparent 72%);
+}
+.mono{font-family:var(--mono)}
+button{font:inherit;cursor:pointer;border:none;background:none;color:inherit}
+input,textarea,select{font:inherit;color:inherit;background:transparent;border:1px solid var(--line);
+  border-radius:6px;padding:6px 10px;outline:none}
+input:focus,textarea:focus,select:focus{border-color:var(--mauve)}
+
+/* Layout */
+.shell{position:relative;z-index:1;display:grid;grid-template-rows:40px 1fr;height:100vh}
+
+/* Top bar */
+.topbar{
+  display:flex;align-items:center;gap:14px;padding:0 16px;
+  background:rgba(11,7,22,.85);backdrop-filter:blur(18px);
+  border-bottom:1px solid var(--line);
+}
+.brand{display:flex;align-items:center;gap:10px;font-weight:600;letter-spacing:-.01em}
+.brand svg{width:20px;height:20px;filter:drop-shadow(0 0 8px rgba(168,120,255,.6))}
+.brand b{color:var(--mauve)}
+.brand-sub{font-family:var(--mono);font-size:9px;letter-spacing:.16em;text-transform:uppercase;
+  color:var(--over);margin-left:6px;padding-left:12px;border-left:1px solid var(--line-2)}
+.topbar nav{display:flex;gap:2px;margin-left:12px}
+.topbar nav button{padding:4px 10px;border-radius:4px;font-size:12px;color:var(--dim)}
+.topbar nav button:hover{background:rgba(255,255,255,.06);color:var(--text)}
+.topbar .right{margin-left:auto;display:flex;align-items:center;gap:12px}
+.status-pill{display:inline-flex;align-items:center;gap:7px;height:22px;padding:0 10px;border-radius:99px;
+  background:rgba(33,24,56,.6);border:1px solid var(--line);font-family:var(--mono);
+  font-size:10px;letter-spacing:.12em;text-transform:uppercase;color:var(--dim)}
+.status-pill i{width:6px;height:6px;border-radius:50%;background:var(--green)}
+.clock{font-family:var(--mono);font-size:11px;color:var(--dim);letter-spacing:.04em}
+.clock b{color:var(--text);font-weight:500}
+
+/* Main */
+.main{display:grid;grid-template-columns:220px 1fr;min-height:0}
+.sidebar{
+  background:rgba(11,7,22,.7);backdrop-filter:blur(12px);
+  border-right:1px solid var(--line);padding:14px 10px;overflow-y:auto;
+}
+.sb-section{font-family:var(--mono);font-size:9.5px;letter-spacing:.18em;text-transform:uppercase;
+  color:var(--over);padding:12px 8px 6px}
+.sb-item{
+  display:flex;align-items:center;gap:10px;padding:7px 10px;border-radius:6px;
+  font-size:13px;color:var(--dim);cursor:pointer;width:100%;text-align:left;
+  border:1px solid transparent;margin-bottom:1px;
+}
+.sb-item:hover{background:rgba(168,120,255,.08);color:var(--text)}
+.sb-item.active{background:rgba(168,120,255,.16);color:var(--text);border-color:rgba(168,120,255,.3)}
+.sb-item svg{width:15px;height:15px;flex:none}
+.sb-badge{margin-left:auto;font-family:var(--mono);font-size:10px;padding:1px 6px;
+  border-radius:8px;background:rgba(168,120,255,.2);color:var(--mauve)}
+
+/* Content */
+.content{padding:22px 28px;overflow-y:auto;min-height:0}
+.view{display:none}
+.view.active{display:block;animation:fadeUp .3s ease}
+@keyframes fadeUp{from{opacity:0;transform:translateY(6px)}to{opacity:1;transform:none}}
+
+.page-head{display:flex;align-items:flex-end;gap:20px;margin-bottom:22px;flex-wrap:wrap}
+.page-head h1{margin:0;font-size:22px;font-weight:600;letter-spacing:-.02em}
+.page-head h1 em{font-style:normal;color:var(--mauve)}
+.page-head p{margin:4px 0 0;color:var(--dim);font-size:12.5px;max-width:70ch}
+.page-head .actions{margin-left:auto;display:flex;gap:8px}
+
+.btn{font-size:12px;padding:7px 14px;border-radius:7px;border:1px solid var(--line-2);
+  background:rgba(23,16,41,.6);color:var(--text);transition:.15s;display:inline-flex;align-items:center;gap:6px}
+.btn:hover{background:rgba(168,120,255,.18);border-color:var(--mauve)}
+.btn.primary{background:linear-gradient(180deg,rgba(168,120,255,.32),rgba(124,58,237,.26));
+  border-color:rgba(168,120,255,.5)}
+.btn.primary:hover{border-color:rgba(200,168,255,.8)}
+
+/* Cards / grid */
+.grid{display:grid;gap:14px}
+.grid.cols-4{grid-template-columns:repeat(auto-fit,minmax(200px,1fr))}
+.grid.cols-3{grid-template-columns:repeat(auto-fit,minmax(260px,1fr))}
+.grid.cols-2{grid-template-columns:repeat(auto-fit,minmax(340px,1fr))}
+
+.card{
+  background:linear-gradient(180deg,rgba(20,12,38,.8),rgba(10,6,20,.75));
+  border:1px solid var(--line);border-radius:12px;padding:16px;
+  backdrop-filter:blur(4px);
+}
+.card h3{margin:0 0 6px;font-size:13px;font-weight:600;display:flex;align-items:center;gap:8px}
+.card p{margin:0;color:var(--dim);font-size:12px}
+.metric{font-family:var(--mono);font-size:28px;font-weight:500;letter-spacing:-.03em;
+  background:linear-gradient(135deg,var(--mauve),var(--magenta));
+  -webkit-background-clip:text;background-clip:text;color:transparent;line-height:1.1}
+.metric-label{font-family:var(--mono);font-size:10px;letter-spacing:.16em;text-transform:uppercase;
+  color:var(--over);margin-top:4px}
+
+/* Tables */
+.table{width:100%;border-collapse:collapse;font-size:12.5px}
+.table th{text-align:left;padding:8px 10px;font-size:10px;letter-spacing:.14em;
+  text-transform:uppercase;color:var(--over);font-weight:500;border-bottom:1px solid var(--line-2)}
+.table td{padding:10px;border-bottom:1px solid var(--line);vertical-align:middle}
+.table tr:hover td{background:rgba(168,120,255,.04)}
+
+/* Badges */
+.badge{display:inline-flex;align-items:center;gap:5px;padding:2px 8px;border-radius:99px;
+  font-family:var(--mono);font-size:10px;letter-spacing:.08em}
+.badge.ok{background:rgba(119,224,166,.14);color:var(--green);border:1px solid rgba(119,224,166,.3)}
+.badge.warn{background:rgba(255,207,107,.12);color:var(--amber);border:1px solid rgba(255,207,107,.3)}
+.badge.err{background:rgba(255,111,157,.12);color:var(--red);border:1px solid rgba(255,111,157,.3)}
+.badge.info{background:rgba(168,120,255,.14);color:var(--mauve);border:1px solid rgba(168,120,255,.3)}
+.badge i{width:6px;height:6px;border-radius:50%;background:currentColor}
+
+/* Terminal panel */
+.term{
+  background:linear-gradient(180deg,#0c0818,#07040d);
+  border:1px solid var(--line-2);border-radius:10px;overflow:hidden;
+  box-shadow:inset 0 1px 0 rgba(255,255,255,.03);
+}
+.term-bar{height:30px;background:linear-gradient(180deg,#343440,#2a2a33);
+  border-bottom:1px solid rgba(0,0,0,.5);display:flex;align-items:center;padding:0 12px;gap:6px}
+.term-bar .dot{width:10px;height:10px;border-radius:50%}
+.term-bar .dot.r{background:#ff5f57}.term-bar .dot.y{background:#febc2e}.term-bar .dot.g{background:#28c840}
+.term-bar .title{margin:0 auto;font-family:var(--mono);font-size:10.5px;color:rgba(255,255,255,.42)}
+.term-body{padding:14px 16px;font-family:var(--mono);font-size:12px;line-height:1.7;
+  max-height:320px;overflow-y:auto;white-space:pre-wrap}
+.term-body .ok{color:var(--green)} .term-body .dim{color:var(--over)}
+.term-body .acc{color:var(--mauve)} .term-body .warn{color:var(--amber)}
+
+/* Progress bars */
+.bar{height:6px;background:rgba(200,180,255,.1);border-radius:99px;overflow:hidden}
+.bar i{display:block;height:100%;border-radius:99px;
+  background:linear-gradient(90deg,var(--deep),var(--mauve) 55%,var(--magenta))}
+
+/* Launchpad */
+.launchpad{display:grid;grid-template-columns:repeat(auto-fill,minmax(130px,1fr));gap:18px}
+.launch-tile{
+  padding:18px 14px;border-radius:12px;border:1px solid var(--line);
+  background:linear-gradient(180deg,rgba(20,12,38,.6),rgba(10,6,20,.5));
+  cursor:pointer;text-align:center;transition:.2s;
+}
+.launch-tile:hover{border-color:var(--mauve);transform:translateY(-2px);
+  box-shadow:0 12px 30px -12px rgba(168,120,255,.3)}
+.launch-tile .icon{width:44px;height:44px;margin:0 auto 10px;border-radius:10px;
+  display:grid;place-items:center;background:linear-gradient(135deg,var(--deep),var(--mauve));
+  box-shadow:0 6px 16px rgba(124,58,237,.35)}
+.launch-tile .icon svg{width:22px;height:22px;color:#fff}
+.launch-tile .name{font-size:12.5px;font-weight:500}
+.launch-tile .sub{font-size:10.5px;color:var(--dim);margin-top:2px}
+
+/* Footer */
+.foot{
+  position:fixed;bottom:0;left:220px;right:0;padding:8px 28px;
+  font-family:var(--mono);font-size:10.5px;color:var(--over);
+  display:flex;gap:18px;align-items:center;z-index:2;
+  background:linear-gradient(180deg,transparent,rgba(6,3,12,.6));
+  pointer-events:none;
+}
+.foot .r{margin-left:auto}
+
+/* Scrollbar */
+::-webkit-scrollbar{width:8px;height:8px}
+::-webkit-scrollbar-thumb{background:rgba(168,120,255,.22);border-radius:8px}
+::-webkit-scrollbar-track{background:transparent}
+
+/* Mobile */
+@media (max-width:900px){
+  .main{grid-template-columns:1fr}
+  .sidebar{display:none}
+  .foot{left:0}
+}
+</style>
+</head>
+<body>
+
+<div class="shell">
+
+  <!-- ═══════════════ TOP BAR ═══════════════ -->
+  <header class="topbar">
+    <div class="brand">
+      <svg viewBox="0 0 32 32" aria-hidden="true"><path fill="#f2ecff" d="M16 2.4c-6.9 0-11.4 4.9-11.4 11.4v13.9c0 1 1.1 1.5 1.9 1l3-2.2 3 2.2c.4.3 1 .3 1.4 0l3-2.2 3 2.2c.4.3 1 .3 1.4 0l1.6-1.2c.8-.5 1.9 0 1.9 1v-14.7C27.4 7.3 22.9 2.4 16 2.4z"/><ellipse cx="12.4" cy="13.6" rx="1.5" ry="2.3" fill="#0a0614"/><ellipse cx="19.6" cy="13.6" rx="1.5" ry="2.3" fill="#0a0614"/></svg>
+      <span>KIRO<b>OS</b></span>
+      <span class="brand-sub">v3.0 · Workspace</span>
+    </div>
+    <nav>
+      <button>File</button><button>Edit</button><button>View</button>
+      <button>Agent</button><button>Ollama</button><button>Help</button>
+    </nav>
+    <div class="right">
+      <span class="status-pill"><i></i><span id="statusText">online</span></span>
+      <span class="clock"><b id="clock">--:--</b> · <span id="date">—</span></span>
+    </div>
+  </header>
+
+  <!-- ═══════════════ MAIN ═══════════════ -->
+  <div class="main">
+
+    <!-- Sidebar -->
+    <aside class="sidebar">
+      <div class="sb-section">Navigation</div>
+      <button class="sb-item active" data-view="launchpad">
+        <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><rect x="3" y="3" width="7" height="7"/><rect x="14" y="3" width="7" height="7"/><rect x="14" y="14" width="7" height="7"/><rect x="3" y="14" width="7" height="7"/></svg>
+        Kiro Launchpad
+      </button>
+      <button class="sb-item" data-view="crew">
+        <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M17 21v-2a4 4 0 0 0-4-4H5a4 4 0 0 0-4 4v2"/><circle cx="9" cy="7" r="4"/><path d="M23 21v-2a4 4 0 0 0-3-3.87"/><path d="M16 3.13a4 4 0 0 1 0 7.75"/></svg>
+        KIRO Crew
+        <span class="sb-badge" id="crewBadge">4</span>
+      </button>
+      <button class="sb-item" data-view="workspaces">
+        <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M22 19a2 2 0 0 1-2 2H4a2 2 0 0 1-2-2V5a2 2 0 0 1 2-2h5l2 3h9a2 2 0 0 1 2 2z"/></svg>
+        Kiro Workspaces
+      </button>
+      <button class="sb-item" data-view="runtime">
+        <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><rect x="4" y="4" width="16" height="16" rx="2"/><rect x="9" y="9" width="6" height="6"/><path d="M9 2v2M15 2v2M9 20v2M15 20v2M2 9h2M2 15h2M20 9h2M20 15h2"/></svg>
+        Kiro Runtime
+      </button>
+      <button class="sb-item" data-view="browser">
+        <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><circle cx="12" cy="12" r="10"/><line x1="2" y1="12" x2="22" y2="12"/><path d="M12 2a15.3 15.3 0 0 1 4 10 15.3 15.3 0 0 1-4 10 15.3 15.3 0 0 1-4-10 15.3 15.3 0 0 1 4-10z"/></svg>
+        Kiro Browser
+      </button>
+      <button class="sb-item" data-view="models">
+        <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><circle cx="12" cy="12" r="10"/><path d="M12 6v6l4 2"/></svg>
+        Kiro Model Hub
+      </button>
+      <button class="sb-item" data-view="gate">
+        <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M12 22s8-4 8-10V5l-8-3-8 3v7c0 6 8 10 8 10z"/><path d="m9 12 2 2 4-4"/></svg>
+        Kiro Gate
+      </button>
+      <button class="sb-item" data-view="evidence">
+        <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><ellipse cx="12" cy="5" rx="9" ry="3"/><path d="M3 5v14a9 3 0 0 0 18 0V5"/><path d="M3 12a9 3 0 0 0 18 0"/></svg>
+        Kiro Evidence
+        <span class="sb-badge" id="evBadge">0</span>
+      </button>
+      <button class="sb-item" data-view="receipt">
+        <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M4 2v20l2-1 2 1 2-1 2 1 2-1 2 1 2-1 2 1V2l-2 1-2-1-2 1-2-1-2 1-2-1-2 1Z"/><path d="M8 10h8M8 14h5"/></svg>
+        Kiro Receipt
+      </button>
+      <button class="sb-item" data-view="connect">
+        <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M10 13a5 5 0 0 0 7.54.54l3-3a5 5 0 0 0-7.07-7.07l-1.72 1.71"/><path d="M14 11a5 5 0 0 0-7.54-.54l-3 3a5 5 0 0 0 7.07 7.07l1.71-1.71"/></svg>
+        Kiro Connect
+      </button>
+    </aside>
+
+    <!-- Content -->
+    <main class="content" id="content">
+
+      <!-- ═══ LAUNCHPAD ═══ -->
+      <section class="view active" data-view="launchpad">
+        <div class="page-head">
+          <div>
+            <h1>Kiro <em>Launchpad</em></h1>
+            <p>Build. Delegate. Execute. Verify. — every surface in one OS.</p>
+          </div>
+          <div class="actions">
+            <button class="btn">⌘K Command Bar</button>
+            <button class="btn primary">+ New Workspace</button>
+          </div>
+        </div>
+
+        <div class="grid cols-4" style="margin-bottom:20px">
+          <div class="card"><div class="metric" id="m1">4</div><div class="metric-label">Agents Online</div></div>
+          <div class="card"><div class="metric" id="m2">12</div><div class="metric-label">Receipts Today</div></div>
+          <div class="card"><div class="metric" id="m3">3</div><div class="metric-label">Workspaces</div></div>
+          <div class="card"><div class="metric" id="m4">0.23s</div><div class="metric-label">Last Boot</div></div>
+        </div>
+
+        <div class="launchpad" id="launchpad"></div>
+      </section>
+
+      <!-- ═══ CREW ═══ -->
+      <section class="view" data-view="crew">
+        <div class="page-head">
+          <div>
+            <h1>KIRO <em>Crew</em></h1>
+            <p>Agents as OS processes. Pause, inspect, or kill any of them.</p>
+          </div>
+          <div class="actions">
+            <button class="btn">↻ Refresh</button>
+            <button class="btn primary">+ Spawn Agent</button>
+          </div>
+        </div>
+
+        <div class="card" style="padding:0;overflow:hidden">
+          <table class="table" id="crewTable">
+            <thead><tr><th>Agent</th><th>Role</th><th>Model</th><th>Status</th><th>CPU</th><th>Uptime</th><th></th></tr></thead>
+            <tbody></tbody>
+          </table>
+        </div>
+
+        <div class="card" style="margin-top:14px">
+          <h3>Agent Logs</h3>
+          <div class="term" style="margin-top:8px">
+            <div class="term-bar"><i class="dot r"></i><i class="dot y"></i><i class="dot g"></i><span class="title">crew.log — live</span></div>
+            <div class="term-body" id="crewLogs"></div>
+          </div>
+        </div>
+      </section>
+
+      <!-- ═══ WORKSPACES ═══ -->
+      <section class="view" data-view="workspaces">
+        <div class="page-head">
+          <div>
+            <h1>Kiro <em>Workspaces</em></h1>
+            <p>Persistent sovereign FS. Every workspace is a live URL.</p>
+          </div>
+          <div class="actions"><button class="btn primary">+ New Workspace</button></div>
+        </div>
+        <div class="grid cols-3" id="wsGrid"></div>
+      </section>
+
+      <!-- ═══ RUNTIME ═══ -->
+      <section class="view" data-view="runtime">
+        <div class="page-head">
+          <div>
+            <h1>Kiro <em>Runtime</em></h1>
+            <p>Sandboxed execution. Linux 7.3.4 in WASM, boot in 0.23s.</p>
+          </div>
+        </div>
+        <div class="grid cols-4">
+          <div class="card"><div class="metric">0.23s</div><div class="metric-label">Boot Time</div></div>
+          <div class="card"><div class="metric">4</div><div class="metric-label">vCPUs</div></div>
+          <div class="card"><div class="metric">2.4<span style="font-size:14px;color:var(--dim)">GB</span></div><div class="metric-label">Memory</div></div>
+          <div class="card"><div class="metric">1.2<span style="font-size:14px;color:var(--dim)">GB</span></div><div class="metric-label">Disk Used</div></div>
+        </div>
+        <div class="card" style="margin-top:14px">
+          <h3>Processes</h3>
+          <table class="table" style="margin-top:8px">
+            <thead><tr><th>PID</th><th>Process</th><th>CPU</th><th>Memory</th><th>Status</th></tr></thead>
+            <tbody>
+              <tr><td class="mono">101</td><td>kernel_task</td><td class="mono">2.3%</td><td class="mono">0.8 GB</td><td><span class="badge ok"><i></i>running</span></td></tr>
+              <tr><td class="mono">204</td><td>kiro-runtime</td><td class="mono">8.1%</td><td class="mono">1.2 GB</td><td><span class="badge ok"><i></i>running</span></td></tr>
+              <tr><td class="mono">312</td><td>agent-worker-pool</td><td class="mono">14.2%</td><td class="mono">0.9 GB</td><td><span class="badge ok"><i></i>running</span></td></tr>
+              <tr><td class="mono">428</td><td>evidence-writer</td><td class="mono">1.4%</td><td class="mono">0.2 GB</td><td><span class="badge ok"><i></i>running</span></td></tr>
+            </tbody>
+          </table>
+        </div>
+      </section>
+
+      <!-- ═══ BROWSER ═══ -->
+      <section class="view" data-view="browser">
+        <div class="page-head">
+          <div>
+            <h1>Kiro <em>Browser</em></h1>
+            <p>Agentic web suite. Probe egress, log every agent browse.</p>
+          </div>
+        </div>
+        <div class="card" style="padding:0;overflow:hidden">
+          <div style="padding:10px 14px;border-bottom:1px solid var(--line);display:flex;align-items:center;gap:8px">
+            <button class="btn" style="padding:4px 8px">←</button>
+            <button class="btn" style="padding:4px 8px">→</button>
+            <button class="btn" style="padding:4px 8px">↻</button>
+            <input value="kiro://home" style="flex:1;font-family:var(--mono);font-size:12px" />
+            <button class="btn">⚡ Probe</button>
+          </div>
+          <div style="padding:40px;text-align:center;min-height:300px">
+            <div style="font-size:48px;margin-bottom:12px">◎</div>
+            <h3 style="font-size:18px;margin:0 0 6px">Kiro Browser</h3>
+            <p style="color:var(--dim)">Agent browse log active · 12 requests today · 0 trackers blocked</p>
+          </div>
+        </div>
+      </section>
+
+      <!-- ═══ MODELS ═══ -->
+      <section class="view" data-view="models">
+        <div class="page-head">
+          <div>
+            <h1>Kiro <em>Model Hub</em></h1>
+            <p>Local, Ollama K8s, and cloud — one picker, one meter.</p>
+          </div>
+          <div class="actions"><button class="btn primary">+ Pull Model</button></div>
+        </div>
+        <div class="grid cols-3" id="modelsGrid"></div>
+      </section>
+
+      <!-- ═══ GATE ═══ -->
+      <section class="view" data-view="gate">
+        <div class="page-head">
+          <div>
+            <h1>Kiro <em>Gate</em></h1>
+            <p>Permission passport. Every skill shows what it can read and what is blocked.</p>
+          </div>
+        </div>
+        <div class="card" style="padding:0;overflow:hidden">
+          <table class="table">
+            <thead><tr><th>Permission</th><th>Scope</th><th>Status</th><th>Last Used</th><th></th></tr></thead>
+            <tbody>
+              <tr><td>File System Access</td><td><span class="badge info">all</span></td><td><span class="badge ok"><i></i>allowed</span></td><td class="mono">2m ago</td><td><button class="btn">Block</button></td></tr>
+              <tr><td>Network Requests</td><td><span class="badge info">whitelist</span></td><td><span class="badge ok"><i></i>allowed</span></td><td class="mono">5m ago</td><td><button class="btn">Block</button></td></tr>
+              <tr><td>Code Execution</td><td><span class="badge info">sandboxed</span></td><td><span class="badge ok"><i></i>allowed</span></td><td class="mono">12m ago</td><td><button class="btn">Block</button></td></tr>
+              <tr><td>External API Calls</td><td><span class="badge warn">review</span></td><td><span class="badge err"><i></i>blocked</span></td><td class="mono">never</td><td><button class="btn">Allow</button></td></tr>
+              <tr><td>Model Inference</td><td><span class="badge info">all</span></td><td><span class="badge ok"><i></i>allowed</span></td><td class="mono">1m ago</td><td><button class="btn">Block</button></td></tr>
+            </tbody>
+          </table>
+        </div>
+      </section>
+
+      <!-- ═══ EVIDENCE ═══ -->
+      <section class="view" data-view="evidence">
+        <div class="page-head">
+          <div>
+            <h1>Kiro <em>Evidence</em></h1>
+            <p>Immutable audit log. Hash-chained, append-only, exportable.</p>
+          </div>
+          <div class="actions">
+            <button class="btn" id="exportEvidenceBtn">↓ Export JSON</button>
+            <button class="btn primary">+ Snapshot</button>
+          </div>
+        </div>
+        <div class="card" style="padding:0;overflow:hidden">
+          <table class="table">
+            <thead><tr><th>Time</th><th>Agent</th><th>Action</th><th>Status</th><th>Hash</th></tr></thead>
+            <tbody id="evidenceBody"></tbody>
+          </table>
+        </div>
+      </section>
+
+      <!-- ═══ RECEIPT ═══ -->
+      <section class="view" data-view="receipt">
+        <div class="page-head">
+          <div>
+            <h1>Kiro <em>Receipt</em></h1>
+            <p>Problem-solved records. Every AI action logged, diffed, replayable.</p>
+          </div>
+          <div class="actions"><button class="btn primary">+ New Receipt</button></div>
+        </div>
+        <div class="grid cols-2" id="receiptGrid"></div>
+      </section>
+
+      <!-- ═══ CONNECT ═══ -->
+      <section class="view" data-view="connect">
+        <div class="page-head">
+          <div>
+            <h1>Kiro <em>Connect</em></h1>
+            <p>Service connections. All integrations in one place.</p>
+          </div>
+          <div class="actions"><button class="btn primary">+ Add Connection</button></div>
+        </div>
+        <div class="card" style="padding:0;overflow:hidden">
+          <table class="table">
+            <thead><tr><th>Service</th><th>Type</th><th>Status</th><th>Latency</th><th></th></tr></thead>
+            <tbody>
+              <tr><td>Kiro Runtime</td><td><span class="badge info">local</span></td><td><span class="badge ok"><i></i>connected</span></td><td class="mono">2ms</td><td><button class="btn">Test</button></td></tr>
+              <tr><td>Kiro Evidence</td><td><span class="badge info">local</span></td><td><span class="badge ok"><i></i>connected</span></td><td class="mono">4ms</td><td><button class="btn">Test</button></td></tr>
+              <tr><td>Ollama K8s</td><td><span class="badge warn">cluster</span></td><td><span class="badge ok"><i></i>connected</span></td><td class="mono">12ms</td><td><button class="btn">Test</button></td></tr>
+              <tr><td>GLM Cloud</td><td><span class="badge info">cloud</span></td><td><span class="badge ok"><i></i>connected</span></td><td class="mono">89ms</td><td><button class="btn">Test</button></td></tr>
+              <tr><td>WebContainers</td><td><span class="badge info">local</span></td><td><span class="badge ok"><i></i>connected</span></td><td class="mono">1ms</td><td><button class="btn">Test</button></td></tr>
+            </tbody>
+          </table>
+        </div>
+      </section>
+
+    </main>
+  </div>
+
+  <div class="foot">
+    <span>ap-south-1 · pod-2</span>
+    <span>·</span>
+    <span>4 vCPU · 8 GiB</span>
+    <span>·</span>
+    <span id="uptime">00:00:00</span>
+    <span class="r">KIRO OS v3.0 · Agentic Browser Harness</span>
+  </div>
+</div>
+
+<script>
+'use strict';
+
+/* ── Safe DOM helpers (zero innerHTML) ─────────────────────────────── */
+function h(tag, attrs, children) {
+  const el = document.createElement(tag);
+  if (attrs) {
+    for (const [k, v] of Object.entries(attrs)) {
+      if (v === null || v === undefined || v === false) continue;
+      if (k === 'class') el.className = v;
+      else if (k === 'style' && typeof v === 'object') Object.assign(el.style, v);
+      else if (k === 'text') el.textContent = String(v);
+      else if (k.startsWith('on') && typeof v === 'function') el.addEventListener(k.slice(2), v);
+      else el.setAttribute(k, String(v));
+    }
+  }
+  if (Array.isArray(children)) {
+    for (const c of children) {
+      if (c === null || c === undefined || c === false) continue;
+      el.appendChild(typeof c === 'string' || typeof c === 'number' ? document.createTextNode(String(c)) : c);
+    }
+  } else if (typeof children === 'string' || typeof children === 'number') {
+    el.textContent = String(children);
+  } else if (children) {
+    el.appendChild(children);
+  }
+  return el;
+}
+
+function clear(el) {
+  while (el && el.firstChild) el.removeChild(el.firstChild);
+}
+
+function makeSvgIcon(shapes) {
+  const NS = 'http://www.w3.org/2000/svg';
+  const svg = document.createElementNS(NS, 'svg');
+  svg.setAttribute('viewBox', '0 0 24 24');
+  svg.setAttribute('fill', 'none');
+  svg.setAttribute('stroke', 'currentColor');
+  svg.setAttribute('stroke-width', '2');
+  svg.setAttribute('stroke-linecap', 'round');
+  svg.setAttribute('stroke-linejoin', 'round');
+  for (const [tag, attrs] of shapes) {
+    const node = document.createElementNS(NS, tag);
+    for (const [k, v] of Object.entries(attrs)) node.setAttribute(k, String(v));
+    svg.appendChild(node);
+  }
+  return svg;
+}
+
+async function sha256Short(input) {
+  try {
+    if (window.crypto && window.crypto.subtle) {
+      const buf = new TextEncoder().encode(input);
+      const digest = await window.crypto.subtle.digest('SHA-256', buf);
+      const hex = Array.from(new Uint8Array(digest)).map((b) => b.toString(16).padStart(2, '0')).join('');
+      return hex.slice(0, 4) + '•' + hex.slice(4, 8);
+    }
+  } catch (e) {}
+  let acc = 2166136261;
+  for (let i = 0; i < input.length; i++) {
+    acc ^= input.charCodeAt(i);
+    acc = Math.imul(acc, 16777619) >>> 0;
+  }
+  const hex = acc.toString(16).padStart(8, '0');
+  return hex.slice(0, 4) + '•' + hex.slice(4, 8);
+}
+
+/* ── State ─────────────────────────────────────────────────────────── */
+const state = {
+  agents: [
+    { id:'a1', name:'Researcher-01', role:'researcher', model:'GLM-5.2Max',    status:'running', cpu:42, mem:'6.2 GB', up:'2h 14m' },
+    { id:'a2', name:'Coder-03',      role:'coder',      model:'Qwen2.5-Coder', status:'running', cpu:18, mem:'1.1 GB', up:'1h 02m' },
+    { id:'a3', name:'Reviewer-02',   role:'reviewer',   model:'Mistral',       status:'paused',  cpu:0,  mem:'0.4 GB', up:'44m'    },
+    { id:'a4', name:'Planner-01',    role:'planner',    model:'Phi3',          status:'running', cpu:27, mem:'0.9 GB', up:'18m'    }
+  ],
+  evidence: [],
+  prevHash: '0000•0000',
+  workspaces: [
+    { name:'Tahoe Launch',  agents:4, files:42, active:true,  updated:'2m ago'  },
+    { name:'Research Q4',   agents:2, files:18, active:false, updated:'1h ago'  },
+    { name:'Code Review',   agents:1, files:7,  active:false, updated:'3h ago'  }
+  ],
+  models: [
+    { name:'GLM-5.2Max',    provider:'Zhipu AI',   params:'744B MoE', ctx:'1M',   gpu:true,  loaded:true  },
+    { name:'Qwen2.5-Coder', provider:'Alibaba',    params:'32B',      ctx:'128K', gpu:true,  loaded:true  },
+    { name:'Mistral',       provider:'Mistral AI', params:'7B',       ctx:'32K',  gpu:false, loaded:false },
+    { name:'Phi3',          provider:'Microsoft',  params:'3.8B',     ctx:'128K', gpu:false, loaded:true  },
+    { name:'Llama 3.2',     provider:'Meta',       params:'8B',       ctx:'128K', gpu:true,  loaded:false },
+    { name:'CodeLlama',     provider:'Meta',       params:'13B',      ctx:'16K',  gpu:false, loaded:false }
+  ],
+  receipts: [
+    { problem:'Market analysis needed for Tahoe launch', solution:'Researched 5 sources, compiled report', agent:'Researcher-01', artifacts:['report.md','sources.json'], hash:'a91f•3c2d' },
+    { problem:'Auth module had security issues',         solution:'Refactored with JWT + rate limiting',  agent:'Coder-03',      artifacts:['auth.ts','auth.test.ts'],     hash:'b77e•19a0' },
+    { problem:'Sprint planning needed',                  solution:'Generated roadmap with priorities',    agent:'Planner-01',    artifacts:['roadmap.md'],                 hash:'d44b•77e2' }
+  ],
+  startTime: Date.now()
+};
+
+/* ── Navigation ────────────────────────────────────────────────────── */
+document.querySelectorAll('.sb-item').forEach((btn) => {
+  btn.addEventListener('click', () => {
+    const view = btn.dataset.view;
+    document.querySelectorAll('.sb-item').forEach((b) => b.classList.toggle('active', b === btn));
+    document.querySelectorAll('.view').forEach((v) => v.classList.toggle('active', v.dataset.view === view));
+  });
+});
+
+/* ── Clock + uptime ────────────────────────────────────────────────── */
+function updateClock() {
+  const d = new Date();
+  const c = document.getElementById('clock');
+  const dt = document.getElementById('date');
+  if (c) c.textContent = d.toLocaleTimeString([], { hour:'2-digit', minute:'2-digit', hour12:false });
+  if (dt) dt.textContent = d.toLocaleDateString([], { weekday:'short', month:'short', day:'numeric' });
+}
+function updateUptime() {
+  const e = Date.now() - state.startTime;
+  const hh = String(Math.floor(e / 3600000)).padStart(2, '0');
+  const mm = String(Math.floor((e % 3600000) / 60000)).padStart(2, '0');
+  const ss = String(Math.floor((e % 60000) / 1000)).padStart(2, '0');
+  const up = document.getElementById('uptime');
+  if (up) up.textContent = hh + ':' + mm + ':' + ss;
+}
+setInterval(updateClock, 1000);
+setInterval(updateUptime, 1000);
+updateClock();
+updateUptime();
+
+/* ── Launchpad ─────────────────────────────────────────────────────── */
+const launchTiles = [
+  { view:'crew',       name:'KIRO Crew',  sub:'Manage agents',       shapes:[['path',{d:'M17 21v-2a4 4 0 0 0-4-4H5a4 4 0 0 0-4 4v2'}],['circle',{cx:9,cy:7,r:4}],['path',{d:'M23 21v-2a4 4 0 0 0-3-3.87'}],['path',{d:'M16 3.13a4 4 0 0 1 0 7.75'}]] },
+  { view:'workspaces', name:'Workspaces', sub:'Sovereign FS',        shapes:[['path',{d:'M22 19a2 2 0 0 1-2 2H4a2 2 0 0 1-2-2V5a2 2 0 0 1 2-2h5l2 3h9a2 2 0 0 1 2 2z'}]] },
+  { view:'runtime',    name:'Runtime',    sub:'WASM sandbox',        shapes:[['rect',{x:4,y:4,width:16,height:16,rx:2}],['rect',{x:9,y:9,width:6,height:6}]] },
+  { view:'browser',    name:'Browser',    sub:'Agentic web',         shapes:[['circle',{cx:12,cy:12,r:10}],['line',{x1:2,y1:12,x2:22,y2:12}]] },
+  { view:'models',     name:'Model Hub',  sub:'Local + K8s + Cloud', shapes:[['circle',{cx:12,cy:12,r:10}],['path',{d:'M12 6v6l4 2'}]] },
+  { view:'gate',       name:'Gate',       sub:'Permission passport', shapes:[['path',{d:'M12 22s8-4 8-10V5l-8-3-8 3v7c0 6 8 10 8 10z'}],['path',{d:'m9 12 2 2 4-4'}]] },
+  { view:'evidence',   name:'Evidence',   sub:'Immutable log',       shapes:[['ellipse',{cx:12,cy:5,rx:9,ry:3}],['path',{d:'M3 5v14a9 3 0 0 0 18 0V5'}]] },
+  { view:'receipt',    name:'Receipt',    sub:'Problem-solved',      shapes:[['path',{d:'M4 2v20l2-1 2 1 2-1 2 1 2-1 2 1 2-1 2 1V2l-2 1-2-1-2 1-2-1-2 1-2-1-2 1Z'}],['path',{d:'M8 10h8M8 14h5'}]] },
+  { view:'connect',    name:'Connect',    sub:'Integrations',        shapes:[['path',{d:'M10 13a5 5 0 0 0 7.54.54l3-3a5 5 0 0 0-7.07-7.07l-1.72 1.71'}],['path',{d:'M14 11a5 5 0 0 0-7.54-.54l-3 3a5 5 0 0 0 7.07 7.07l1.71-1.71'}]] },
+  { view:'launchpad',  name:'Terminal',   sub:'kirosh 3.0',          shapes:[['polyline',{points:'4 17 10 11 4 5'}],['line',{x1:12,y1:19,x2:20,y2:19}]] },
+  { view:'launchpad',  name:'Shortcuts',  sub:'Automations',         shapes:[['path',{d:'M13 2 3 14h9l-1 8 10-12h-9l1-8z'}]] },
+  { view:'launchpad',  name:'Settings',   sub:'Preferences',         shapes:[['circle',{cx:12,cy:12,r:3}]] }
+];
+const lp = document.getElementById('launchpad');
+if (lp) {
+  launchTiles.forEach((t) => {
+    const el = h('button', {
+      class: 'launch-tile',
+      onclick: () => {
+        const btn = document.querySelector('.sb-item[data-view="' + t.view + '"]');
+        if (btn) btn.click();
+      }
+    }, [
+      h('div', { class: 'icon' }, makeSvgIcon(t.shapes)),
+      h('div', { class: 'name', text: t.name }),
+      h('div', { class: 'sub', text: t.sub })
+    ]);
+    lp.appendChild(el);
+  });
+}
+
+/* ── Crew ──────────────────────────────────────────────────────────── */
+function renderCrew() {
+  const tbody = document.querySelector('#crewTable tbody');
+  if (!tbody) return;
+  clear(tbody);
+  state.agents.forEach((a) => {
+    const tr = h('tr', null, [
+      h('td', null, [
+        h('b', { text: a.name }),
+        h('div', { class: 'mono', style: { fontSize: '10px', color: 'var(--over)' }, text: a.id })
+      ]),
+      h('td', null, h('span', { class: 'badge info', text: a.role })),
+      h('td', { class: 'mono', text: a.model }),
+      h('td', null, h('span', { class: 'badge ' + (a.status === 'running' ? 'ok' : 'warn') }, [h('i'), a.status])),
+      h('td', { class: 'mono', text: a.cpu + '%' }),
+      h('td', { class: 'mono', text: a.up }),
+      h('td', null, [
+        h('button', { class: 'btn', text: a.status === 'running' ? 'Pause' : 'Resume', onclick: () => toggleAgent(a.id) }),
+        h('button', { class: 'btn', style: { marginLeft: '4px' }, text: 'Kill', onclick: () => killAgent(a.id) })
+      ])
+    ]);
+    tbody.appendChild(tr);
+  });
+  const badge = document.getElementById('crewBadge');
+  if (badge) badge.textContent = String(state.agents.filter((a) => a.status === 'running').length);
+}
+
+function toggleAgent(id) {
+  const a = state.agents.find((x) => x.id === id);
+  if (!a) return;
+  a.status = a.status === 'running' ? 'paused' : 'running';
+  a.cpu = a.status === 'running' ? 24 : 0;
+  addEvidence(a.name, 'Agent ' + a.status, 'ok');
+  renderCrew();
+}
+
+function killAgent(id) {
+  const idx = state.agents.findIndex((x) => x.id === id);
+  if (idx < 0) return;
+  const a = state.agents[idx];
+  addEvidence(a.name, 'Agent killed', 'err');
+  state.agents.splice(idx, 1);
+  renderCrew();
+}
+
+/* ── Crew Logs ─────────────────────────────────────────────────────── */
+function renderCrewLogs() {
+  const box = document.getElementById('crewLogs');
+  if (!box) return;
+  clear(box);
+  const logs = [
+    { t:'14:32:01', level:'ok',   msg:'Researcher-01: compiled market analysis report' },
+    { t:'14:28:45', level:'ok',   msg:'Coder-03: refactored authentication module' },
+    { t:'14:15:22', level:'acc',  msg:'Reviewer-02: started code review for PR #142' },
+    { t:'13:58:10', level:'ok',   msg:'Planner-01: generated sprint roadmap' },
+    { t:'13:42:33', level:'acc',  msg:'Researcher-01: searching documentation' },
+    { t:'13:30:15', level:'warn', msg:'Reviewer-02: paused by user' },
+    { t:'13:15:00', level:'ok',   msg:'System: all agents healthy' }
+  ];
+  logs.forEach((l, idx) => {
+    box.appendChild(h('span', { class: 'dim', text: l.t }));
+    box.appendChild(document.createTextNode('  '));
+    box.appendChild(h('span', { class: l.level, text: '[' + l.level.toUpperCase().padEnd(4) + ']' }));
+    box.appendChild(document.createTextNode('  ' + l.msg + (idx < logs.length - 1 ? '\n' : '')));
+  });
+}
+
+/* ── Workspaces ────────────────────────────────────────────────────── */
+function renderWorkspaces() {
+  const grid = document.getElementById('wsGrid');
+  if (!grid) return;
+  clear(grid);
+  state.workspaces.forEach((w) => {
+    const card = h('div', { class: 'card' }, [
+      h('div', { style: { display: 'flex', alignItems: 'flex-start', justifyContent: 'space-between', marginBottom: '10px' } }, [
+        h('div', null, [
+          h('h3', { style: { margin: '0' }, text: w.name }),
+          h('div', { class: 'mono', style: { fontSize: '10px', color: 'var(--over)', marginTop: '2px' }, text: w.updated })
+        ]),
+        w.active ? h('span', { class: 'badge ok' }, [h('i'), 'active']) : h('span', { class: 'badge info', text: 'idle' })
+      ]),
+      h('div', { class: 'grid', style: { gridTemplateColumns: '1fr 1fr 1fr', gap: '8px', marginBottom: '12px' } }, [
+        h('div', null, [h('div', { class: 'mono', style: { fontSize: '16px' }, text: w.agents }), h('div', { class: 'metric-label', text: 'agents' })]),
+        h('div', null, [h('div', { class: 'mono', style: { fontSize: '16px' }, text: w.files }), h('div', { class: 'metric-label', text: 'files' })]),
+        h('div', null, [h('div', { class: 'mono', style: { fontSize: '16px', color: 'var(--green)' }, text: w.active ? 'Live' : 'Idle' }), h('div', { class: 'metric-label', text: 'status' })])
+      ]),
+      h('div', { style: { display: 'flex', gap: '6px' } }, [
+        h('button', { class: 'btn primary', style: { flex: '1' }, text: 'Open', onclick: () => {
+          state.workspaces.forEach((x) => { x.active = (x.name === w.name); });
+          addEvidence('workspaces', 'Opened ' + w.name, 'ok');
+          renderWorkspaces();
+        } }),
+        h('button', { class: 'btn', text: 'Fork', onclick: () => {
+          state.workspaces.push({ ...w, name: w.name + ' Copy', active: false, updated: 'just now' });
+          addEvidence('workspaces', 'Forked ' + w.name, 'ok');
+          renderWorkspaces();
+        } }),
+        h('button', { class: 'btn', text: 'Export', onclick: () => {
+          addEvidence('workspaces', 'Exported ' + w.name, 'ok');
+        } })
+      ])
+    ]);
+    grid.appendChild(card);
+  });
+}
+
+/* ── Models ────────────────────────────────────────────────────────── */
+function renderModels() {
+  const grid = document.getElementById('modelsGrid');
+  if (!grid) return;
+  clear(grid);
+  state.models.forEach((m) => {
+    const actions = m.loaded
+      ? [
+          h('span', { class: 'badge ok', style: { flex: '1', justifyContent: 'center' } }, [h('i'), 'loaded']),
+          h('button', { class: 'btn', text: 'Unload', onclick: () => { m.loaded = false; addEvidence('models', m.name + ' unloaded', 'ok'); renderModels(); } })
+        ]
+      : [
+          h('button', { class: 'btn primary', style: { flex: '1' }, text: 'Load', onclick: () => { m.loaded = true; addEvidence('models', m.name + ' loaded', 'ok'); renderModels(); } })
+        ];
+    const card = h('div', { class: 'card' }, [
+      h('div', { style: { display: 'flex', alignItems: 'center', gap: '10px', marginBottom: '10px' } }, [
+        h('div', { style: { width: '36px', height: '36px', borderRadius: '8px', background: 'linear-gradient(135deg,var(--deep),var(--mauve))', display: 'grid', placeItems: 'center', color: '#fff', fontSize: '16px' }, text: '◈' }),
+        h('div', { style: { flex: '1', minWidth: '0' } }, [
+          h('h3', { style: { margin: '0' }, text: m.name }),
+          h('div', { style: { fontSize: '11px', color: 'var(--dim)' }, text: m.provider })
+        ])
+      ]),
+      h('div', { style: { display: 'flex', gap: '10px', fontSize: '11px', color: 'var(--dim)', marginBottom: '10px' } }, [
+        h('span', { class: 'mono', text: m.params }),
+        ' · ',
+        h('span', { class: 'mono', text: m.ctx }),
+        h('span', { class: 'badge ' + (m.gpu ? 'info' : 'warn'), text: m.gpu ? 'GPU' : 'CPU' })
+      ]),
+      h('div', { style: { display: 'flex', gap: '6px' } }, actions)
+    ]);
+    grid.appendChild(card);
+  });
+}
+
+/* ── Evidence (SHA-256 chained) ────────────────────────────────────── */
+async function addEvidence(agent, action, status) {
+  const st = status || 'ok';
+  const time = new Date().toLocaleTimeString([], { hour12: false });
+  const hash = await sha256Short(state.prevHash + '|' + time + '|' + agent + '|' + action + '|' + st);
+  state.prevHash = hash;
+  state.evidence.unshift({ time, agent, action, status: st, hash });
+  if (state.evidence.length > 50) state.evidence.pop();
+  renderEvidence();
+}
+
+function renderEvidence() {
+  const tbody = document.getElementById('evidenceBody');
+  if (!tbody) return;
+  clear(tbody);
+  if (!state.evidence.length) {
+    tbody.appendChild(h('tr', null, h('td', { colspan: '5', style: { textAlign: 'center', color: 'var(--dim)', padding: '24px' }, text: 'No evidence yet. Actions will appear here.' })));
+  } else {
+    state.evidence.forEach((e) => {
+      tbody.appendChild(h('tr', null, [
+        h('td', { class: 'mono', text: e.time }),
+        h('td', { text: e.agent }),
+        h('td', { text: e.action }),
+        h('td', null, h('span', { class: 'badge ' + e.status }, [h('i'), e.status === 'ok' ? 'complete' : e.status])),
+        h('td', { class: 'mono', style: { color: 'var(--over)' }, text: e.hash })
+      ]));
+    });
+  }
+  const evBadge = document.getElementById('evBadge');
+  if (evBadge) evBadge.textContent = String(state.evidence.length);
+}
+
+function exportEvidence() {
+  const data = JSON.stringify(state.evidence, null, 2);
+  const blob = new Blob([data], { type: 'application/json' });
+  const url = URL.createObjectURL(blob);
+  const a = document.createElement('a');
+  a.href = url;
+  a.download = 'kiro-evidence.json';
+  a.click();
+  URL.revokeObjectURL(url);
+  addEvidence('system', 'Evidence exported', 'ok');
+}
+
+const exportBtn = document.getElementById('exportEvidenceBtn');
+if (exportBtn) exportBtn.addEventListener('click', exportEvidence);
+
+/* ── Receipts ──────────────────────────────────────────────────────── */
+function renderReceipts() {
+  const grid = document.getElementById('receiptGrid');
+  if (!grid) return;
+  clear(grid);
+  state.receipts.forEach((r) => {
+    const artNodes = [h('b', { style: { color: 'var(--text)' }, text: 'Artifacts:' }), ' '];
+    r.artifacts.forEach((a) => artNodes.push(h('span', { class: 'badge info', style: { marginLeft: '4px' }, text: a })));
+    const card = h('div', { class: 'card' }, [
+      h('div', { style: { display: 'flex', alignItems: 'flex-start', justifyContent: 'space-between', marginBottom: '10px' } }, [
+        h('div', { style: { flex: '1', minWidth: '0' } }, [
+          h('h3', { style: { margin: '0', fontSize: '13px' }, text: r.problem }),
+          h('div', { class: 'mono', style: { fontSize: '10px', color: 'var(--over)', marginTop: '2px' }, text: r.agent })
+        ]),
+        h('span', { class: 'badge ok' }, [h('i'), 'verified'])
+      ]),
+      h('div', { style: { fontSize: '12px', color: 'var(--dim)', marginBottom: '10px' } }, [
+        h('b', { style: { color: 'var(--text)' }, text: 'Solution:' }), ' ', r.solution
+      ]),
+      h('div', { style: { fontSize: '11px', color: 'var(--dim)', marginBottom: '10px' } }, artNodes),
+      h('div', { style: { display: 'flex', alignItems: 'center', justifyContent: 'space-between', paddingTop: '10px', borderTop: '1px solid var(--line)' } }, [
+        h('span', { class: 'mono', style: { fontSize: '10px', color: 'var(--over)' }, text: 'Hash: ' + r.hash }),
+        h('button', { class: 'btn', text: 'View Details →', onclick: () => addEvidence('receipt', 'Inspected ' + r.hash, 'ok') })
+      ])
+    ]);
+    grid.appendChild(card);
+  });
+}
+
+/* ── Seed initial evidence from live /boot-status ──────────────────── */
+async function seedFromBootStatus() {
+  try {
+    const res = await fetch('/boot-status', { cache: 'no-store' });
+    if (!res.ok) return;
+    const data = await res.json();
+    for (const [svc, ok] of Object.entries(data.services || {})) {
+      await addEvidence('boot', svc + ' ' + (ok ? 'ready' : 'failed'), ok ? 'ok' : 'err');
+    }
+  } catch (e) {
+    await addEvidence('boot', 'Offline preview mode (/boot-status unreachable)', 'warn');
+  }
+}
+
+/* ── Init ──────────────────────────────────────────────────────────── */
+renderCrew();
+renderCrewLogs();
+renderWorkspaces();
+renderModels();
+renderEvidence();
+renderReceipts();
+seedFromBootStatus();
+</script>
+</body>
+</html>

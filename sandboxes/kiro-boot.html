@@ -1,0 +1,490 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>KIRO OS — boot</title>
+<meta name="description" content="KIRO OS v3.0 — KIRO-native boot experience. Real readiness probes for KIRO OS Core, Worker, Event Stream, Kiro Runtime, Kiro Evidence, Kiro Receipt, KIRO Crew, and Kiro Workspace. When all services are ready, enter the KIRO OS Workspace.">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=IBM+Plex+Mono:wght@400;500;600&family=IBM+Plex+Sans:wght@400;500;600;700&display=swap" rel="stylesheet">
+<style>
+:root{
+  --bg:#06030c; --panel:#0b0716; --card:#0e0a1a;
+  --line:rgba(200,180,255,.12); --line-2:rgba(200,180,255,.2);
+  --text:#ece7f8; --dim:#a99dc6; --over:#6d6190;
+  --mauve:#a878ff; --deep:#7c3aed; --magenta:#e879f9;
+  --green:#77e0a6; --amber:#ffcf6b; --teal:#5fe0d4; --red:#ff6f9d;
+  --sans:"IBM Plex Sans",ui-sans-serif,system-ui,-apple-system,"Segoe UI",sans-serif;
+  --mono:"IBM Plex Mono",ui-monospace,"SF Mono",Menlo,Consolas,monospace;
+}
+*{box-sizing:border-box}
+html,body{height:100%}
+body{
+  margin:0;background:var(--bg);color:var(--text);font-family:var(--sans);
+  font-size:14px;line-height:1.55;-webkit-font-smoothing:antialiased;overflow:hidden;
+}
+body::before{
+  content:"";position:fixed;inset:0;pointer-events:none;z-index:0;
+  background:
+    radial-gradient(900px 520px at 16% -14%, rgba(124,58,237,.42), transparent 66%),
+    radial-gradient(760px 460px at 94% -6%, rgba(232,121,249,.20), transparent 68%),
+    radial-gradient(900px 560px at 50% 118%, rgba(96,60,225,.24), transparent 70%),
+    radial-gradient(460px 340px at -6% 50%, rgba(74,96,230,.16), transparent 72%);
+}
+body::after{
+  content:"";position:fixed;inset:0;pointer-events:none;z-index:0;opacity:.32;
+  background-image:
+    radial-gradient(1.4px 1.4px at 22px 34px, rgba(255,255,255,.95), transparent 60%),
+    radial-gradient(1.1px 1.1px at 128px 92px, rgba(226,206,255,.85), transparent 60%),
+    radial-gradient(1px 1px at 74px 158px, rgba(255,255,255,.7), transparent 60%);
+  background-size:196px 196px, 268px 268px, 324px 324px;
+}
+.wrap{position:relative;z-index:1;height:100vh;display:grid;grid-template-rows:auto 1fr auto;
+  padding:18px clamp(16px,3vw,40px) 16px;gap:14px;max-width:1500px;margin:0 auto}
+
+/* header */
+.top{display:flex;align-items:center;gap:14px;min-width:0}
+.brand{display:flex;align-items:center;gap:10px;font-size:15px;font-weight:600;letter-spacing:-.01em}
+.brand svg{width:22px;height:22px;filter:drop-shadow(0 0 9px rgba(168,120,255,.6))}
+.brand b{color:var(--mauve)}
+.brand-sub{font-family:var(--mono);font-size:9px;letter-spacing:.16em;text-transform:uppercase;color:var(--over);
+  margin-left:6px;padding-left:12px;border-left:1px solid var(--line-2)}
+.top .right{margin-left:auto;display:flex;align-items:center;gap:12px;flex:none}
+.clock{font-family:var(--mono);font-size:11.5px;color:var(--dim);letter-spacing:.04em}
+.clock b{color:var(--text);font-weight:500}
+.status{display:inline-flex;align-items:center;gap:7px;height:24px;padding:0 10px;border-radius:99px;
+  background:rgba(33,24,56,.6);border:1px solid var(--line);font-family:var(--mono);font-size:10px;
+  letter-spacing:.12em;text-transform:uppercase;color:var(--dim)}
+.status i{width:6px;height:6px;border-radius:50%;background:var(--mauve);animation:pulse 1.8s ease-out infinite}
+@keyframes pulse{0%{box-shadow:0 0 0 0 rgba(168,120,255,.55)}70%{box-shadow:0 0 0 6px rgba(168,120,255,0)}100%{box-shadow:0 0 0 0 rgba(168,120,255,0)}}
+body.ready .status i{background:var(--green);animation:none}
+body.ready .status{color:#cfeee0;border-color:rgba(119,224,166,.3)}
+
+/* hero */
+.hero{display:flex;align-items:flex-end;gap:22px;flex-wrap:wrap}
+.hero h1{margin:0;font-size:clamp(20px,2.4vw,28px);letter-spacing:-.025em;font-weight:600;line-height:1.2}
+.hero h1 em{font-style:normal;color:var(--mauve)}
+.hero p{margin:6px 0 0;color:var(--dim);font-size:12.5px;max-width:66ch}
+.hero .cta{margin-left:auto;display:flex;align-items:center;gap:12px;opacity:0;transform:translateY(6px);pointer-events:none;
+  transition:opacity .5s ease,transform .5s ease}
+body.ready .hero .cta{opacity:1;transform:none;pointer-events:auto}
+.cta .keycap{
+  font-family:var(--mono);font-size:10.5px;letter-spacing:.14em;text-transform:uppercase;color:var(--dim);
+  border:1px solid var(--line-2);border-radius:6px;padding:5px 9px;background:rgba(23,16,41,.6);
+}
+.enter{
+  font-family:inherit;font-size:12.5px;font-weight:500;color:#f6f0ff;cursor:pointer;
+  border:1px solid rgba(168,120,255,.5);background:linear-gradient(180deg,rgba(168,120,255,.28),rgba(124,58,237,.22));
+  border-radius:8px;padding:9px 16px;transition:.16s;
+}
+.enter:hover{background:linear-gradient(180deg,rgba(168,120,255,.42),rgba(124,58,237,.32));border-color:rgba(200,168,255,.75)}
+
+/* main grid */
+.grid{display:grid;grid-template-columns:minmax(0,1.55fr) minmax(0,1fr);gap:16px;min-height:0}
+@media (max-width:1000px){.grid{grid-template-columns:1fr;grid-template-rows:minmax(0,1fr) auto}}
+
+/* terminal */
+.term{
+  display:flex;flex-direction:column;min-height:0;overflow:hidden;border-radius:14px;
+  border:1px solid var(--line-2);background:linear-gradient(180deg,#0c0818,#07040d);
+  box-shadow:0 34px 70px -34px #000, inset 0 1px 0 rgba(255,255,255,.035);
+  transition:opacity .5s ease;
+}
+body.ready .term{opacity:.9}
+.term-bar{
+  display:flex;align-items:center;gap:7px;height:34px;padding:0 12px;flex:none;
+  background:linear-gradient(180deg,#343440,#2a2a33);border-bottom:1px solid rgba(0,0,0,.5);
+}
+.dot{width:11px;height:11px;border-radius:50%;display:block}
+.dot.r{background:#ff5f57}.dot.y{background:#febc2e}.dot.g{background:#28c840}
+.term-title{margin:0 auto;font-family:var(--mono);font-size:10.5px;color:rgba(255,255,255,.42);transform:translateX(-14px)}
+.term-tag{font-family:var(--mono);font-size:9.5px;letter-spacing:.1em;text-transform:uppercase;color:rgba(255,255,255,.3)}
+.term-body{
+  flex:1;min-height:0;overflow-y:auto;padding:16px 18px 20px;
+  font-family:var(--mono);font-size:12.2px;line-height:1.72;
+  scrollbar-width:thin;scrollbar-color:rgba(168,120,255,.3) transparent;
+}
+.term-body::-webkit-scrollbar{width:8px}
+.term-body::-webkit-scrollbar-thumb{background:rgba(168,120,255,.22);border-radius:8px}
+.l{white-space:pre-wrap;word-break:break-word}
+.l.art{color:#bda8ff;text-shadow:0 0 14px rgba(168,120,255,.4);line-height:1.14;font-size:11.5px}
+.l.cmd{color:#f4eefe}
+.l.cmd .pr{color:var(--teal)}
+.l.dim{color:#8d81ad}
+.l.ok{color:var(--green)}
+.l.warn{color:var(--amber)}
+.l.acc{color:var(--mauve)}
+.cur{color:var(--mauve);animation:blink 1.05s steps(1) infinite}
+@keyframes blink{0%,50%{opacity:1}50.01%,100%{opacity:0}}
+
+/* panel */
+.panel{
+  display:flex;flex-direction:column;gap:14px;min-height:0;padding:18px 18px 16px;border-radius:14px;
+  border:1px solid var(--line);background:linear-gradient(180deg,rgba(20,12,38,.8),rgba(10,6,20,.75));
+  backdrop-filter:blur(4px);
+}
+.pct{display:flex;align-items:baseline;gap:2px;font-family:var(--mono);font-size:46px;line-height:1;font-weight:500;letter-spacing:-.03em}
+.pct span{font-size:15px;color:var(--over);letter-spacing:0}
+.phase{font-family:var(--mono);font-size:10px;letter-spacing:.2em;text-transform:uppercase;color:var(--mauve);margin-top:-2px}
+.bar{height:6px;border-radius:99px;background:rgba(200,180,255,.1);overflow:hidden}
+.bar i{display:block;height:100%;width:0;border-radius:99px;
+  background:linear-gradient(90deg,#7c3aed,#a878ff 55%,#e879f9);transition:width .75s cubic-bezier(.3,.8,.3,1)}
+.dots{display:flex;gap:5px}
+.dots span{flex:1;height:3px;border-radius:2px;background:rgba(200,180,255,.14);transition:background .4s ease}
+.dots span.on{background:var(--mauve)}
+.dots span.now{background:var(--magenta)}
+.checks{list-style:none;margin:0;padding:0;display:flex;flex-direction:column;gap:1px;overflow-y:auto;min-height:0}
+.checks li{
+  display:flex;align-items:center;gap:9px;font-family:var(--mono);font-size:11px;color:var(--over);
+  padding:4px 0;
+}
+.checks li .bx{
+  width:13px;height:13px;flex:none;border-radius:3px;border:1px solid rgba(200,180,255,.22);
+  display:grid;place-items:center;font-size:9px;color:transparent;
+}
+.checks li.on{color:var(--text)}
+.checks li.on .bx{background:rgba(119,224,166,.16);border-color:rgba(119,224,166,.5);color:var(--green)}
+.checks li.now{color:var(--dim)}
+.checks li.now .bx{border-color:var(--mauve)}
+.meta{display:flex;flex-wrap:wrap;gap:6px;margin-top:auto;padding-top:10px;border-top:1px solid var(--line)}
+.chip{font-family:var(--mono);font-size:9.5px;letter-spacing:.06em;color:var(--dim);
+  border:1px solid var(--line);border-radius:4px;padding:2px 6px;background:rgba(23,16,41,.5)}
+
+/* footer */
+.foot{display:flex;align-items:center;gap:14px;font-family:var(--mono);font-size:10.5px;color:var(--over);flex-wrap:wrap}
+.foot .k{display:flex;align-items:center;gap:6px}
+.foot .k b{color:var(--dim);font-weight:500}
+.foot .r{margin-left:auto;display:flex;gap:14px}
+.hint{color:var(--dim)}
+body.ready .hint{color:var(--green)}
+
+/* enter transition */
+.fade{position:fixed;inset:0;z-index:50;background:#040209;opacity:0;pointer-events:none;transition:opacity .5s ease}
+body.entering .fade{opacity:1}
+.notice{
+  position:fixed;left:50%;bottom:22px;transform:translate(-50%,10px);z-index:60;opacity:0;pointer-events:none;
+  background:rgba(23,16,41,.96);border:1px solid rgba(255,207,107,.35);border-radius:8px;padding:9px 13px;
+  font-family:var(--mono);font-size:11px;color:var(--amber);transition:.3s;max-width:92vw;
+}
+body.no-workspace .notice{opacity:1;transform:translate(-50%,0)}
+@media (max-width:1000px){
+  .brand-sub{display:none}
+  .term-body{height:44vh}
+  .hero .cta{margin-left:0}
+}
+@media (max-width:620px){
+  .wrap{padding:12px 12px 12px;gap:10px}
+  .pct{font-size:34px}
+  .checks{max-height:160px}
+  .term-body{height:38vh;font-size:11px}
+  .foot .k:nth-child(2){display:none}
+}
+@media (prefers-reduced-motion:reduce){*{animation-duration:.001ms!important;transition-duration:.001ms!important}}
+</style>
+</head>
+<body>
+
+<div class="wrap">
+  <header class="top">
+    <div class="brand">
+      <svg viewBox="0 0 32 32" aria-hidden="true"><path fill="#f2ecff" d="M16 2.4c-6.9 0-11.4 4.9-11.4 11.4v13.9c0 1 1.1 1.5 1.9 1l3-2.2 3 2.2c.4.3 1 .3 1.4 0l3-2.2 3 2.2c.4.3 1 .3 1.4 0l1.6-1.2c.8-.5 1.9 0 1.9 1v-14.7C27.4 7.3 22.9 2.4 16 2.4z"/><ellipse cx="12.4" cy="13.6" rx="1.5" ry="2.3" fill="#0a0614"/><ellipse cx="19.6" cy="13.6" rx="1.5" ry="2.3" fill="#0a0614"/></svg>
+      <span>KIRO<b>OS</b></span>
+      <span class="brand-sub">KIRO OS v3.0 · Workspace Boot</span>
+    </div>
+    <div class="right">
+      <span class="clock"><b id="elapsed">00:00</b> / <span id="total">00:50</span></span>
+      <span class="status"><i></i><span id="statusText">allocating</span></span>
+    </div>
+  </header>
+
+  <main style="display:flex;flex-direction:column;gap:14px;min-height:0">
+    <section class="hero">
+      <div>
+        <h1>Booting <em>KIRO OS</em></h1>
+        <p>Real readiness probes for KIRO OS Core, Worker, Event Stream, Kiro Runtime, Kiro Evidence, Kiro Receipt, KIRO Crew, and Kiro Workspace — then handed to you.</p>
+      </div>
+      <div class="cta">
+        <span class="keycap">press any key</span>
+        <button class="enter" id="enterBtn">Enter KIRO OS Workspace →</button>
+      </div>
+    </section>
+
+    <div class="grid">
+      <section class="term">
+        <div class="term-bar">
+          <i class="dot r"></i><i class="dot y"></i><i class="dot g"></i>
+          <span class="term-title">kiro-os boot — readiness probes</span>
+          <span class="term-tag">session-01</span>
+        </div>
+        <div class="term-body" id="log" aria-live="polite"></div>
+      </section>
+
+      <aside class="panel">
+        <div class="pct"><b id="pct">0</b><span>%</span></div>
+        <div class="phase" id="phase">preflight</div>
+        <div class="bar"><i id="barFill"></i></div>
+        <div class="dots" id="dots"></div>
+        <ul class="checks" id="checks"></ul>
+        <div class="meta">
+          <span class="chip">ap-south-1</span>
+          <span class="chip">pod-2</span>
+          <span class="chip">4 vCPU</span>
+          <span class="chip">8 GiB</span>
+          <span class="chip" id="isoChip">isolated</span>
+        </div>
+      </aside>
+    </div>
+  </main>
+
+  <footer class="foot">
+    <span class="k"><b id="footState">preflight checks</b></span>
+    <span class="k" id="footSub">real readiness probes · 8 services</span>
+    <span class="r"><span class="hint" id="hint">please wait — press any key when ready</span></span>
+  </footer>
+</div>
+
+<div class="fade"></div>
+<div class="notice" id="notice">KIRO-OS-standalone.html was not found next to this file — put both in the same folder to launch the workspace.</div>
+
+<script>
+/* v3.0 boot — real readiness probes (PENDING → PROBING → READY/FAILED).
+ * Each row hits a real endpoint and reports the actual result.
+ * Boot completes when all probes resolve, ~2-4 seconds total.
+ */
+
+const CHECKS = [
+  { key: 'core',       label: 'KIRO OS Core' },
+  { key: 'worker',     label: 'KIRO OS Worker' },
+  { key: 'events',     label: 'KIRO OS Event Stream' },
+  { key: 'runtime',    label: 'Kiro Runtime' },
+  { key: 'evidence',   label: 'Kiro Evidence' },
+  { key: 'receipt',    label: 'Kiro Receipt' },
+  { key: 'crew',       label: 'KIRO Crew' },
+  { key: 'workspace',  label: 'Kiro Workspace' },
+];
+
+const PHASES = ['preflight', 'core', 'worker', 'events', 'runtime', 'evidence', 'receipt', 'crew', 'workspace', 'ready'];
+
+const logEl = document.getElementById('log');
+const pctEl = document.getElementById('pct');
+const barEl = document.getElementById('barFill');
+const phaseEl = document.getElementById('phase');
+const dotsEl = document.getElementById('dots');
+const checksEl = document.getElementById('checks');
+const elapsedEl = document.getElementById('elapsed');
+const totalEl = document.getElementById('total');
+const hintEl = document.getElementById('hint');
+const footState = document.getElementById('footState');
+const statusText = document.getElementById('statusText');
+
+const fmt = (ms) => {
+  const s = Math.max(0, Math.floor(ms / 1000));
+  return String(Math.floor(s / 60)).padStart(2, '0') + ':' + String(s % 60).padStart(2, '0');
+};
+totalEl.textContent = '00:05';
+
+/* build checklist + phase dots */
+CHECKS.forEach((c, i) => {
+  const li = document.createElement('li');
+  li.dataset.i = i;
+  const bx = document.createElement('span'); bx.className = 'bx'; bx.textContent = '✓';
+  const sp = document.createElement('span'); sp.textContent = c.label;
+  li.append(bx, sp);
+  checksEl.appendChild(li);
+});
+PHASES.forEach(() => dotsEl.appendChild(document.createElement('span')));
+
+let ready = false, entering = false;
+const t0 = performance.now();
+const clock = setInterval(() => {
+  elapsedEl.textContent = fmt(performance.now() - t0);
+}, 100);
+
+function line(cls, text) {
+  const d = document.createElement('div');
+  d.className = 'l ' + cls;
+  if (text !== undefined) d.textContent = text;
+  logEl.appendChild(d);
+  logEl.scrollTop = logEl.scrollHeight;
+  return d;
+}
+
+function setProgress(p) {
+  pctEl.textContent = Math.round(p);
+  barEl.style.width = p + '%';
+}
+
+function setPhaseIdx(n) {
+  phaseEl.textContent = PHASES[n] || 'handshake';
+  Array.from(dotsEl.children).forEach((d, i) => {
+    d.classList.toggle('on', i < n);
+    d.classList.toggle('now', i === n);
+  });
+}
+
+function setCheckState(i, state) {
+  const li = checksEl.querySelector('li[data-i="' + i + '"]');
+  if (!li) return;
+  li.classList.remove('on', 'now');
+  const bx = li.querySelector('.bx');
+  if (state === 'READY') { li.classList.add('on'); bx.textContent = '✓'; bx.style.color = 'var(--green)'; bx.style.borderColor = 'rgba(119,224,166,.5)'; bx.style.background = 'rgba(119,224,166,.16)'; }
+  else if (state === 'FAILED') { li.classList.add('on'); bx.textContent = '✗'; bx.style.color = 'var(--red)'; bx.style.borderColor = 'rgba(255,111,157,.5)'; bx.style.background = 'rgba(255,111,157,.16)'; }
+  else if (state === 'PROBING') { li.classList.add('now'); bx.textContent = '•'; bx.style.color = 'var(--mauve)'; bx.style.borderColor = 'var(--mauve)'; bx.style.background = 'transparent'; }
+  else { bx.textContent = ''; bx.style.color = 'transparent'; bx.style.borderColor = 'rgba(200,180,255,.22)'; bx.style.background = 'transparent'; }
+}
+
+function setStatus(text) { statusText.textContent = text; }
+function setFoot(text) { footState.textContent = text; }
+function setHint(text) { hintEl.textContent = text; }
+function sleep(ms) { return new Promise((r) => setTimeout(r, ms)); }
+
+/* ---- the actual probe ----
+ * v3.0: probes the public /boot-status endpoint, which returns ONLY readiness
+ * booleans (no counts, no PIDs, no secrets). This keeps the boot screen honest
+ * about real service state without requiring a bearer token in the browser.
+ * Each check row goes PENDING → PROBING → READY/FAILED based on the boolean. */
+async function fetchBootStatus() {
+  /* When served at /sandboxes/kiro-boot.html, /boot-status is at ../boot-status.
+   * When served at / (root), it's at /boot-status. */
+  const url = (window.location.pathname.includes('/sandboxes/')) ? '../boot-status' : '/boot-status';
+  const ctrl = new AbortController();
+  const to = setTimeout(() => ctrl.abort(), 2500);
+  try {
+    const res = await fetch(url, { method: 'GET', cache: 'no-store', signal: ctrl.signal });
+    clearTimeout(to);
+    if (!res.ok) return null;
+    return await res.json();
+  } catch (e) {
+    clearTimeout(to);
+    return null;
+  }
+}
+
+function detailForCheck(key, data) {
+  if (!data || !data.services) return '';
+  if (key === 'core' || key === 'worker' || key === 'events') {
+    return 'v' + (data.version || '?');
+  }
+  if (key === 'runtime' || key === 'workspace') {
+    return (data.detail && data.detail.runtimeSurfaces) ? data.detail.runtimeSurfaces + ' surfaces' : 'ready';
+  }
+  if (key === 'evidence' || key === 'receipt') {
+    return data.services[key] ? 'verified' : 'broken';
+  }
+  if (key === 'crew') {
+    return data.services[key] ? 'agents ready' : 'no crew';
+  }
+  return '';
+}
+
+async function run() {
+  line('art', '  KIRO OS · v3.0 — KIRO-native boot');
+  line('dim', '  Real readiness probes — hitting public /boot-status endpoint.');
+  line('');
+  line('cmd', 'kiro-os boot');
+  line('dim', '  → probing ' + CHECKS.length + ' services...');
+  line('');
+
+  setPhaseIdx(0);
+  setProgress(5);
+  setStatus('preflight');
+  setFoot('KIRO OS Launcher — preflight checks');
+
+  /* mark all rows PROBING first */
+  for (let i = 0; i < CHECKS.length; i++) setCheckState(i, 'PROBING');
+
+  /* single fetch to the public /boot-status endpoint */
+  const started = performance.now();
+  const data = await fetchBootStatus();
+  const ms = Math.round(performance.now() - started);
+
+  let okCount = 0, failCount = 0;
+  if (!data || !data.services) {
+    /* the whole server is down — every row FAILED */
+    line('warn', '  ✗ /boot-status unreachable — backend not running');
+    line('dim', '    Run `kiro-os boot` from the project root, then refresh this page.');
+    for (let i = 0; i < CHECKS.length; i++) {
+      setCheckState(i, 'FAILED');
+      failCount++;
+      setPhaseIdx(i + 1);
+      setProgress(5 + Math.round(((i + 1) / CHECKS.length) * 90));
+      await sleep(60);
+    }
+  } else {
+    /* each check row resolves from the boolean */
+    for (let i = 0; i < CHECKS.length; i++) {
+      const c = CHECKS[i];
+      setPhaseIdx(i + 1);
+      setStatus(c.key);
+      setFoot('probing ' + c.label);
+      const isReady = !!(data.services[c.key]);
+      const detail = detailForCheck(c.key, data);
+      if (isReady) {
+        okCount++;
+        line('ok', '  [READY]   ' + c.label + (detail ? ' — ' + detail : ''));
+        setCheckState(i, 'READY');
+      } else {
+        failCount++;
+        line('warn', '  [FAILED]  ' + c.label + (detail ? ' — ' + detail : ''));
+        setCheckState(i, 'FAILED');
+      }
+      setProgress(5 + Math.round(((i + 1) / CHECKS.length) * 90));
+      await sleep(90);
+    }
+    line('dim', '  /boot-status responded in ' + ms + 'ms');
+  }
+
+  setPhaseIdx(PHASES.length - 1);
+  setProgress(100);
+  line('');
+  if (failCount === 0) {
+    line('ok', '  ✓ all ' + okCount + ' services ready');
+    setStatus('ready');
+    setFoot('KIRO OS booted — all systems ready');
+    setHint('press any key to enter the workspace');
+    document.body.classList.add('ready');
+    ready = true;
+  } else {
+    line('warn', '  ⚠ ' + okCount + ' ready, ' + failCount + ' failed — entering standalone mode');
+    setStatus('degraded');
+    setFoot('KIRO OS booted in degraded mode');
+    setHint('press any key to enter the workspace (some services failed)');
+    document.body.classList.add('ready');
+    ready = true;
+  }
+  line('');
+  line('dim', '  → Kiro Launchpad · KIRO Crew · Kiro Gate · Kiro Runtime');
+  line('dim', '  → Kiro Evidence · Kiro Receipt · Kiro Connect · Kiro Terminal');
+}
+
+/* enter gate — nothing happens until the probes have finished */
+function enter() {
+  if (!ready || entering) return;
+  entering = true;
+  document.body.classList.add('entering');
+  setTimeout(async () => {
+    try {
+      const r = await fetch('KIRO-OS-standalone.html', { method: 'HEAD', cache: 'no-store' });
+      if (r.ok) { window.location.href = 'KIRO-OS-standalone.html'; return; }
+      document.body.classList.remove('entering');
+      document.body.classList.add('no-workspace');
+      entering = false;
+      setTimeout(() => document.body.classList.remove('no-workspace'), 6000);
+    } catch (e) {
+      window.location.href = 'KIRO-OS-standalone.html';
+    }
+  }, 420);
+}
+
+document.addEventListener('keydown', (e) => {
+  if (e.key === 'Escape') return;
+  enter();
+});
+document.addEventListener('click', enter);
+document.getElementById('enterBtn').addEventListener('click', (e) => { e.stopPropagation(); enter(); });
+
+run();
+</script>
+</body>
+</html>

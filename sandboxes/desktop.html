@@ -1,0 +1,574 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8" />
+<meta name="viewport" content="width=device-width, initial-scale=1.0" />
+<title>KIRO OS v3.0 — Desktop</title>
+<style>
+:root {
+  --bg: #070510;
+  --panel: rgba(22, 16, 36, 0.86);
+  --panel-solid: #120d1f;
+  --border: rgba(200, 180, 255, 0.16);
+  --text: #ece7f8;
+  --muted: #a99dc6;
+  --accent: #a878ff;
+  --green: #77e0a6;
+  --amber: #ffcf6b;
+  --red: #ff6f9d;
+}
+body[data-theme="light"] {
+  --bg: #ede9fe;
+  --panel: rgba(255, 255, 255, 0.88);
+  --panel-solid: #ffffff;
+  --border: rgba(90, 40, 180, 0.18);
+  --text: #1b1233;
+  --muted: #5b4b7a;
+}
+* { box-sizing: border-box; margin: 0; padding: 0; }
+html, body { height: 100%; width: 100%; overflow: hidden; background: var(--bg); color: var(--text); font-family: -apple-system, BlinkMacSystemFont, "Inter", "Segoe UI", sans-serif; }
+.mono { font-family: ui-monospace, SFMono-Regular, Menlo, Consolas, monospace; }
+.glass { background: var(--panel); backdrop-filter: blur(18px); -webkit-backdrop-filter: blur(18px); border: 1px solid var(--border); }
+.hidden { display: none !important; }
+#boot { position: fixed; inset: 0; z-index: 9999; background: #06030c; color: #ece7f8; display: flex; align-items: center; justify-content: center; padding: 20px; transition: opacity .5s ease; }
+.boot-card { width: min(640px, 100%); background: #0b0716; border: 1px solid rgba(200,180,255,.22); border-radius: 16px; padding: 24px; }
+.boot-bar-wrap { height: 6px; background: rgba(255,255,255,.08); border-radius: 99px; overflow: hidden; margin: 12px 0; }
+.boot-bar { height: 100%; width: 0; background: linear-gradient(90deg, #7c3aed, #a878ff, #e879f9); transition: width .25s ease; }
+.boot-lines { min-height: 180px; font-size: 12.5px; line-height: 1.75; }
+.boot-mode { margin-bottom: 10px; padding: 8px 10px; border-radius: 8px; font-size: 12px; }
+.boot-mode.real { background: rgba(119,224,166,.12); border: 1px solid rgba(119,224,166,.35); color: #77e0a6; }
+.boot-mode.preview { background: rgba(255,207,107,.12); border: 1px solid rgba(255,207,107,.35); color: #ffcf6b; }
+header.menubar { position: fixed; top: 0; left: 0; right: 0; height: 32px; z-index: 500; display: flex; align-items: center; gap: 12px; padding: 0 14px; font-size: 12.5px; }
+header.menubar button { background: transparent; border: 0; color: inherit; cursor: pointer; padding: 3px 8px; border-radius: 6px; font-size: 12px; }
+header.menubar button:hover { background: rgba(168,120,255,.16); }
+#mainArea { position: absolute; inset: 32px 0 74px 0; overflow: hidden; background: radial-gradient(900px 520px at 15% -10%, rgba(124,58,237,.38), transparent 65%), radial-gradient(760px 460px at 90% 0%, rgba(232,121,249,.18), transparent 65%), var(--bg); }
+.desktop-widgets { padding: 20px; display: flex; gap: 14px; flex-wrap: wrap; }
+.widget { border-radius: 14px; padding: 14px 18px; min-width: 190px; }
+.window { position: absolute; border-radius: 14px; display: flex; flex-direction: column; overflow: hidden; box-shadow: 0 24px 60px rgba(0,0,0,.55); border: 1px solid var(--border); background: var(--panel-solid); }
+.window.minimized { display: none; }
+.window-titlebar { height: 36px; display: flex; align-items: center; padding: 0 12px; gap: 10px; background: rgba(255,255,255,.04); border-bottom: 1px solid var(--border); cursor: grab; user-select: none; }
+.tl-group { display: flex; gap: 7px; }
+.traffic { width: 12px; height: 12px; border-radius: 50%; border: 0; cursor: pointer; }
+.tl-close { background: #ff5f57; }
+.tl-min { background: #febc2e; }
+.tl-max { background: #28c840; }
+.win-body { flex: 1; overflow: auto; padding: 16px; }
+.resize-handle { position: absolute; right: 2px; bottom: 2px; width: 16px; height: 16px; cursor: nwse-resize; opacity: .5; font-size: 11px; display: grid; place-items: center; }
+footer.dock-wrap { position: fixed; bottom: 8px; left: 50%; transform: translateX(-50%); z-index: 600; display: flex; align-items: center; gap: 8px; padding: 8px 12px; border-radius: 18px; }
+.dock-icon { width: 46px; height: 46px; border-radius: 12px; border: 0; display: grid; place-items: center; font-size: 22px; cursor: pointer; position: relative; transition: transform .15s ease; }
+.dock-icon:hover { transform: translateY(-4px) scale(1.08); }
+.dock-icon.running::after { content: ""; position: absolute; bottom: -5px; width: 5px; height: 5px; border-radius: 50%; background: var(--accent); }
+.overlay { position: fixed; inset: 0; z-index: 2000; background: rgba(0,0,0,.55); display: flex; align-items: flex-start; justify-content: center; padding-top: 14vh; }
+.modal-box { width: min(560px, 92vw); border-radius: 14px; padding: 14px; }
+.cc-panel { position: fixed; top: 38px; right: 12px; z-index: 1500; width: 260px; border-radius: 14px; padding: 14px; display: flex; flex-direction: column; gap: 10px; }
+.ctx-menu { position: fixed; z-index: 1800; width: 200px; border-radius: 10px; padding: 6px; display: flex; flex-direction: column; gap: 2px; }
+.ctx-menu button { text-align: left; background: transparent; border: 0; color: var(--text); padding: 7px 10px; border-radius: 7px; cursor: pointer; font-size: 12.5px; }
+.ctx-menu button:hover { background: rgba(168,120,255,.22); }
+.btn { padding: 6px 12px; border-radius: 8px; border: 1px solid var(--border); background: rgba(168,120,255,.16); color: var(--text); cursor: pointer; font-size: 12px; }
+.btn:hover { border-color: var(--accent); }
+input.field { width: 100%; padding: 8px 10px; border-radius: 8px; border: 1px solid var(--border); background: rgba(0,0,0,.25); color: var(--text); font-size: 13px; outline: none; }
+</style>
+</head>
+<body data-theme="dark">
+  <div id="boot">
+    <div class="boot-card">
+      <div style="display:flex;justify-content:space-between;align-items:center;margin-bottom:8px;">
+        <strong>KIRO OS v3.0 · Boot Sequence</strong>
+        <span id="bootPercent" class="mono" style="color:var(--accent);">0%</span>
+      </div>
+      <div id="bootModeBanner" class="boot-mode preview hidden"></div>
+      <div class="boot-bar-wrap"><div id="bootBar" class="boot-bar"></div></div>
+      <div id="bootStatus" class="mono" style="font-size:12px;color:var(--muted);margin-bottom:10px;">Initializing...</div>
+      <div id="bootLines" class="boot-lines mono"></div>
+    </div>
+  </div>
+
+  <header class="menubar glass">
+    <strong style="color:var(--accent);">KIRO OS</strong>
+    <span id="activeApp" style="font-weight:600;">Desktop</span>
+    <span id="bootModeChip" class="mono" style="font-size:11px;color:var(--muted);">checking…</span>
+    <div style="flex:1;"></div>
+    <button id="btnSpotlight" title="Spotlight (Cmd/Ctrl+K)">🔍 Spotlight</button>
+    <button id="btnControlCenter" title="Control Center">⚙ Control</button>
+    <span id="clock" class="mono" style="font-size:12px;color:var(--muted);"></span>
+  </header>
+
+  <main id="mainArea">
+    <div class="desktop-widgets">
+      <div class="widget glass">
+        <div id="widgetTime" class="mono" style="font-size:26px;font-weight:700;">--:--</div>
+        <div id="widgetDate" style="font-size:12px;color:var(--muted);margin-top:4px;"></div>
+      </div>
+      <div class="widget glass">
+        <div style="font-size:11px;text-transform:uppercase;letter-spacing:.12em;color:var(--muted);">Kiro Boot Status</div>
+        <div id="widgetBoot" class="mono" style="font-size:13px;color:var(--green);margin-top:6px;">Probing…</div>
+      </div>
+    </div>
+    <div id="windowsContainer"></div>
+  </main>
+
+  <footer id="dock" class="dock-wrap glass"></footer>
+
+  <div id="spotlight" class="overlay hidden">
+    <div id="spotlightBox" class="modal-box glass">
+      <input id="spotlightInput" class="field" placeholder="Spotlight Search — type an app name..." />
+      <div id="spotlightResults" style="margin-top:10px;display:flex;flex-direction:column;gap:4px;"></div>
+    </div>
+  </div>
+
+  <div id="controlCenter" class="cc-panel glass hidden">
+    <strong style="font-size:13px;">Control Center</strong>
+    <button id="btnToggleTheme" class="btn">Theme: <span id="darkStatus">Dark</span></button>
+    <label style="font-size:12px;color:var(--muted);">Brightness
+      <input id="brightnessRange" type="range" min="60" max="100" value="100" style="width:100%;margin-top:4px;" />
+    </label>
+  </div>
+
+  <div id="contextMenu" class="ctx-menu glass hidden">
+    <button data-ctx="finder">Open Finder</button>
+    <button data-ctx="terminal">Open Terminal</button>
+    <button data-ctx="ledger">Open Receipt Ledger</button>
+    <button data-ctx="theme">Toggle Dark/Light Theme</button>
+  </div>
+
+<script>
+'use strict';
+
+function h(tag, attrs, children) {
+  const el = document.createElement(tag);
+  if (attrs) {
+    for (const [k, v] of Object.entries(attrs)) {
+      if (v === null || v === undefined || v === false) continue;
+      if (k === 'class') el.className = v;
+      else if (k === 'style' && typeof v === 'object') Object.assign(el.style, v);
+      else if (k === 'text') el.textContent = String(v);
+      else if (k.startsWith('on') && typeof v === 'function') el.addEventListener(k.slice(2), v);
+      else el.setAttribute(k, String(v));
+    }
+  }
+  if (Array.isArray(children)) {
+    for (const c of children) {
+      if (c === null || c === undefined || c === false) continue;
+      el.appendChild(typeof c === 'string' || typeof c === 'number' ? document.createTextNode(String(c)) : c);
+    }
+  } else if (typeof children === 'string' || typeof children === 'number') {
+    el.textContent = String(children);
+  } else if (children) {
+    el.appendChild(children);
+  }
+  return el;
+}
+
+function clear(el) {
+  while (el && el.firstChild) el.removeChild(el.firstChild);
+}
+
+const APPS = [
+  { id: 'finder', name: 'Finder', icon: '📁', grad: 'linear-gradient(135deg,#53b7ff,#0a6cff)' },
+  { id: 'terminal', name: 'Terminal', icon: '⌨️', grad: 'linear-gradient(135deg,#3a3a42,#111116)' },
+  { id: 'agent', name: 'Agent AI', icon: '🤖', grad: 'linear-gradient(135deg,#c084fc,#6d28d9)' },
+  { id: 'ollama', name: 'Ollama K8s', icon: '🦙', grad: 'linear-gradient(135deg,#6366f1,#4338ca)' },
+  { id: 'ledger', name: 'Ledger', icon: '🧾', grad: 'linear-gradient(135deg,#34d399,#065f46)' },
+  { id: 'innovations', name: 'Innovations', icon: '💡', grad: 'linear-gradient(135deg,#fbbf24,#f59e0b)' },
+  { id: 'settings', name: 'Settings', icon: '⚙️', grad: 'linear-gradient(135deg,#a8a8b5,#5d5d6b)' }
+];
+
+const windows = new Map();
+let zCounter = 100;
+let dragState = null;
+let resizeState = null;
+
+async function runBoot() {
+  const bootLines = document.getElementById('bootLines');
+  const bootBar = document.getElementById('bootBar');
+  const bootStatus = document.getElementById('bootStatus');
+  const bootPercent = document.getElementById('bootPercent');
+  const banner = document.getElementById('bootModeBanner');
+
+  let data = null;
+  let mode = 'real';
+  try {
+    bootStatus.textContent = 'Probing /boot-status...';
+    const res = await fetch('/boot-status', { cache: 'no-store' });
+    if (!res.ok) throw new Error('HTTP ' + res.status);
+    data = await res.json();
+  } catch (e) {
+    mode = 'preview';
+    data = {
+      version: '3.0.0-preview',
+      services: { core: true, worker: true, events: true, runtime: true, evidence: true, receipt: true, crew: true, workspace: true }
+    };
+  }
+
+  banner.classList.remove('hidden', 'real', 'preview');
+  banner.classList.add(mode);
+  banner.textContent = mode === 'real'
+    ? 'Live /boot-status verified · KIRO OS v' + (data.version || '3.0.0')
+    : 'Preview mode — simulated probes (/boot-status unreachable offline)';
+
+  const services = [
+    ['core', 'KIRO OS Core'],
+    ['worker', 'KIRO OS Worker'],
+    ['events', 'KIRO OS Event Stream'],
+    ['runtime', 'Kiro Runtime'],
+    ['evidence', 'Kiro Evidence'],
+    ['receipt', 'Kiro Receipt'],
+    ['crew', 'KIRO Crew'],
+    ['workspace', 'Kiro Workspace']
+  ];
+
+  for (let i = 0; i < services.length; i++) {
+    const [key, label] = services[i];
+    const ok = !!(data.services && data.services[key]);
+    const pct = Math.round(((i + 1) / services.length) * 100);
+    bootBar.style.width = pct + '%';
+    bootPercent.textContent = pct + '%';
+    bootStatus.textContent = 'Checking ' + label + '...';
+    bootLines.appendChild(h('div', null, [
+      h('span', { style: { color: ok ? 'var(--green)' : 'var(--red)', fontWeight: '600' }, text: ok ? '[READY] ' : '[FAILED] ' }),
+      label
+    ]));
+    await new Promise((r) => setTimeout(r, 90));
+  }
+
+  bootStatus.textContent = 'Boot complete';
+  document.getElementById('bootModeChip').textContent = mode === 'real' ? '● live /boot-status' : '● preview mode';
+  document.getElementById('widgetBoot').textContent = mode === 'real' ? '8/8 probes READY (live)' : 'Preview mode (simulated)';
+
+  setTimeout(() => {
+    const bootEl = document.getElementById('boot');
+    bootEl.style.opacity = '0';
+    setTimeout(() => {
+      bootEl.style.display = 'none';
+      initDesktop();
+    }, 450);
+  }, 500);
+}
+
+function buildAppBody(id) {
+  if (id === 'finder') {
+    return h('div', null, [
+      h('h3', { style: { marginBottom: '12px' }, text: 'Finder — Sovereign Workspace' }),
+      h('div', { style: { display: 'grid', gridTemplateColumns: 'repeat(auto-fill,minmax(120px,1fr))', gap: '12px' } },
+        ['.kiro/specs', 'backend/server.js', 'sandboxes/workspace.html', 'evidence/receipts.jsonl'].map((name) =>
+          h('div', { class: 'glass', style: { padding: '12px', borderRadius: '10px', textAlign: 'center', fontSize: '12px' } }, [
+            h('div', { style: { fontSize: '26px', marginBottom: '6px' }, text: name.includes('.') ? '📄' : '📁' }),
+            h('div', { class: 'mono', style: { wordBreak: 'break-all' }, text: name })
+          ])
+        )
+      )
+    ]);
+  }
+  if (id === 'terminal') {
+    const out = h('div', { class: 'mono', style: { flex: '1', overflowY: 'auto', fontSize: '12.5px', lineHeight: '1.7', marginBottom: '10px' } }, [
+      h('div', { text: 'kirosh 3.0 — safe local shell (type help, status, clear)' }),
+      h('div', { style: { color: 'var(--green)' }, text: 'KIRO OS v3.0 · Hardened Sandbox Surface' })
+    ]);
+    const input = h('input', { class: 'field mono', placeholder: 'help | status | clear' });
+    const form = h('form', {
+      style: { display: 'flex', gap: '8px' },
+      onsubmit: (e) => {
+        e.preventDefault();
+        const cmd = input.value.trim();
+        if (!cmd) return;
+        if (cmd === 'clear') {
+          clear(out);
+        } else {
+          out.appendChild(h('div', { style: { color: 'var(--accent)' }, text: '$ ' + cmd }));
+          const reply = cmd === 'help'
+            ? 'Commands: help, status, clear'
+            : cmd === 'status'
+              ? 'Open windows: ' + windows.size + ' · Safe DOM mode active'
+              : 'kirosh: command not found: ' + cmd;
+          out.appendChild(h('div', { text: reply }));
+        }
+        input.value = '';
+        out.scrollTop = out.scrollHeight;
+      }
+    }, [input, h('button', { class: 'btn', type: 'submit', text: 'Run' })]);
+    return h('div', { style: { display: 'flex', flexDirection: 'column', height: '100%' } }, [out, form]);
+  }
+  if (id === 'ledger') {
+    const rows = [
+      ['09:41:12', 'Snapshot sealed', 'Ledger', 'a91f•3c2d'],
+      ['09:38:04', 'Gate approved file.write', 'Kiro Gate', 'b77e•19a0'],
+      ['09:30:19', 'Boot probes verified', 'Core', 'c44a•88f1']
+    ];
+    return h('div', null, [
+      h('h3', { style: { marginBottom: '10px' }, text: 'Receipt Ledger' }),
+      h('div', { class: 'glass mono', style: { borderRadius: '10px', padding: '12px', fontSize: '12px', display: 'flex', flexDirection: 'column', gap: '8px' } },
+        rows.map((r) => h('div', { style: { display: 'flex', justifyContent: 'space-between', gap: '10px', borderBottom: '1px solid var(--border)', paddingBottom: '6px' } },
+          r.map((cell) => h('span', { text: cell }))
+        ))
+      )
+    ]);
+  }
+  if (id === 'agent') {
+    const feed = h('div', { style: { flex: '1', overflowY: 'auto', display: 'flex', flexDirection: 'column', gap: '8px', marginBottom: '10px' } }, [
+      h('div', { class: 'glass', style: { padding: '10px 12px', borderRadius: '10px', fontSize: '13px' }, text: 'KIRO Crew ready. Irreversible actions pause at Kiro Gate.' })
+    ]);
+    const input = h('input', { class: 'field', placeholder: 'Message Agent AI...' });
+    const form = h('form', {
+      style: { display: 'flex', gap: '8px' },
+      onsubmit: (e) => {
+        e.preventDefault();
+        const msg = input.value.trim();
+        if (!msg) return;
+        feed.appendChild(h('div', { style: { alignSelf: 'flex-end', background: 'rgba(168,120,255,.22)', padding: '8px 12px', borderRadius: '10px', fontSize: '13px' }, text: msg }));
+        feed.appendChild(h('div', { class: 'glass', style: { padding: '8px 12px', borderRadius: '10px', fontSize: '13px' }, text: 'Queued for Kiro Gate review: ' + msg }));
+        input.value = '';
+      }
+    }, [input, h('button', { class: 'btn', type: 'submit', text: 'Send' })]);
+    return h('div', { style: { display: 'flex', flexDirection: 'column', height: '100%' } }, [feed, form]);
+  }
+  if (id === 'innovations') {
+    const items = [
+      ['Workspace as URL', 'finder'],
+      ['Time-Travel Receipt Ledger', 'ledger'],
+      ['Kiro Gate Human Approval', 'agent'],
+      ['Local Safe Shell', 'terminal']
+    ];
+    return h('div', null, [
+      h('h3', { style: { marginBottom: '12px' }, text: 'KIRO OS Innovations' }),
+      h('div', { style: { display: 'grid', gridTemplateColumns: 'repeat(auto-fill,minmax(220px,1fr))', gap: '10px' } },
+        items.map(([label, target]) => h('div', { class: 'glass', style: { padding: '12px', borderRadius: '10px', display: 'flex', justifyContent: 'space-between', alignItems: 'center' } }, [
+          h('span', { style: { fontSize: '13px' }, text: label }),
+          h('button', { class: 'btn', text: 'Open →', onclick: () => openApp(target) })
+        ]))
+      )
+    ]);
+  }
+  return h('div', { style: { padding: '12px', color: 'var(--muted)' } }, [
+    h('h3', { style: { color: 'var(--text)', marginBottom: '6px' }, text: (APPS.find((a) => a.id === id) || {}).name || id }),
+    h('p', { text: 'Hardened desktop module running with zero innerHTML and strict safe DOM rendering.' })
+  ]);
+}
+
+function focusWindow(id) {
+  const win = windows.get(id);
+  if (!win) return;
+  win.el.style.zIndex = String(++zCounter);
+  document.getElementById('activeApp').textContent = win.title;
+}
+
+function closeWindow(id) {
+  const win = windows.get(id);
+  if (!win) return;
+  win.el.remove();
+  windows.delete(id);
+  const stillOpen = Array.from(windows.values()).some((w) => w.appId === win.appId);
+  if (!stillOpen) {
+    const icon = document.querySelector('.dock-icon[data-app="' + win.appId + '"]');
+    if (icon) icon.classList.remove('running');
+  }
+  document.getElementById('activeApp').textContent = 'Desktop';
+}
+
+function openApp(id) {
+  const app = APPS.find((a) => a.id === id);
+  if (!app) return;
+  const existing = Array.from(windows.values()).find((w) => w.appId === id);
+  if (existing) {
+    existing.el.classList.remove('minimized');
+    existing.minimized = false;
+    focusWindow(existing.id);
+    return;
+  }
+
+  const winId = 'win_' + Date.now() + '_' + Math.floor(Math.random() * 1000);
+  const w = Math.min(760, window.innerWidth - 40);
+  const hPx = Math.min(480, window.innerHeight - 140);
+  const x = Math.max(16, Math.round((window.innerWidth - w) / 2) + ((windows.size * 24) % 96));
+  const y = Math.max(16, Math.round((window.innerHeight - hPx) / 2) - 40 + ((windows.size * 24) % 72));
+
+  const titlebar = h('div', {
+    class: 'window-titlebar',
+    onmousedown: (e) => {
+      if (e.target.closest('.traffic')) return;
+      const win = windows.get(winId);
+      if (!win || win.maximized) return;
+      focusWindow(winId);
+      dragState = { id: winId, dx: e.clientX - win.el.offsetLeft, dy: e.clientY - win.el.offsetTop };
+      e.preventDefault();
+    }
+  }, [
+    h('div', { class: 'tl-group' }, [
+      h('button', { class: 'traffic tl-close', 'aria-label': 'Close', onclick: () => closeWindow(winId) }),
+      h('button', { class: 'traffic tl-min', 'aria-label': 'Minimize', onclick: () => { const win = windows.get(winId); if (win) { win.el.classList.add('minimized'); win.minimized = true; } } }),
+      h('button', { class: 'traffic tl-max', 'aria-label': 'Maximize', onclick: () => {
+        const win = windows.get(winId);
+        if (!win) return;
+        if (win.maximized) {
+          Object.assign(win.el.style, win.prev);
+          win.maximized = false;
+        } else {
+          win.prev = { left: win.el.style.left, top: win.el.style.top, width: win.el.style.width, height: win.el.style.height };
+          Object.assign(win.el.style, { left: '0px', top: '0px', width: '100%', height: '100%' });
+          win.maximized = true;
+        }
+      } })
+    ]),
+    h('div', { style: { flex: '1', textAlign: 'center', fontSize: '13px', fontWeight: '600' }, text: app.name })
+  ]);
+
+  const resizeHandle = h('div', {
+    class: 'resize-handle',
+    text: '↘',
+    onmousedown: (e) => {
+      const win = windows.get(winId);
+      if (!win) return;
+      focusWindow(winId);
+      resizeState = { id: winId, w: win.el.offsetWidth, h: win.el.offsetHeight, x: e.clientX, y: e.clientY };
+      e.preventDefault();
+      e.stopPropagation();
+    }
+  });
+
+  const el = h('section', {
+    class: 'window',
+    id: winId,
+    style: { left: x + 'px', top: y + 'px', width: w + 'px', height: hPx + 'px', zIndex: String(++zCounter) },
+    onmousedown: () => focusWindow(winId)
+  }, [
+    titlebar,
+    h('div', { class: 'win-body' }, buildAppBody(id)),
+    resizeHandle
+  ]);
+
+  document.getElementById('windowsContainer').appendChild(el);
+  windows.set(winId, { id: winId, el, appId: id, title: app.name, minimized: false, maximized: false });
+  focusWindow(winId);
+  const icon = document.querySelector('.dock-icon[data-app="' + id + '"]');
+  if (icon) icon.classList.add('running');
+}
+
+function initDesktop() {
+  const dock = document.getElementById('dock');
+  clear(dock);
+  APPS.forEach((app) => {
+    dock.appendChild(h('button', {
+      class: 'dock-icon',
+      'data-app': app.id,
+      title: app.name,
+      style: { background: app.grad },
+      text: app.icon,
+      onclick: () => openApp(app.id)
+    }));
+  });
+  updateClock();
+  setInterval(updateClock, 1000);
+}
+
+function updateClock() {
+  const d = new Date();
+  const t = d.toLocaleTimeString([], { hour: '2-digit', minute: '2-digit' });
+  document.getElementById('clock').textContent = t;
+  document.getElementById('widgetTime').textContent = t;
+  document.getElementById('widgetDate').textContent = d.toLocaleDateString([], { weekday: 'long', month: 'long', day: 'numeric' });
+}
+
+function toggleSpotlight() {
+  const el = document.getElementById('spotlight');
+  el.classList.toggle('hidden');
+  if (!el.classList.contains('hidden')) {
+    const inp = document.getElementById('spotlightInput');
+    inp.value = '';
+    inp.focus();
+    renderSpotlight('');
+  }
+}
+
+function renderSpotlight(q) {
+  const box = document.getElementById('spotlightResults');
+  clear(box);
+  const matches = APPS.filter((a) => a.name.toLowerCase().includes(q.toLowerCase()));
+  if (!matches.length) {
+    box.appendChild(h('div', { style: { padding: '12px', textAlign: 'center', color: 'var(--muted)', fontSize: '13px' }, text: 'No results' }));
+    return;
+  }
+  matches.forEach((a) => {
+    box.appendChild(h('button', {
+      class: 'btn',
+      style: { display: 'flex', alignItems: 'center', gap: '10px', textAlign: 'left', width: '100%' },
+      onclick: () => { openApp(a.id); toggleSpotlight(); }
+    }, [h('span', { text: a.icon }), h('span', { text: a.name })]));
+  });
+}
+
+function toggleTheme() {
+  const isDark = document.body.getAttribute('data-theme') === 'dark';
+  document.body.setAttribute('data-theme', isDark ? 'light' : 'dark');
+  document.getElementById('darkStatus').textContent = isDark ? 'Light' : 'Dark';
+}
+
+document.getElementById('btnSpotlight').addEventListener('click', toggleSpotlight);
+document.getElementById('btnControlCenter').addEventListener('click', (e) => {
+  e.stopPropagation();
+  document.getElementById('controlCenter').classList.toggle('hidden');
+});
+document.getElementById('controlCenter').addEventListener('click', (e) => e.stopPropagation());
+document.getElementById('btnToggleTheme').addEventListener('click', toggleTheme);
+document.getElementById('brightnessRange').addEventListener('input', (e) => {
+  document.body.style.filter = 'brightness(' + e.target.value + '%)';
+});
+document.getElementById('spotlight').addEventListener('click', (e) => {
+  if (e.target === e.currentTarget) toggleSpotlight();
+});
+document.getElementById('spotlightInput').addEventListener('input', (e) => renderSpotlight(e.target.value));
+document.getElementById('spotlightInput').addEventListener('keydown', (e) => {
+  if (e.key === 'Enter') {
+    const first = document.querySelector('#spotlightResults button');
+    if (first) first.click();
+  }
+});
+document.getElementById('mainArea').addEventListener('contextmenu', (e) => {
+  e.preventDefault();
+  const menu = document.getElementById('contextMenu');
+  menu.style.left = Math.min(e.clientX, window.innerWidth - 210) + 'px';
+  menu.style.top = Math.min(e.clientY, window.innerHeight - 160) + 'px';
+  menu.classList.remove('hidden');
+});
+document.getElementById('contextMenu').addEventListener('click', (e) => {
+  const btn = e.target.closest('button[data-ctx]');
+  if (!btn) return;
+  const act = btn.getAttribute('data-ctx');
+  document.getElementById('contextMenu').classList.add('hidden');
+  if (act === 'theme') toggleTheme();
+  else openApp(act);
+});
+document.addEventListener('click', (e) => {
+  if (!e.target.closest('#contextMenu')) document.getElementById('contextMenu').classList.add('hidden');
+  if (!e.target.closest('#controlCenter') && !e.target.closest('#btnControlCenter')) {
+    document.getElementById('controlCenter').classList.add('hidden');
+  }
+});
+document.addEventListener('mousemove', (e) => {
+  if (dragState) {
+    const win = windows.get(dragState.id);
+    if (win) {
+      win.el.style.left = (e.clientX - dragState.dx) + 'px';
+      win.el.style.top = Math.max(0, e.clientY - dragState.dy) + 'px';
+    }
+  }
+  if (resizeState) {
+    const win = windows.get(resizeState.id);
+    if (win) {
+      win.el.style.width = Math.max(340, resizeState.w + e.clientX - resizeState.x) + 'px';
+      win.el.style.height = Math.max(240, resizeState.h + e.clientY - resizeState.y) + 'px';
+    }
+  }
+});
+document.addEventListener('mouseup', () => { dragState = null; resizeState = null; });
+document.addEventListener('keydown', (e) => {
+  if ((e.metaKey || e.ctrlKey) && e.key.toLowerCase() === 'k') { e.preventDefault(); toggleSpotlight(); }
+  if (e.key === 'Escape') {
+    document.getElementById('spotlight').classList.add('hidden');
+    document.getElementById('controlCenter').classList.add('hidden');
+    document.getElementById('contextMenu').classList.add('hidden');
+  }
+});
+
+runBoot();
+</script>
+</body>
+</html>

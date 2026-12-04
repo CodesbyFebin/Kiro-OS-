@@ -1,0 +1,18 @@
+{
+  "product": "KIRO OS v3.0 \u00d7 Kiroween 2026",
+  "version": "3.0.0-kiroween-main",
+  "classification": "DEVELOPMENT_PREVIEW",
+  "generatedAt": "2026-12-04T17:27:33Z",
+  "fileCount": 258,
+  "databaseMigrations": 4,
+  "sandboxCount": 27,
+  "verifiedChecks": [
+    "scripts/test-security.js (SEC-001..SEC-008 + SEC-006b PASS)",
+    "scripts/test-ws.js (PASS)",
+    "scripts/test-golden-path.js (6-step E2E PASS)",
+    "scripts/verify-receipt.js (PASS - 4/4 receipts)",
+    "scripts/verify-arch.sh (PASS)",
+    "scripts/assemble-final.sh (PASS)"
+  ],
+  "license": "MIT"
+}

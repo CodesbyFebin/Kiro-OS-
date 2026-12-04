@@ -1,0 +1,14 @@
+{
+  "name": "kiro-os-backend",
+  "version": "2.0.0",
+  "description": "Optional unified KIRO OS v2.0 server (Express-like static + WebSocket + /actions persistence). The page runs without it; this adds on-disk receipts and live fan-out.",
+  "main": "server.js",
+  "type": "commonjs",
+  "engines": { "node": ">=18" },
+  "scripts": {
+    "start": "node server.js",
+    "check": "node --check server.js && node --check actions-bridge.js && node --check swarm.js && node --check receipt.js && node --check ws-shim.js",
+    "verify": "node ../scripts/verify-receipt.js"
+  },
+  "license": "MIT"
+}

@@ -1,0 +1,50 @@
+@tailwind base;
+@tailwind components;
+@tailwind utilities;
+
+:root {
+  --bg: #19161d;
+  --panel: #211d25;
+  --panel-2: #28242e;
+  --border: #383242;
+  --text: #ffffff;
+  --muted: #938f9b;
+  --accent: #b080ff;
+  --accent-btn: #7138cc;
+  --cyan: #80f4ff;
+  --green: #80ffb5;
+  --amber: #ffcf99;
+  --red: #ff8080;
+}
+.light {
+  --bg: #dcdadf;
+  --panel: #f2f1f4;
+  --panel-2: #eae8ed;
+  --border: #cfcace;
+  --text: #352f3d;
+  --muted: #6e6878;
+  --accent: #7138cc;
+  --accent-btn: #8e47ff;
+  --cyan: #0c9aa7;
+  --green: #367c53;
+  --amber: #d08025;
+  --red: #993333;
+}
+html, body { background: var(--bg); color: var(--text); }
+* { box-sizing: border-box; }
+.mono { font-family: ui-monospace, SFMono-Regular, Menlo, Monaco, Consolas, monospace; }
+.wrap-anywhere { overflow-wrap: anywhere; word-break: break-word; }
+.scroll-thin::-webkit-scrollbar { width: 8px; height: 8px; }
+.scroll-thin::-webkit-scrollbar-thumb { background: var(--border); border-radius: 99px; }
+.btn { display:inline-flex; align-items:center; gap:5px; justify-content:center; background:var(--panel-2); border:1px solid var(--border); color:var(--text); font-size:12px; padding:6px 10px; border-radius:6px; cursor:pointer; white-space:nowrap; }
+.btn:hover { border-color: var(--accent); }
+.btn:disabled { opacity:.45; cursor:not-allowed; }
+.btn-primary { background: var(--accent-btn); border-color: var(--accent); color:#fff; font-weight:600; }
+.btn-green { background: rgba(128,255,181,.14); border-color: var(--green); color: var(--green); font-weight:600; }
+.btn-amber { background: rgba(255,207,153,.14); border-color: var(--amber); color: var(--amber); }
+.btn-danger { background: rgba(255,128,128,.14); border-color: var(--red); color: var(--red); }
+.card { background: var(--panel); border:1px solid var(--border); border-radius:10px; padding:12px; }
+.input { width:100%; background: var(--bg); border:1px solid var(--border); border-radius:6px; color:var(--text); padding:7px 9px; font-size:12px; outline:none; }
+.input:focus { border-color: var(--accent); }
+.label { font-size:11px; font-family: ui-monospace, monospace; color: var(--muted); margin-bottom:4px; display:block; }
+.section-title { font-size:11px; font-weight:700; text-transform:uppercase; letter-spacing:.06em; color:var(--accent); font-family: ui-monospace, monospace; }

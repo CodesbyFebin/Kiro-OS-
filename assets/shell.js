@@ -24,10 +24,11 @@
   function el(tag, cls, html) {
     var e = document.createElement(tag);
     if (cls) e.className = cls;
-    if (html !== undefined) e.innerHTML = html;
+    if (html !== undefined) e.innerHTML = safeHtml(html);
     return e;
   }
-  function esc(s) { return String(s == null ? '' : s).replace(/[&<>"]/g, function (c) { return ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;' })[c]; }); }
+  function esc(s) { return String(s == null ? '' : s).replace(/[&<>"']/g, function (c) { return ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' })[c]; }); }
+  function safeHtml(raw){return String(raw==null?'':raw).replace(/<script\b[^>]*>[\s\S]*?<\/script>/gi,'').replace(/<iframe\b[^>]*>[\s\S]*?<\/iframe>/gi,'').replace(/\son[a-z]+\s*=\s*(?:"[^"]*"|'[^']*'|[^\s>]+)/gi,'').replace(/javascript:/gi,'blocked:');}
 
   function toast(msg, kind) {
     var t = el('div', 'toast ' + (kind || ''), esc(msg));
@@ -105,7 +106,7 @@
       '<div class="win-actions"><button data-a="reload" title="reload sandbox">⟳</button><button data-a="max" title="fill">⤢</button></div>' +
       '</div><div class="win-body"></div><div class="win-grip"></div>';
 
-    var frame = document.createElement('iframe');
+    var frame = document.createElement('iframe'); frame.setAttribute('sandbox', 'allow-scripts allow-forms allow-modals allow-popups allow-downloads');
     frame.setAttribute('title', sec.name + ' sandbox');
     frame.setAttribute('allow', 'clipboard-write');
     var inline = G.__KIRO_INLINE && G.__KIRO_INLINE.sandboxes && G.__KIRO_INLINE.sandboxes[id];

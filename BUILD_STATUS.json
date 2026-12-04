@@ -1,0 +1,16 @@
+{
+  "classification": "DEVELOPMENT_PREVIEW",
+  "verified": {
+    "browser_harness": "VERIFIED (Ultra Kiroween v3.0 landing index.html + null-origin iframe + 27 sandboxes including ecosystem.html, workspace.html & desktop.html)",
+    "fail_closed_backend": "VERIFIED (backend/server.js 127.0.0.1 loopback, mandatory Bearer/X-Kiro-Token auth, strict static allowlist, dual-mode /boot-status)",
+    "gatekeeper_nonce_binding": "VERIFIED (Swarm Gatekeeper + packages/tool-fabric/src/tool-gateway.ts canonical SHA-256 paramsHash & single-use nonce)",
+    "receipt_chain": "VERIFIED (WebCrypto + Node.js SHA-256 hash-chained evidence/receipts.jsonl verified via scripts/verify-receipt.js)",
+    "security_and_ws_gates": "VERIFIED (scripts/test-security.js SEC-001..SEC-008, scripts/test-ws.js, scripts/test-golden-path.js, scripts/verify-arch.sh)"
+  },
+  "host_optional_or_preview": {
+    "M2_postgres_control_plane": "HOST_OPTIONAL / PREVIEW (PostgreSQL 16 & pnpm install unavailable in offline VM)",
+    "M4_real_kiro_cli_acp": "HOST_OPTIONAL / PREVIEW (external kiro-cli binary not installed in offline VM)",
+    "M6_browserpod_almostnode_runtimes": "HOST_OPTIONAL / PREVIEW (external BrowserPod/AlmostNode packages unavailable offline)",
+    "M12_playwright_golden_path": "HOST_OPTIONAL / PREVIEW (Playwright browser binaries unavailable offline)"
+  }
+}

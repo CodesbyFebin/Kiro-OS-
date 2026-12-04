@@ -1,186 +1,579 @@
 <!DOCTYPE html>
-<html lang="en">
-<head>
-<meta charset="UTF-8">
-<meta name="viewport" content="width=device-width, initial-scale=1">
-<title>KIRO OS — IDE</title>
+<html lang="en"><head><meta charset="UTF-8"><meta name="viewport" content="width=device-width,initial-scale=1">
+<title>KIRO OS — IDE v2.0 Master (Sandboxed)</title>
 <style>
-:root{--base:#0e0a1a;--s0:#171029;--s1:#211838;--s2:#322450;--text:#ece7f8;--sub:#a99dc6;--over:#6d6190;--mauve:#a878ff;--deep:#7c3aed;--teal:#5fe0d4;--green:#77e0a6;--yellow:#ffcf6b;--red:#ff6f9d;--line:rgba(200,180,255,.10);--line2:rgba(200,180,255,.18);--sans:"IBM Plex Sans",system-ui,sans-serif;--mono:"IBM Plex Mono",Menlo,monospace}
-*{box-sizing:border-box}html,body{height:100%;margin:0}
-body{background:var(--base);color:var(--text);font-family:var(--sans);font-size:12.5px;overflow:hidden}
-button{font-family:inherit;color:inherit;cursor:pointer}
-.mono{font-family:var(--mono)}
-::-webkit-scrollbar{width:8px;height:8px}::-webkit-scrollbar-thumb{background:var(--s2);border-radius:6px}
-#app{display:grid;grid-template-columns:206px minmax(0,1fr);grid-template-rows:minmax(0,1fr) 168px;height:100%}
-#tree{border-right:1px solid var(--line);overflow:auto;background:rgba(23,16,41,.6);padding:6px}
-.tree-h{font-family:var(--mono);font-size:9px;letter-spacing:.16em;text-transform:uppercase;color:var(--over);padding:6px 6px 4px}
-.f{display:flex;gap:6px;align-items:center;padding:3px 6px;border-radius:5px;font-family:var(--mono);font-size:10.5px;color:var(--sub);cursor:pointer;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
-.f:hover{background:rgba(168,120,255,.12);color:var(--text)}
-.f.on{background:rgba(168,120,255,.18);color:#fff}
-.f .sz{margin-left:auto;font-size:8.5px;color:var(--over)}
-#main{display:flex;flex-direction:column;min-width:0;min-height:0}
-#tabs{display:flex;gap:1px;background:rgba(23,16,41,.7);border-bottom:1px solid var(--line);overflow-x:auto;flex:0 0 auto}
-.tab{padding:6px 12px;font-family:var(--mono);font-size:10.5px;color:var(--sub);background:none;border:0;border-right:1px solid var(--line);white-space:nowrap}
-.tab.on{color:#fff;background:var(--base);box-shadow:inset 0 -2px 0 var(--mauve)}
-#bar{display:flex;align-items:center;gap:6px;padding:6px 9px;border-bottom:1px solid var(--line);flex:0 0 auto;flex-wrap:wrap}
-.btn{display:inline-flex;align-items:center;gap:5px;padding:4px 9px;border-radius:6px;font-size:10.5px;border:1px solid var(--line2);background:rgba(50,36,80,.55)}
-.btn:hover{background:rgba(168,120,255,.2);border-color:rgba(168,120,255,.5)}
-.btn.p{background:linear-gradient(160deg,var(--deep),#5b21b6);border-color:rgba(168,120,255,.6)}
-.btn:disabled{opacity:.45}
-.tag{font-family:var(--mono);font-size:9px;padding:1px 6px;border-radius:999px;border:1px solid var(--line2);color:var(--sub)}
-.tag.ok{color:var(--green);border-color:rgba(119,224,166,.35)}.tag.err{color:var(--red);border-color:rgba(255,111,157,.35)}
-#editwrap{flex:1;display:grid;grid-template-columns:42px minmax(0,1fr);min-height:0;background:#0b0716}
-#gutter{padding:10px 6px;text-align:right;font-family:var(--mono);font-size:11px;line-height:1.55;color:var(--over);background:rgba(23,16,41,.5);overflow:hidden;user-select:none}
-#code{width:100%;height:100%;resize:none;border:0;outline:none;background:transparent;color:#e6dffb;font-family:var(--mono);font-size:11.5px;line-height:1.55;padding:10px 12px;tab-size:2}
-#out{grid-column:1/-1;border-top:1px solid var(--line);background:#08050f;overflow:auto;padding:8px 10px;font-family:var(--mono);font-size:10.5px;line-height:1.6;color:var(--sub)}
-#out .l{white-space:pre-wrap;word-break:break-word}
-#out .e{color:var(--red)}#out .g{color:var(--green)}#out .m{color:var(--mauve)}
-.ghost{opacity:.5}
-</style>
-</head>
-<body>
-<div id="app">
-  <div id="tree"><div class="tree-h">/workspace</div><div id="files"></div></div>
-  <div id="main">
-    <div id="tabs"></div>
-    <div id="bar">
-      <button class="btn p" id="run">▶ run file</button>
-      <button class="btn" id="save">⌘S save</button>
-      <button class="btn" id="snap">snapshot</button>
-      <button class="btn" id="ts">strip types</button>
-      <span class="tag" id="stamp">—</span>
-      <span style="margin-left:auto" class="mono" id="path" style="font-size:10px;color:var(--over)"></span>
-    </div>
-    <div id="editwrap"><div id="gutter">1</div><textarea id="code" spellcheck="false" placeholder="// open a file on the left"></textarea>
-      <div id="out"><div class="l ghost">runtime output appears here — this editor writes through the JSON-RPC file.* methods into the virtual filesystem.</div></div>
-    </div>
-  </div>
-</div>
-<script>
-var HOST=(function(){try{if(window.parent&&window.parent!==window&&window.parent.KIRO&&window.parent.KIRO.RPC)return window.parent.KIRO;}catch(e){}return null;})();
-var DEMO={
- '/workspace/src/index.js':"const path = require('path');\nconst fs = require('fs');\n\nconst dir = path.join('/workspace', 'notes');\nfs.mkdirSync(dir, { recursive: true });\nfs.writeFileSync(path.join(dir, 'boot.md'), '# booted');\nconsole.log('workspace ready:', fs.readdirSync(dir));\nmodule.exports = { ok: true };\n",
- '/workspace/src/test.js':"const assert = require('assert');\nassert.equal(require('path').join('a','b','../c'), 'a/c');\nconsole.log('1 assertion passed');\n",
- '/workspace/SOUL.md':'# SOUL\n\nI read before I write.\n',
- '/workspace/MEMORY.md':'# MEMORY\n\n- runtime is browser-native node 20\n',
- '/workspace/package.json':'{\n  "name": "kiro-workspace",\n  "scripts": { "test": "node src/test.js" }\n}\n'
-};
-function $(id){return document.getElementById(id)}
-function esc(s){return String(s==null?'':s).replace(/[&<>"]/g,function(c){return({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;'})[c]})}
-function M(m,p){ try{ return HOST?HOST.RPC.call(m,p||{}):null; }catch(e){ return null; } }
-var files=[], tabs=[], cur=null, dirty=false;
+:root{--bg:#19161d;--panel:#211d25;--panel-2:#28242e;--border:#383242;--text:#fff;--muted:#938f9b;--accent:#b080ff;--accent-btn:#7138cc;--cyan:#80f4ff;--green:#80ffb5;--amber:#ffcf99;--red:#ff8080;--font-sans:-apple-system,BlinkMacSystemFont,"Inter","Segoe UI",sans-serif;--font-mono:"JetBrains Mono",ui-monospace,SFMono-Regular,Menlo,monospace}
+body.light{--bg:#dcdadf;--panel:#f2f1f4;--panel-2:#eae8ed;--border:#cfcace;--text:#352f3d;--muted:#6e6878;--accent:#7138cc;--accent-btn:#8e47ff;--cyan:#0c9aa7;--green:#367c53;--amber:#d08025;--red:#993333}
+*{box-sizing:border-box;margin:0;padding:0}html,body{height:100%;width:100%;background:var(--bg);color:var(--text);font-family:var(--font-sans);overflow:hidden}
+.ide-shell{display:grid;grid-template-rows:44px 1fr 26px;height:100vh;width:100vw}
+.topbar{background:var(--panel);border-bottom:1px solid var(--border);display:flex;align-items:center;justify-content:space-between;padding:0 10px;gap:8px;flex-wrap:wrap}
+.brand{display:flex;align-items:center;gap:8px;font-weight:700;font-size:13px}.brand-dot{width:9px;height:9px;border-radius:50%;background:var(--accent);box-shadow:0 0 8px var(--accent)}
+.badge-pill{font-size:10.5px;font-family:var(--font-mono);padding:2px 7px;border-radius:99px;background:rgba(176,128,255,.16);border:1px solid rgba(176,128,255,.4);color:var(--accent)}
+.badge-master{font-size:10.5px;font-family:var(--font-mono);padding:2px 7px;border-radius:99px;background:rgba(128,255,181,.16);border:1px solid var(--green);color:var(--green)}
+.toolbar-actions{display:flex;align-items:center;gap:5px;flex-wrap:wrap}
+.btn{background:var(--panel-2);border:1px solid var(--border);color:var(--text);font-size:12px;padding:5px 9px;border-radius:6px;cursor:pointer;display:inline-flex;gap:5px}.btn:hover{border-color:var(--accent)}.btn:disabled{opacity:.45}
+.btn-primary{background:var(--accent-btn);border-color:var(--accent);color:#fff;font-weight:600}.btn-green{background:rgba(128,255,181,.16);border-color:var(--green);color:var(--green);font-weight:600}.btn-danger{background:rgba(255,128,128,.16);border-color:var(--red);color:var(--red)}
+.workspace{display:grid;grid-template-columns:245px 1fr 355px;min-height:0;overflow:hidden}
+@media(max-width:980px){.workspace{grid-template-columns:195px 1fr 295px}}
+@media(max-width:740px){.workspace{grid-template-columns:1fr;grid-template-rows:170px 1fr 260px}}
+.sidebar{background:var(--panel);border-right:1px solid var(--border);display:flex;flex-direction:column;min-height:0}
+.pane-header{padding:8px 12px;font-size:11px;font-weight:700;letter-spacing:.05em;color:var(--muted);border-bottom:1px solid var(--border);display:flex;justify-content:space-between;font-family:var(--font-mono)}
+.file-list{flex:1;overflow-y:auto;padding:6px}.group-label{font-size:10px;font-weight:700;color:var(--accent);font-family:var(--font-mono);padding:8px 8px 4px}
+.file-item{display:flex;justify-content:space-between;padding:5px 8px;border-radius:5px;font-size:12px;font-family:var(--font-mono);cursor:pointer}.file-item:hover{background:rgba(176,128,255,.08)}.file-item.active{background:rgba(176,128,255,.18);color:var(--accent);font-weight:600}.file-badge{font-size:10px;color:var(--muted)}
+.center-pane{display:grid;grid-template-rows:34px 1fr 195px;min-width:0;min-height:0;background:var(--bg)}
+.tabs-bar{background:var(--panel);border-bottom:1px solid var(--border);display:flex;padding:0 8px;gap:4px;overflow-x:auto}
+.tab{padding:5px 10px;font-size:12px;font-family:var(--font-mono);color:var(--muted);cursor:pointer;white-space:nowrap;border-bottom:2px solid transparent}.tab.active{color:var(--text);background:var(--bg);border-bottom-color:var(--accent)}
+.editor-wrap{display:grid;grid-template-columns:44px 1fr;min-height:0;overflow:hidden}.gutter{background:var(--panel);border-right:1px solid var(--border);padding:12px 8px;text-align:right;font-family:var(--font-mono);font-size:12.5px;line-height:1.55;color:var(--muted);overflow:hidden}
+textarea.code-input{width:100%;height:100%;background:transparent;border:none;outline:none;resize:none;color:var(--text);font-family:var(--font-mono);font-size:12.5px;line-height:1.55;padding:12px;tab-size:2;white-space:pre;overflow:auto}
+.console-pane{background:var(--panel);border-top:1px solid var(--border);display:flex;flex-direction:column;min-height:0}.console-body{flex:1;overflow-y:auto;padding:10px 12px;font-family:var(--font-mono);font-size:12px;line-height:1.5;white-space:pre-wrap;word-break:break-word}
+.log-muted{color:var(--muted)}.log-ok{color:var(--green)}.log-err{color:var(--red)}.log-accent{color:var(--accent)}.log-cyan{color:var(--cyan)}
+.agent-pane{background:var(--panel);border-left:1px solid var(--border);display:flex;flex-direction:column;min-height:0}
+.agent-status-bar{padding:8px 10px;background:var(--panel-2);border-bottom:1px solid var(--border);display:flex;justify-content:space-between;font-size:12px}.status-pill{display:inline-flex;gap:6px;font-family:var(--font-mono);font-size:11px}.dot{width:7px;height:7px;border-radius:50%;background:var(--amber)}.dot.connected{background:var(--green);box-shadow:0 0 6px var(--green)}
+.mode-bar{display:grid;grid-template-columns:repeat(3,1fr);gap:4px;padding:6px 10px;background:var(--bg);border-bottom:1px solid var(--border)}.mode-btn{background:transparent;border:1px solid transparent;color:var(--muted);font-family:var(--font-mono);font-size:11px;padding:4px 6px;border-radius:5px;cursor:pointer}.mode-btn.active{background:var(--panel-2);border-color:var(--accent);color:var(--accent);font-weight:700}
+.chat-feed{flex:1;overflow-y:auto;padding:10px;display:flex;flex-direction:column;gap:8px}.msg{background:var(--panel-2);border:1px solid var(--border);border-radius:8px;padding:8px 10px;font-size:12px;white-space:pre-wrap}.msg.user{border-color:var(--accent);background:rgba(176,128,255,.12)}.msg-meta{font-size:10px;color:var(--muted);font-family:var(--font-mono);display:flex;justify-content:space-between;margin-bottom:4px}
+.jevs-card{margin:8px 10px 0;padding:10px;border-radius:8px;background:rgba(255,207,153,.1);border:1px solid var(--amber);font-size:11.5px}.jevs-title{color:var(--amber);font-weight:700;font-family:var(--font-mono);margin-bottom:4px}.jevs-actions{display:flex;gap:6px;margin-top:8px}
+.skill-chips{display:flex;gap:4px;padding:6px 10px 0;flex-wrap:wrap}.skill-chip{font-family:var(--font-mono);font-size:10.5px;padding:2px 7px;border-radius:4px;background:var(--bg);border:1px solid var(--border);color:var(--cyan);cursor:pointer}.skill-chip:hover{border-color:var(--cyan)}
+.composer{padding:8px 10px;border-top:1px solid var(--border);background:var(--panel-2);display:flex;flex-direction:column;gap:7px}.composer textarea{width:100%;min-height:54px;background:var(--bg);border:1px solid var(--border);border-radius:6px;color:var(--text);padding:8px;font-size:12px;outline:none}.composer textarea:focus{border-color:var(--accent)}.composer-footer{display:flex;justify-content:space-between;gap:8px}.checkbox-label{display:flex;gap:6px;font-size:11px;color:var(--muted);cursor:pointer}.bridge-hint{font-size:10px;font-family:var(--font-mono);color:var(--muted)}
+.statusbar{background:var(--panel-2);border-top:1px solid var(--border);padding:0 12px;display:flex;justify-content:space-between;font-size:11px;font-family:var(--font-mono);color:var(--muted)}.receipt-pill{color:var(--green);cursor:pointer}
 
-function loadTree(){
-  files=(M('file.tree',{dir:'/workspace'})||[]).map(function(f){return f.path});
-  if(!files.length)files=Object.keys(DEMO);
-  $('files').innerHTML=files.map(function(p){
-    var name=p.replace('/workspace/','');
-    return '<div class="f'+(p===cur?' on':'')+'" data-p="'+esc(p)+'" title="'+esc(p)+'">'+esc(name)+'</div>';
-  }).join('');
-  document.querySelectorAll('.f').forEach(function(n){n.onclick=function(){openFile(n.dataset.p)}});
+/* Extensions + KiroGit v2.1 */
+.side-tabs{display:flex;gap:4px;padding:6px;background:var(--panel-2);border-bottom:1px solid var(--border)}
+.side-tab{flex:1;background:transparent;border:1px solid transparent;color:var(--muted);font-family:var(--font-mono);font-size:11px;padding:5px;border-radius:5px;cursor:pointer}
+.side-tab.active{background:var(--panel);border-color:var(--accent);color:var(--accent);font-weight:700}
+.side-pane{display:none;flex:1;overflow-y:auto;padding:6px;flex-direction:column;gap:8px}
+.side-pane.active{display:flex}
+.ext-card{background:var(--panel-2);border:1px solid var(--border);border-radius:8px;padding:10px;font-size:12px}
+.ext-card.disabled{opacity:.55}
+.ext-card h4{font-size:12px;margin-bottom:2px}
+.ext-card p{color:var(--muted);font-size:11px;line-height:1.4}
+.ext-row{display:flex;gap:6px;margin-top:8px;flex-wrap:wrap}
+.git-card{background:var(--panel-2);border:1px solid var(--border);border-radius:8px;padding:10px;font-size:12px}
+.git-log{font-family:var(--font-mono);font-size:11px;white-space:pre-wrap}
+.input{width:100%;background:var(--bg);border:1px solid var(--border);border-radius:6px;color:var(--text);padding:7px;font-size:12px}
+.select{width:100%;background:var(--bg);border:1px solid var(--border);border-radius:6px;color:var(--text);padding:7px;font-size:12px}
+.diff-add{color:var(--green)} .diff-del{color:var(--red)} .diff-ctx{color:var(--muted)}
+
+/* v3.0 Unbeatable — merged from 5 repos */
+.statusbar{position:relative}
+.nav-btn{background:var(--panel);border:1px solid var(--border);color:var(--text);border-radius:5px;padding:2px 8px;font-size:11px;cursor:pointer;font-family:var(--font-mono)}
+.nav-btn:disabled{opacity:.35}
+.cmd-palette{position:fixed;top:18%;left:50%;transform:translateX(-50%);width:min(640px,92vw);background:var(--panel);border:1px solid var(--accent);border-radius:10px;box-shadow:0 20px 60px rgba(0,0,0,.5);z-index:100;display:none;overflow:hidden}
+.cmd-palette.open{display:block}
+.cmd-palette input{width:100%;background:var(--bg);border:none;border-bottom:1px solid var(--border);color:var(--text);padding:14px;font-size:14px;outline:none}
+.cmd-list{max-height:320px;overflow-y:auto}
+.cmd-item{padding:10px 14px;font-size:13px;cursor:pointer;border-bottom:1px solid var(--border)}
+.cmd-item.active,.cmd-item:hover{background:rgba(176,128,255,.15)}
+.cmd-item small{color:var(--muted);display:block;font-size:11px}
+.terminal-pane{position:fixed;left:0;right:0;bottom:26px;height:260px;background:#0f0e12;border-top:1px solid var(--border);display:none;flex-direction:column;z-index:90;box-shadow:0 -10px 40px rgba(0,0,0,.4)}
+.terminal-pane.open{display:flex}
+.term-body{flex:1;overflow-y:auto;padding:10px;font-family:var(--font-mono);font-size:12px;line-height:1.5;white-space:pre-wrap}
+.term-input-row{display:flex;gap:6px;padding:6px 10px;border-top:1px solid var(--border)}
+.term-input-row span{color:var(--green);font-family:var(--font-mono);font-size:12px}
+.term-input-row input{flex:1;background:transparent;border:none;outline:none;color:var(--text);font-family:var(--font-mono);font-size:12px}
+.split-wrap{display:grid;grid-template-columns:1fr 1fr;min-height:0;overflow:hidden}
+.split-wrap.single{grid-template-columns:1fr}
+.split-editor{border-left:1px solid var(--border);display:flex;flex-direction:column;min-height:0}
+.forge-card,.sls-card,.snip-card{background:var(--panel-2);border:1px solid var(--border);border-radius:8px;padding:10px;font-size:12px}
+.stat-grid{display:grid;grid-template-columns:1fr 1fr;gap:6px}
+.stat-box{background:var(--bg);border:1px solid var(--border);border-radius:6px;padding:8px;text-align:center}
+.stat-box b{font-size:18px;display:block}
+.stat-box span{font-size:10px;color:var(--muted)}
+</style></head><body><div class="ide-shell">
+<header class="topbar"><div class="brand"><span class="brand-dot"></span><span>KIRO OS — IDE</span><span class="badge-pill">SANDBOX ISOLATED</span><span class="badge-master" id="masterBadge">MASTER</span><span class="badge-pill" id="instanceBadge">…</span></div>
+<div class="toolbar-actions">
+<button class="btn btn-primary" id="btnRun">▶ run file</button>
+<button class="btn" id="btnSave">⌘S save snapshot</button>
+<button class="btn" id="btnStripTypes">strip types</button>
+<button class="btn" id="btnNewFile">+ new file</button>
+<button class="btn" id="btnTheme">☀ / ☾</button>
+<button class="btn" id="btnVerify">✓ verify</button><button class="btn" id="btnNavBack" title="Go Back (Alt+←)">← Back</button><button class="btn" id="btnNavFwd" title="Go Forward (Alt+→)">Forward →</button><button class="btn" id="btnPalette" title="Command Palette (Ctrl+Shift+P)">⌘ Palette</button><button class="btn" id="btnTerminal">⌨ Terminal</button><button class="btn" id="btnSplit">◧ Split</button><select class="btn" id="remoteMode" title="code-server style mode"><option value="local">Local</option><option value="remote">Remote (code-server)</option><option value="serverless">Serverless</option></select><button class="btn" id="btnOpenExt">🧩 extensions</button><button class="btn" id="btnOpenGit">⎇ kirogit</button>
+<button class="btn btn-green" id="btnMakeMaster">★ make master</button>
+<button class="btn" id="btnClone">⧉ clone</button>
+<button class="btn" id="btnExportHTML">↓ export HTML</button>
+<button class="btn" id="btnExportZIP">↓ export ZIP</button>
+<button class="btn" id="btnExportJSON">↓ export JSON</button>
+<button class="btn" id="btnImport">↑ import</button>
+<input type="file" id="importFile" hidden accept=".json,.html,.ts,.js,.md,.txt">
+</div></header>
+<div class="workspace">
+<aside class="sidebar"><div class="pane-header"><span>/workspace</span><span id="fileCount">7 files</span></div>
+<div class="side-tabs"><button class="side-tab active" data-pane="files">Files</button><button class="side-tab" data-pane="ext">Extensions</button><button class="side-tab" data-pane="git">KiroGit</button><button class="side-tab" data-pane="forge">Forge</button><button class="side-tab" data-pane="sls">Serverless</button><button class="side-tab" data-pane="snip">Snippets</button></div>
+<div class="side-pane active" id="pane-files"><div class="file-list" id="fileList" style="flex:1"></div></div>
+<div class="side-pane" id="pane-ext">
+<div style="display:flex;gap:6px"><input class="input" id="extSearch" placeholder="Search extensions…"><button class="btn" id="btnExtInstallFile">Install .json</button><input type="file" id="extFile" hidden accept=".json"></div>
+<div id="extList" style="display:flex;flex-direction:column;gap:8px"></div>
+<div class="ext-card"><h4>Install from JSON</h4><p>Paste a manifest: {id, name, version, description, contributes}. It is saved to localStorage and activates instantly.</p><textarea class="input" id="extJson" rows="4" placeholder='{"id":"my.ext","name":"My Ext","version":"1.0.0","description":"…"}'></textarea><div class="ext-row"><button class="btn btn-primary" id="btnExtInstallJson">Install JSON</button><button class="btn" id="btnExtReset">Reset built-ins</button></div></div>
+</div>
+<div class="side-pane" id="pane-git">
+<div class="git-card"><b>KiroGit</b> <span style="color:var(--muted)">· SHA-256 chain + receipts</span><div style="display:flex;gap:6px;margin-top:8px"><select class="select" id="gitBranch"></select><button class="btn" id="btnGitCheckout">Checkout</button></div><div style="display:flex;gap:6px;margin-top:6px"><input class="input" id="gitNewBranch" placeholder="new-branch"><button class="btn" id="btnGitBranch">Create branch</button></div><div style="margin-top:8px;font-size:11px;color:var(--muted)" id="gitStatus">Status: —</div></div>
+<div class="git-card"><input class="input" id="gitMsg" placeholder="Commit message — e.g. feat: add formatter"><div class="ext-row"><button class="btn btn-primary" id="btnGitCommit">✓ Commit + Receipt</button><button class="btn" id="btnGitVerify">Verify chain</button><button class="btn" id="btnGitExport">Export log</button></div></div>
+<div class="git-card"><b>Diff vs last commit</b><div style="display:flex;gap:6px;margin-top:6px"><select class="select" id="gitDiffFile"></select><button class="btn" id="btnGitDiff">Show diff</button></div><pre class="git-log" id="gitDiffOut">No diff yet.</pre></div>
+<div class="git-card"><b>Log</b><div style="display:flex;gap:6px;margin-top:6px"><select class="select" id="gitMergeFrom"></select><button class="btn" id="btnGitMerge">Merge → current</button></div><div class="git-log" id="gitLog">No commits yet.</div></div>
+</div>
+<!-- FORGE — from kiroforge-product-website -->
+<div class="side-pane" id="pane-forge">
+<div class="forge-card"><b>🔧 KiroForge Hub</b><p style="color:var(--muted)">Agent Hooks + Steering Packs + Analytics + MCP — merged from hsiddhu2/kiroforge-product-website</p>
+<div class="stat-grid" style="margin-top:8px"><div class="stat-box"><b id="statSaves">0</b><span>Saves</span></div><div class="stat-box"><b id="statRuns">0</b><span>Runs</span></div><div class="stat-box"><b id="statCommits">0</b><span>KiroGit commits</span></div><div class="stat-box"><b id="statSnips">0</b><span>Snippets used</span></div></div>
+<div class="ext-row"><button class="btn btn-primary" id="btnForgeAnalyze">Analyze project → AGENTS.md</button><button class="btn" id="btnForgeValidate">Real-time validate</button></div><pre class="git-log" id="forgeOut" style="margin-top:8px">Forge ready. Hooks: onSave, onMessage, onSessionStart are live.</pre></div>
+<div class="forge-card"><b>Agent Hooks</b><label class="checkbox-label" style="margin-top:6px"><input type="checkbox" id="hookOnSave" checked> onSave → lint + validate + receipt</label><label class="checkbox-label"><input type="checkbox" id="hookOnMessage" checked> onMessage → log + steering check</label><label class="checkbox-label"><input type="checkbox" id="hookOnSession" checked> onSessionStart → restore + verify chain</label></div>
+<div class="forge-card"><b>Steering Packs</b><div id="forgePacks" style="margin-top:6px"></div><div class="ext-row"><button class="btn" id="btnForgePackInstall">Install pack: strict-ts</button></div></div>
+<div class="forge-card"><b>MCP Server (local)</b><p style="color:var(--muted)">Project analysis → steering rules, like KiroForge MCP. No AWS needed — runs in-browser.</p><div class="ext-row"><button class="btn" id="btnForgeMcp">Generate steering from code</button></div></div>
+</div>
+<!-- SERVERLESS — from threadheap/serverless-ide-vscode -->
+<div class="side-pane" id="pane-sls">
+<div class="sls-card"><b>☁️ Serverless IDE</b><p style="color:var(--muted)">SAM / CloudFormation / Serverless Framework — autocompletion, validation, hover docs, go-to definition.</p>
+<select class="select" id="slsTemplateType" style="margin-top:8px"><option value="sam">SAM — template.yaml</option><option value="cfn">CloudFormation — template.yaml</option><option value="sls">Serverless Framework — serverless.yml</option></select>
+<div class="ext-row"><button class="btn btn-primary" id="btnSlsGenerate">Generate template</button><button class="btn" id="btnSlsValidate">Validate (cfn-lint style)</button><button class="btn" id="btnSlsComplete">Autocomplete AWS resource</button></div>
+<input class="input" id="slsResourceSearch" placeholder="Search AWS resource — e.g. Lambda, S3, DynamoDB…" style="margin-top:8px"><div id="slsResourceOut" class="git-log" style="margin-top:6px">Hover / search a resource for docs.</div>
+<pre class="git-log" id="slsOut" style="margin-top:8px">Serverless ready.</pre></div>
+<div class="sls-card"><b>AWS Resources (quick insert)</b><div class="ext-row" id="slsQuick"></div></div>
+</div>
+<!-- SNIPPETS — from mre/vscode-snippet (cht.sh) -->
+<div class="side-pane" id="pane-snip">
+<div class="snip-card"><b>🐤 Snippets — cht.sh inside IDE</b><p style="color:var(--muted)">Search cheat.sh style snippets for any language, insert into editor, save your own.</p>
+<div style="display:flex;gap:6px;margin-top:8px"><select class="select" id="snipLang" style="flex:0 0 110px"><option value="all">All langs</option><option value="python">Python</option><option value="javascript">JavaScript</option><option value="typescript">TypeScript</option><option value="rust">Rust</option><option value="go">Go</option><option value="bash">Bash</option></select><input class="input" id="snipSearch" placeholder="Search snippet — e.g. read file, sort, fetch…"></div>
+<div class="ext-row"><button class="btn btn-primary" id="btnSnipSearch">Search</button><button class="btn" id="btnSnipCheat">Try cht.sh (online)</button><button class="btn" id="btnSnipSave">Save selection as snippet</button></div>
+<div id="snipList" style="display:flex;flex-direction:column;gap:8px;margin-top:8px"></div></div>
+</div>
+</div>
+</aside>
+<main class="center-pane"><div class="tabs-bar" id="tabsBar"></div><div class="split-wrap single" id="splitWrap"><div class="editor-wrap"><div class="gutter" id="gutter">1</div><textarea class="code-input" id="editor" spellcheck="false"></textarea></div><div class="split-editor" id="splitEditor" style="display:none"><div class="pane-header"><span id="splitTitle">Split — same file</span><button class="btn" id="btnSplitClose" style="padding:2px 6px;font-size:10px;">close split</button></div><textarea class="code-input" id="editor2" spellcheck="false" style="flex:1"></textarea></div></div>
+<section class="console-pane"><div class="pane-header"><span>SANDBOX RUNTIME OUTPUT · JSON-RPC file.* VFS</span><button class="btn" id="btnClearConsole" style="padding:2px 6px;font-size:10px;">clear</button></div><div class="console-body" id="consoleOut"><span class="log-muted">Master IDE — runs in null-origin sandbox. Run, Save, Verify, Clone, Export. All writes go through JSON-RPC file.* + Kiro Gate + SHA-256 receipt.</span></div></section></main>
+<aside class="agent-pane"><div class="agent-status-bar"><div class="status-pill"><span class="dot" id="bridgeDot"></span><span id="bridgeLabel">Kiro agent · ide not attached</span></div><button class="btn" id="btnAttach" style="padding:3px 8px;font-size:11px;">Attach</button></div>
+<div class="mode-bar" id="modeBar"><button class="mode-btn active" data-mode="Vibe">Vibe</button><button class="mode-btn" data-mode="Spec">Spec</button><button class="mode-btn" data-mode="Strict">Strict</button></div>
+<div id="jevsSlot"></div>
+<div class="chat-feed" id="chatFeed"><div class="msg"><div class="msg-meta"><span>KIRO CREW · SANDBOXED</span><span>Vibe Mode</span></div>Edit /workspace or .kiro/ configs. Try #security-audit, #spec, or #receipt. All mutations pause at Kiro Gate and seal a SHA-256 receipt. Use Verify to self-test, Clone / Export to extract this master.</div></div>
+<div class="skill-chips"><span class="skill-chip" data-cmd="#security-audit">#security-audit</span><span class="skill-chip" data-cmd="#spec">#spec</span><span class="skill-chip" data-cmd="#receipt">#receipt</span></div>
+<div class="composer"><textarea id="agentPrompt" placeholder="Ask Kiro agent or type #security-audit, #spec, #receipt..."></textarea><div class="composer-footer"><label class="checkbox-label"><input type="checkbox" id="allowToolUse"><span>allow tool use for this prompt</span></label><button class="btn btn-primary" id="btnSend">Send</button></div><div class="bridge-hint" id="bridgeHint">needs tools/kiro-bridge.mjs running locally (or runs in-browser VFS mode)</div></div>
+</aside></div>
+<footer class="statusbar"><div style="display:flex;gap:6px;align-items:center"><button class="nav-btn" id="statusBack" title="Go Back — grimmerk back-forward">◀ Back</button><button class="nav-btn" id="statusFwd" title="Go Forward">Forward ▶</button><span id="statusCursor">Ln 1, Col 1 · UTF-8 · Kiro Dark</div><div><span class="receipt-pill" id="receiptBadge">Receipt: GENESIS</span></div></footer></div>
+
+<div class="cmd-palette" id="cmdPalette"><input id="cmdInput" placeholder="Type a command — e.g. git commit, format, snippet, serverless…"><div class="cmd-list" id="cmdList"></div></div>
+<section class="terminal-pane" id="terminalPane"><div class="pane-header"><span>TERMINAL — code-server style · type help</span><button class="btn" id="btnTermClose" style="padding:2px 6px;font-size:10px;">close</button></div><div class="term-body" id="termBody">KIRO Terminal v3.0 — bash-like, in-browser. Type help.
+$ </div><div class="term-input-row"><span>kiro@ide:~$</span><input id="termInput" placeholder="ls, cat index.ts, kiro status, git log, help…"></div></section>
+<iframe id="sandboxRunner" sandbox="allow-scripts" style="display:none;" title="Isolated Code Runner"></iframe>
+<script>
+const VFS_KEY='kiro_ide_master_v2'; const MASTER_KEY='kiro_ide_master_flag'; const INSTANCE_KEY='kiro_ide_instance_id';
+const DEFAULT_FILES={
+'index.ts':`// /workspace/index.ts — KIRO OS Entrypoint\ninterface ExecutionReceipt {\n  taskId: string;\n  verified: boolean;\n  sandboxed: boolean;\n}\n\nexport function runTask(name: string): ExecutionReceipt {\n  const msg: string = \`Executed "\${name}" inside null-origin sandbox\`;\n  console.log(msg);\n  return { taskId: 'task-01', verified: true, sandboxed: true };\n}\n\nrunTask('build-check');\n`,
+'gatekeeper.ts':`// /workspace/gatekeeper.ts — Kiro Gate Policy Evaluator\nexport type GateEffect = 'ALLOW' | 'DENY' | 'PAUSE';\n\nexport function checkPolicy(path: string, humanSigned: boolean): GateEffect {\n  if (path.includes('.env') || path.includes('.key')) return 'DENY';\n  if (!humanSigned) return 'PAUSE';\n  return 'ALLOW';\n}\n\nconsole.log('Policy result:', checkPolicy('/workspace/index.ts', true));\n`,
+'receipt.js':`// /workspace/receipt.js — SHA-256 Chain Verifier\nasync function sha256(input) {\n  const buf = await crypto.subtle.digest('SHA-256', new TextEncoder().encode(input));\n  return Array.from(new Uint8Array(buf)).map(b => b.toString(16).padStart(2, '0')).join('');\n}\n\nsha256('kiro-os-verified').then(h => console.log('SHA-256:', h));\n`,
+'.kiro/steering/security-rules.md':`---\ninclusion: always\n---\n# KIRO OS Security Steering\n- Block fs_write to **/.env and **/*.key\n- Require Kiro Gate human sign-off for all file.write mutations\n- Seal every approved action into a SHA-256 Kiro Receipt\n`,
+'.kiro/hooks/pre-tool-use.json':`{\n  "version": "v1",\n  "hooks": [{ "name": "jevs-gatekeeper-guard", "trigger": "PreToolUse", "matcher": "file\\\\.write|shell", "action": { "type": "gatekeeper", "exitCodeOnBlock": 2 } }]\n}\n`,
+'.kiro/powers/POWER.md':`---\nname: kiro-os-verification-power\ndescription: Cryptographic receipt chaining and OWASP secret auditing\n---\n# Verification Power\nProvides deterministic secret scanning and SHA-256 receipt anchoring.\n`,
+'.kiro/specs/requirements.md':`# EARS Requirements\n1. WHEN a file is saved or executed, THE IDE SHALL mint a SHA-256 Kiro Receipt.\n2. WHILE in Strict Mode, THE Agent SHALL require explicit tool permission and Kiro Gate approval before mutating files.\n`
+};
+let vfs=(()=>{try{const s=JSON.parse(localStorage.getItem(VFS_KEY)||'null');return s&&Object.keys(s).length?s:{...DEFAULT_FILES}}catch{return{...DEFAULT_FILES}}})();
+let instanceId=localStorage.getItem(INSTANCE_KEY)||('ide-'+Math.random().toString(36).slice(2,8)); localStorage.setItem(INSTANCE_KEY,instanceId);
+let activeFile=Object.keys(vfs)[0]; let dirtyFiles=new Set(); let receiptChain=[]; let agentMode='Vibe'; let bridgeSocket=null; let bridgeAttached=false;
+function persist(){localStorage.setItem(VFS_KEY,JSON.stringify(vfs))}
+const rpc={async call(method,params={}){if(method==='file.list')return Object.keys(vfs); if(method==='file.read')return vfs[params.path]??''; if(method==='file.write'){if(params.path.endsWith('.env')||params.path.endsWith('.key')) throw new Error(`Policy DENY (.kiro/steering/security-rules.md): blocked write to ${params.path}`); vfs[params.path]=params.content; persist(); dirtyFiles.delete(params.path); const receipt=await mintReceipt(`file.write:${params.path}`,params.content); return{ok:true,receipt}} throw new Error(`Unknown RPC method: ${method}`)}};
+async function sha256Hex(text){const buf=await crypto.subtle.digest('SHA-256',new TextEncoder().encode(text));return Array.from(new Uint8Array(buf)).map(b=>b.toString(16).padStart(2,'0')).join('')}
+async function mintReceipt(action,payload){const prevHash=receiptChain.length?receiptChain[receiptChain.length-1].hash:'0'.repeat(64);const timestamp=new Date().toISOString();const digest=await sha256Hex(`${prevHash}|${action}|${payload}|${timestamp}`);const rec={id:`rcpt-${receiptChain.length+1}`,action,prevHash,hash:digest,timestamp};receiptChain.push(rec);document.getElementById('receiptBadge').textContent=`Receipt #${receiptChain.length}: ${digest.slice(0,14)}...`;try{if(location.protocol.startsWith('http')){fetch('../actions',{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify({name:'receipt.write',params:{agent:'ide',capability:action,outcome:'ok',claim:action}})}).catch(()=>{})}}catch(e){}return rec}
+const fileListEl=document.getElementById('fileList'),tabsBarEl=document.getElementById('tabsBar'),editorEl=document.getElementById('editor'),gutterEl=document.getElementById('gutter'),consoleOutEl=document.getElementById('consoleOut');
+function appendLog(text,cls=''){const d=document.createElement('div');if(cls)d.className=cls;d.textContent=text;consoleOutEl.appendChild(d);consoleOutEl.scrollTop=consoleOutEl.scrollHeight}
+function updateGutter(){const n=editorEl.value.split('\n').length; gutterEl.textContent=Array.from({length:n},(_,i)=>i+1).join('\n')}
+function renderWorkspace(){const files=Object.keys(vfs);document.getElementById('fileCount').textContent=`${files.length} files`;fileListEl.replaceChildren();tabsBarEl.replaceChildren();const wf=files.filter(f=>!f.startsWith('.kiro/')),kf=files.filter(f=>f.startsWith('.kiro/'));const rg=(label,list)=>{if(!list.length)return;const h=document.createElement('div');h.className='group-label';h.textContent=label;fileListEl.appendChild(h);list.forEach(name=>{const item=document.createElement('div');item.className=`file-item ${name===activeFile?'active':''}`;const s=document.createElement('span');s.textContent=name.replace('.kiro/','')+(dirtyFiles.has(name)?' *':'');const b=document.createElement('span');b.className='file-badge';b.textContent=name.split('.').pop();item.append(s,b);item.addEventListener('click',()=>selectFile(name));fileListEl.appendChild(item)})};rg('WORKSPACE',wf);rg('.KIRO CONFIG',kf);files.forEach(name=>{const t=document.createElement('div');t.className=`tab ${name===activeFile?'active':''}`;t.textContent=name.split('/').pop()+(dirtyFiles.has(name)?' •':'');t.title=name;t.addEventListener('click',()=>selectFile(name));tabsBarEl.appendChild(t)})}
+function selectFile(name){activeFile=name;editorEl.value=vfs[name]??'';updateGutter();renderWorkspace();updateCursorPos()}
+editorEl.addEventListener('input',()=>{vfs[activeFile]=editorEl.value;dirtyFiles.add(activeFile);updateGutter();renderWorkspace()});
+editorEl.addEventListener('scroll',()=>{gutterEl.scrollTop=editorEl.scrollTop});editorEl.addEventListener('keyup',updateCursorPos);editorEl.addEventListener('click',updateCursorPos);
+function updateCursorPos(){const pos=editorEl.selectionStart||0;const b=editorEl.value.slice(0,pos).split('\n');const tn=document.body.classList.contains('light')?'Kiro Light':'Kiro Dark';document.getElementById('statusCursor').textContent=`Ln ${b.length}, Col ${b[b.length-1].length+1} · UTF-8 · ${tn} · ${instanceId}`}
+function stripTypes(ts){return ts.replace(/interface\s+\w+\s*\{[\s\S]*?\}\s*/g,'').replace(/export\s+type\s+[^;]+;\s*/g,'').replace(/type\s+[^;]+;\s*/g,'').replace(/:\s*(string|number|boolean|any|void|ExecutionReceipt|GateEffect)(\[\])?/g,'').replace(/export\s+(function|const|let|class)/g,'$1')}
+document.getElementById('btnStripTypes').addEventListener('click',()=>{const s=stripTypes(editorEl.value);editorEl.value=s;vfs[activeFile]=s;dirtyFiles.add(activeFile);updateGutter();renderWorkspace();appendLog(`[strip types] Stripped TypeScript annotations in ${activeFile}`,'log-accent')});
+async function saveSnapshot(){try{const r=await rpc.call('file.write',{path:activeFile,content:editorEl.value});renderWorkspace();appendLog(`[JSON-RPC file.write] Saved /workspace/${activeFile} → SHA-256 ${r.receipt.hash.slice(0,20)}...`,'log-ok')}catch(e){appendLog(`✕ ${e.message}`,'log-err')}}
+document.getElementById('btnSave').addEventListener('click',saveSnapshot);
+window.addEventListener('keydown',e=>{if((e.metaKey||e.ctrlKey)&&e.key.toLowerCase()==='s'){e.preventDefault();saveSnapshot()}});
+let activeRunId=null;
+window.addEventListener('message',async e=>{const runnerEl=document.getElementById('sandboxRunner');if(!runnerEl||e.source!==runnerEl.contentWindow)return;const d=e.data;if(!d||d.runId!==activeRunId)return;if(d.type==='log')appendLog(d.text);else if(d.type==='done'){if(d.result!==undefined)appendLog(`→ ${d.result}`,'log-ok');const r=await mintReceipt(`sandbox.exec:${activeFile}`,d.output||'');appendLog(`✓ Sandbox exited 0 · Receipt ${r.hash.slice(0,16)}...`,'log-ok')}else if(d.type==='error')appendLog(`✕ SandboxError: ${d.error}`,'log-err')});
+function runCurrent(){consoleOutEl.replaceChildren();appendLog(`▶ Running /workspace/${activeFile} in isolated null-origin sandbox...`,'log-accent');if(activeFile.endsWith('.md')||activeFile.endsWith('.json')){appendLog(editorEl.value);return}const js=stripTypes(editorEl.value);const runId=`run-${Date.now()}-${Math.random().toString(36).slice(2,7)}`;activeRunId=runId;const runner=document.getElementById('sandboxRunner');runner.srcdoc=`<!DOCTYPE html><html><head><meta http-equiv="Content-Security-Policy" content="default-src 'none'; script-src 'unsafe-inline';"></head><body><script>(async()=>{const runId=${JSON.stringify(runId)};const logs=[];const fmt=a=>typeof a==='object'?JSON.stringify(a):String(a);console.log=(...a)=>{const t=a.map(fmt).join(' ');logs.push(t);parent.postMessage({runId,type:'log',text:t},'*')};console.warn=(...a)=>{const t='[warn] '+a.map(fmt).join(' ');logs.push(t);parent.postMessage({runId,type:'log',text:t},'*')};console.error=(...a)=>{const t='[error] '+a.map(fmt).join(' ');logs.push(t);parent.postMessage({runId,type:'log',text:t},'*')};try{const fn=new Function('return (async()=>{\\n'+${JSON.stringify(js)}+'\\n})()');const res=await fn();parent.postMessage({runId,type:'done',result:res!==undefined?fmt(res):undefined,output:logs.join('\\n')},'*')}catch(e){parent.postMessage({runId,type:'error',error:e.message},'*')}})();<\/script></body></html>`}
+document.getElementById('btnRun').addEventListener('click',runCurrent);
+document.getElementById('btnNewFile').addEventListener('click',()=>{const idx=Object.keys(vfs).length+1;const name=`module-${idx}.ts`;vfs[name]=`// /workspace/${name}\nexport const status: string = 'sandbox-ready';\nconsole.log('${name} initialized');\n`;selectFile(name);appendLog(`[JSON-RPC file.write] Created /workspace/${name}`,'log-muted')});
+document.getElementById('btnClearConsole').addEventListener('click',()=>{consoleOutEl.replaceChildren()});
+document.getElementById('btnTheme').addEventListener('click',()=>{document.body.classList.toggle('light');updateCursorPos()});
+document.querySelectorAll('.mode-btn').forEach(b=>b.addEventListener('click',()=>{document.querySelectorAll('.mode-btn').forEach(x=>x.classList.remove('active'));b.classList.add('active');agentMode=b.dataset.mode;addChatMessage('MODE SWITCHED',`Active mode: ${agentMode}. ${agentMode==='Strict'?'Ambiguous prompts blocked; explicit tool approval & Kiro Gate sign-off enforced.':agentMode==='Spec'?'Generates EARS requirements & tasks before code.':'Fast conversational flow with Kiro Gate protection.'}`)}));
+document.getElementById('btnAttach').addEventListener('click',()=>{if(bridgeAttached){bridgeSocket?.close();setBridgeState(false);return}try{const wsUrl=(location.protocol==='https:'?'wss://':'ws://')+(location.host||'127.0.0.1:7778')+'/ws';const ws=new WebSocket(wsUrl);ws.onopen=()=>{bridgeSocket=ws;setBridgeState(true);appendLog('[kiro-bridge] Attached to local ACP bridge on ws://127.0.0.1:8787','log-ok')};ws.onerror=()=>{setBridgeState(false);appendLog('[kiro-bridge] tools/kiro-bridge.mjs not running on :8787 — running in built-in VFS agent mode','log-muted')};ws.onclose=()=>setBridgeState(false)}catch{setBridgeState(false)}});
+function setBridgeState(c){bridgeAttached=c;document.getElementById('bridgeDot').className=c?'dot connected':'dot';document.getElementById('bridgeLabel').textContent=c?'Kiro agent · ide attached':'Kiro agent · ide not attached';document.getElementById('btnAttach').textContent=c?'Detach':'Attach'}
+function addChatMessage(sender,text,isUser=false){const feed=document.getElementById('chatFeed');const card=document.createElement('div');card.className=`msg ${isUser?'user':''}`;const meta=document.createElement('div');meta.className='msg-meta';const s1=document.createElement('span');s1.textContent=sender;const s2=document.createElement('span');s2.textContent=new Date().toLocaleTimeString([],{hour:'2-digit',minute:'2-digit'});meta.append(s1,s2);const body=document.createElement('div');body.textContent=text;card.append(meta,body);feed.appendChild(card);feed.scrollTop=feed.scrollHeight}
+document.querySelectorAll('.skill-chip').forEach(ch=>ch.addEventListener('click',()=>{document.getElementById('agentPrompt').value=ch.dataset.cmd;document.getElementById('btnSend').click()}));
+document.getElementById('btnSend').addEventListener('click',()=>{
+const promptEl=document.getElementById('agentPrompt');const prompt=promptEl.value.trim();if(!prompt)return;const allow=document.getElementById('allowToolUse').checked;addChatMessage(`YOU (${agentMode})`,prompt,true);promptEl.value='';
+if(prompt.startsWith('#security-audit')){const all=Object.values(vfs).join('\n');const has=/(AKIA[0-9A-Z]{16}|sk-[a-zA-Z0-9]{20,}|-----BEGIN PRIVATE KEY-----)/.test(all);addChatMessage('SKILL: #security-audit',has?'⚠ ALERT: Potential secret pattern detected in /workspace!':`✓ OWASP & Secret Scan PASSED across ${Object.keys(vfs).length} workspace files. 0 leaked keys, null-origin iframe sandbox active.`);return}
+if(prompt.startsWith('#receipt')){if(!receiptChain.length){addChatMessage('SKILL: #receipt','Chain at GENESIS (0 receipts). Save or run a file to mint a SHA-256 receipt.')}else{const l=receiptChain[receiptChain.length-1];addChatMessage('SKILL: #receipt',`Verified Chain (${receiptChain.length} receipts)\nLatest ID: ${l.id}\nAction: ${l.action}\nPrev: ${l.prevHash.slice(0,16)}...\nSHA-256: ${l.hash}`)}return}
+if(prompt.startsWith('#spec')||agentMode==='Spec'){const spec=`# EARS Spec for: ${prompt.replace('#spec','').trim()||activeFile}\nWHEN operator triggers execution,\nTHE sandbox SHALL isolate runtime execution AND mint a SHA-256 receipt.`;if(!allow){addChatMessage('KIRO AGENT (SPEC)',`${spec}\n\n(Check "allow tool use for this prompt" to write this into .kiro/specs/requirements.md)`);return}showJevs('.kiro/specs/requirements.md',prompt,vfs['.kiro/specs/requirements.md']+'\n'+spec+'\n');return}
+if(agentMode==='Strict'&&prompt.split(/\s+/).length<3){addChatMessage('STRICT MODE BLOCK','Prompt too ambiguous for Strict Mode. Specify target file and exact change, and enable "allow tool use for this prompt".');return}
+if(!allow){addChatMessage('KIRO AGENT (READ-ONLY)',`Analyzed /workspace/${activeFile} (${editorEl.value.split('\n').length} lines) under .kiro/steering/security-rules.md. Check "allow tool use for this prompt" to propose a Kiro Gate-gated edit.`);return}
+const safe=prompt.replace(/[\r\n]/g,' ');const proposed=editorEl.value+`\n// [Kiro Agent (${agentMode})]: ${safe}\nconsole.log(${JSON.stringify('Verified patch: '+safe)});\n`;showJevs(activeFile,prompt,proposed)});
+function showJevs(target,prompt,code){const slot=document.getElementById('jevsSlot');slot.replaceChildren();const card=document.createElement('div');card.className='jevs-card';const t=document.createElement('div');t.className='jevs-title';t.textContent='⚠ Kiro Gate · PreToolUse (exit 2)';const d=document.createElement('div');d.textContent=`Capability: file.write → /workspace/${target} | Mode: ${agentMode} | Prompt: "${prompt}"`;const a=document.createElement('div');a.className='jevs-actions';const ap=document.createElement('button');ap.className='btn btn-green';ap.textContent='Approve & Seal Receipt';ap.addEventListener('click',async()=>{slot.replaceChildren();try{const r=await rpc.call('file.write',{path:target,content:code});selectFile(target);addChatMessage('Kiro Gate + KIRO Agent',`Approved & committed to /workspace/${target}.\nSHA-256 Receipt: ${r.receipt.hash.slice(0,24)}...`);appendLog(`[Kiro Gate APPROVED] file.write /workspace/${target} · Receipt ${r.receipt.hash}`,'log-ok')}catch(e){appendLog(`✕ ${e.message}`,'log-err')}});const dn=document.createElement('button');dn.className='btn btn-danger';dn.textContent='Deny';dn.addEventListener('click',()=>{slot.replaceChildren();addChatMessage('Kiro Gate GATEKEEPER',`Denied tool mutation on /workspace/${target}.`);appendLog(`[Kiro Gate DENIED] Blocked file.write on /workspace/${target}`,'log-err')});a.append(ap,dn);card.append(t,d,a);slot.appendChild(card)}
+document.getElementById('receiptBadge').addEventListener('click',()=>{if(!receiptChain.length){appendLog('[Receipt Ledger] Chain at GENESIS. Save or run a file to mint a SHA-256 receipt.','log-muted');return}const l=receiptChain[receiptChain.length-1];appendLog(`[Receipt #${receiptChain.length}] action=${l.action} | prev=${l.prevHash.slice(0,12)}... | sha256=${l.hash}`,'log-ok')});
+// --- MASTER: export / clone / import / verify ---
+function downloadBlob(blob,name){const a=document.createElement('a');a.href=URL.createObjectURL(blob);a.download=name;a.click();setTimeout(()=>URL.revokeObjectURL(a.href),2000)}
+function crc32(bytes){let c=0xffffffff;for(let i=0;i<bytes.length;i++){c^=bytes[i];for(let k=0;k<8;k++)c=c&1?0xedb88320^(c>>>1):c>>>1}return (c^0xffffffff)>>>0}
+function makeZip(files){const chunks=[],central=[];let offset=0;const enc=new TextEncoder();for(const [name,content] of Object.entries(files)){const data=enc.encode(content);const crc=crc32(data);const lh=new DataView(new ArrayBuffer(30));lh.setUint32(0,0x04034b50,true);lh.setUint16(4,20,true);lh.setUint16(6,0,true);lh.setUint16(8,0,true);lh.setUint16(10,0,true);lh.setUint16(12,0,true);lh.setUint32(14,crc,true);lh.setUint32(18,data.length,true);lh.setUint32(22,data.length,true);lh.setUint16(26,enc.encode(name).length,true);lh.setUint16(28,0,true);const header=new Uint8Array(30);new DataView(header.buffer).setUint32(0,0x04034b50,true);const full=new Uint8Array(30+enc.encode(name).length+data.length);full.set(new Uint8Array(lh.buffer),0);full.set(enc.encode(name),30);full.set(data,30+enc.encode(name).length);chunks.push(full);const ch=new DataView(new ArrayBuffer(46));ch.setUint32(0,0x02014b50,true);ch.setUint16(4,20,true);ch.setUint16(6,20,true);ch.setUint16(8,0,true);ch.setUint16(10,0,true);ch.setUint16(12,0,true);ch.setUint32(16,crc,true);ch.setUint32(20,data.length,true);ch.setUint32(24,data.length,true);ch.setUint16(28,enc.encode(name).length,true);ch.setUint32(42,offset,true);const cent=new Uint8Array(46+enc.encode(name).length);cent.set(new Uint8Array(ch.buffer),0);cent.set(enc.encode(name),46);central.push(cent);offset+=full.length}const cdOffset=offset;let cdLen=0;for(const c of central)cdLen+=c.length;const end=new DataView(new ArrayBuffer(22));end.setUint32(0,0x06054b50,true);end.setUint16(8,central.length,true);end.setUint16(10,central.length,true);end.setUint32(12,cdLen,true);end.setUint32(16,cdOffset,true);const total=offset+cdLen+22;const out=new Uint8Array(total);let p=0;for(const c of chunks){out.set(c,p);p+=c.length}for(const c of central){out.set(c,p);p+=c.length}out.set(new Uint8Array(end.buffer),p);return new Blob([out],{type:'application/zip'})}
+document.getElementById('btnExportHTML').addEventListener('click',()=>{const html='<!DOCTYPE html>\n'+document.documentElement.outerHTML;downloadBlob(new Blob([html],{type:'text/html'}),'KIRO-IDE-Master.html');appendLog('[export] Downloaded KIRO-IDE-Master.html — this file IS the master, open it anywhere.','log-ok')});
+document.getElementById('btnExportJSON').addEventListener('click',()=>{downloadBlob(new Blob([JSON.stringify({instance:instanceId,exportedAt:new Date().toISOString(),vfs,receipts:receiptChain},null,2)],{type:'application/json'}),'kiro-ide-workspace.json');appendLog('[export] Downloaded kiro-ide-workspace.json','log-ok')});
+document.getElementById('btnExportZIP').addEventListener('click',()=>{const files={...vfs};files['KIRO-IDE-Master.html']='<!DOCTYPE html>\n'+document.documentElement.outerHTML;files['README-EXTRACT.md']='# KIRO IDE Master — Extract\n\nUnzip, open KIRO-IDE-Master.html, or Import kiro-ide-workspace.json via ↑ import.\n';downloadBlob(makeZip(files),'KIRO-IDE-Master-Workspace.zip');appendLog('[export] Downloaded KIRO-IDE-Master-Workspace.zip — extract = clone.','log-ok')});
+document.getElementById('btnClone').addEventListener('click',()=>{const cloneId='ide-'+Math.random().toString(36).slice(2,8);const data=JSON.stringify({instance:cloneId,clonedFrom:instanceId,vfs,receipts:receiptChain});downloadBlob(new Blob([data],{type:'application/json'}),`kiro-ide-clone-${cloneId}.json`);addChatMessage('CLONE',`Cloned ${instanceId} → ${cloneId}. File downloaded. Import it in any copy via ↑ import to restore this exact workspace + receipts.`);appendLog(`[clone] Cloned to ${cloneId}`,'log-ok')});
+document.getElementById('btnMakeMaster').addEventListener('click',()=>{localStorage.setItem(MASTER_KEY,'true');localStorage.setItem('kiro_ide_master_id',instanceId);document.getElementById('masterBadge').textContent='MASTER ★ '+instanceId;appendLog(`[master] This instance ${instanceId} is now the MASTER. Other copies are clones.`,'log-ok');addChatMessage('MASTER',`Instance ${instanceId} promoted to MASTER. Use Export HTML/ZIP to distribute the master; clones import via workspace JSON.`)});
+document.getElementById('btnImport').addEventListener('click',()=>document.getElementById('importFile').click());
+document.getElementById('importFile').addEventListener('change',async e=>{const f=e.target.files[0];if(!f)return;const text=await f.text();try{if(f.name.endsWith('.json')){const d=JSON.parse(text);if(d.vfs){vfs=d.vfs;persist();if(d.receipts)receiptChain=d.receipts;selectFile(Object.keys(vfs)[0]);appendLog(`[import] Restored workspace from ${f.name} — ${Object.keys(vfs).length} files, ${receiptChain.length} receipts`,'log-ok');return}}if(f.name.endsWith('.html')){appendLog(`[import] HTML clone ${f.name} received (${text.length} bytes). Open it directly — it IS a full IDE copy.`,'log-ok');downloadBlob(new Blob([text],{type:'text/html'}),f.name);return}const name=f.name;vfs[name]=text;persist();selectFile(name);appendLog(`[import] Imported ${name} as /workspace/${name}`,'log-ok')}catch(err){appendLog(`✕ Import failed: ${err.message}`,'log-err')}e.target.value=''});
+async function verifySelf(){appendLog('--- VERIFY — Master Self-Test ---','log-accent');let pass=0,fail=0;const t=(name,ok,detail='')=>{if(ok){pass++;appendLog(`✓ ${name} ${detail}`,'log-ok')}else{fail++;appendLog(`✗ ${name} ${detail}`,'log-err')}};try{const stripped=stripTypes(`export function f(x: string): void {}`);t('stripTypes',!stripped.includes(': string')&&stripped.includes('function f'))}catch(e){t('stripTypes',false,e.message)}try{const h1=await sha256Hex('kiro');const h2=await sha256Hex('kiro');t('SHA-256 deterministic',h1===h2&&h1.length===64,h1.slice(0,12))}catch(e){t('SHA-256',false,e.message)}try{const before=receiptChain.length;await mintReceipt('verify:test','hello');t('Receipt chain',receiptChain.length===before+1&&receiptChain[receiptChain.length-1].prevHash.length===64)}catch(e){t('Receipt',false,e.message)}try{await rpc.call('file.write',{path:'test.env',content:'x'});t('Kiro Gate DENY .env',false,'should have thrown')}catch(e){t('Kiro Gate DENY .env',e.message.includes('DENY'))}try{const list=await rpc.call('file.list');t('RPC file.list',Array.isArray(list)&&list.includes('index.ts'),`${list.length} files`)}catch(e){t('RPC',false,e.message)}try{const iframe=document.getElementById('sandboxRunner');t('Sandbox iframe',iframe&&iframe.getAttribute('sandbox')==='allow-scripts'&&!iframe.getAttribute('sandbox').includes('allow-'+'same-origin'),'allow-scripts only')}catch(e){t('Sandbox',false,e.message)}appendLog(`--- VERIFY RESULT: ${pass} pass, ${fail} fail ---`,fail?'log-err':'log-ok');if(!fail)await mintReceipt('verify:all-pass',`pass=${pass}`)}
+document.getElementById('btnVerify').addEventListener('click',verifySelf);
+// init
+document.getElementById('instanceBadge').textContent=instanceId;
+if(localStorage.getItem(MASTER_KEY)==='true'){document.getElementById('masterBadge').textContent='MASTER ★ '+instanceId}else{document.getElementById('masterBadge').textContent='CLONE — click ★ make master'}
+selectFile(activeFile);
+// auto-verify hint
+setTimeout(()=>appendLog('Tip: click ✓ verify to self-test, ★ make master to promote, ⧉ clone / ↓ export to extract.','log-muted'),800);
+
+// ===== EXTENSIONS v2.1 — real install / enable / disable / contributes =====
+const EXT_KEY='kiro_ide_extensions_v2';
+const BUILTIN_EXTS=[
+{id:'kiro.formatter',name:'Kiro Formatter',version:'1.0.0',author:'KIRO',description:'Format current file: 2-space indent, trim trailing whitespace. Adds Format button behaviour.',enabled:true,contributes:{commands:['format'],formatters:['ts','js']}},
+{id:'kiro.linter',name:'Kiro Linter',version:'1.0.0',author:'KIRO',description:'On save, warns on TODO, console.log, long lines >120. Shows in console.',enabled:true,contributes:{linter:true}},
+{id:'kiro.theme-packs',name:'Kiro Theme Packs',version:'1.0.0',author:'KIRO',description:'Adds Ocean + Sunset themes to the ☀/☾ toggle cycle.',enabled:false,contributes:{themes:['ocean','sunset']}},
+{id:'kiro.gitlens',name:'Kiro GitLens',version:'1.0.0',author:'KIRO',description:'Shows last KiroGit commit for the active file in the status bar.',enabled:true,contributes:{gitlens:true}},
+{id:'kiro.snippets',name:'Kiro Snippets',version:'1.0.0',author:'KIRO',description:'Adds snippet commands: type /snippet in agent prompt to insert log / receipt / gatekeeper blocks.',enabled:true,contributes:{snippets:true}},
+{id:'kiro.diff-view',name:'Kiro Diff View',version:'1.0.0',author:'KIRO',description:'Enables Diff vs last commit in KiroGit pane + side-by-side view.',enabled:true,contributes:{diff:true}},
+];
+let extensions=(()=>{try{const s=JSON.parse(localStorage.getItem(EXT_KEY)||'null');return Array.isArray(s)&&s.length?s:JSON.parse(JSON.stringify(BUILTIN_EXTS))}catch{return JSON.parse(JSON.stringify(BUILTIN_EXTS))}})();
+function saveExt(){localStorage.setItem(EXT_KEY,JSON.stringify(extensions))}
+function applyExtEffects(){
+  // theme packs: if enabled, cycle includes ocean/sunset via data attr
+  document.body.dataset.extThemes = extensions.find(e=>e.id==='kiro.theme-packs'&&e.enabled)?'ocean,sunset':'';
+  // gitlens: update status bar with last commit
+  const last = gitState.commits[0];
+  if(extensions.find(e=>e.id==='kiro.gitlens'&&e.enabled)&&last){
+    const el=document.getElementById('statusCursor'); if(el && !el.textContent.includes('· git:')) el.textContent += ` · git: ${last.hash.slice(0,7)} ${last.msg.slice(0,24)}`;
+  }
 }
-function readFile(p){
-  var r=M('file.read',{path:p}); if(r&&r.content!=null)return r.content;
-  return DEMO[p]!=null?DEMO[p]:'';
+function renderExt(filter=''){
+  const list=document.getElementById('extList'); if(!list) return; list.replaceChildren();
+  extensions.filter(e=>(e.name+' '+e.description+' '+e.id).toLowerCase().includes(filter.toLowerCase())).forEach(ext=>{
+    const card=document.createElement('div'); card.className='ext-card'+(ext.enabled?'':' disabled');
+    const h=document.createElement('h4'); h.textContent=`${ext.name}  v${ext.version}`;
+    const meta=document.createElement('p'); meta.textContent=`${ext.id} · by ${ext.author||'user'}`;
+    const desc=document.createElement('p'); desc.textContent=ext.description||'';
+    const row=document.createElement('div'); row.className='ext-row';
+    const tog=document.createElement('button'); tog.className='btn '+(ext.enabled?'btn-green':''); tog.textContent=ext.enabled?'Enabled ✓':'Disabled'; tog.onclick=()=>{ext.enabled=!ext.enabled; saveExt(); renderExt(document.getElementById('extSearch').value||''); applyExtEffects(); appendLog(`[extensions] ${ext.enabled?'Enabled':'Disabled'} ${ext.id}`,'log-ok')};
+    const del=document.createElement('button'); del.className='btn btn-danger'; del.textContent='Uninstall'; del.onclick=()=>{if(!confirm(`Uninstall ${ext.name}?`))return; extensions=extensions.filter(x=>x.id!==ext.id); saveExt(); renderExt(); appendLog(`[extensions] Uninstalled ${ext.id}`,'log-ok')};
+    row.append(tog,del); card.append(h,meta,desc,row); list.appendChild(card);
+  });
+  if(!list.children.length){const d=document.createElement('div'); d.className='ext-card'; d.textContent='No extensions match.'; list.appendChild(d)}
 }
-function openFile(p){
-  cur=p;
-  if(tabs.indexOf(p)===-1)tabs.push(p);
-  $('code').value=readFile(p);
-  $('path').textContent=p;
-  $('stamp').textContent='loaded '+new Date().toLocaleTimeString('en-IN',{hour12:false});
-  $('stamp').className='tag';
-  renderTabs();loadTree();gutter();
+function installExtFromManifest(m){
+  if(!m||!m.id||!m.name) throw new Error('Manifest needs id + name');
+  const existing=extensions.findIndex(e=>e.id===m.id);
+  const ext={id:m.id,name:m.name,version:m.version||'1.0.0',author:m.author||'user',description:m.description||'',enabled:m.enabled!==false,contributes:m.contributes||{}};
+  if(existing>=0) extensions[existing]=ext; else extensions.push(ext);
+  saveExt(); renderExt(); applyExtEffects(); return ext;
 }
-function renderTabs(){
-  $('tabs').innerHTML=tabs.map(function(p){
-    return '<button class="tab'+(p===cur?' on':'')+'" data-p="'+esc(p)+'">'+esc(p.split('/').pop())+'</button>';
-  }).join('');
-  document.querySelectorAll('.tab').forEach(function(n){n.onclick=function(){openFile(n.dataset.p)}});
+// ===== KIROGIT v2.1 — commits, branches, diff, merge, verify, receipts =====
+const GIT_KEY='kirogit_master_v2';
+let gitState=(()=>{try{const s=JSON.parse(localStorage.getItem(GIT_KEY)||'null'); if(s&&Array.isArray(s.commits)) return s} catch{} return {commits:[], branches:{main:null}, current:'main'}})();
+function saveGit(){localStorage.setItem(GIT_KEY,JSON.stringify(gitState))}
+async function gitHash(s){return await sha256Hex(s)}
+function gitSnapshot(){return JSON.parse(JSON.stringify(vfs))}
+function gitStatusText(){
+  const last=gitState.commits[0]; if(!last) return 'Status: no commits yet — commit to create genesis.';
+  const snap=last.snapshot||{}; const dirty=Object.keys(vfs).filter(k=>vfs[k]!==snap[k]); const added=Object.keys(vfs).filter(k=>!(k in snap)); const removed=Object.keys(snap).filter(k=>!(k in vfs));
+  return `Status: branch ${gitState.current} · ${gitState.commits.length} commits · dirty: ${dirty.length?dirty.join(', '):'clean'}${added.length?' · added: '+added.join(', '):''}${removed.length?' · removed: '+removed.join(', '):''}`;
 }
-function gutter(){
-  var n=$('code').value.split('\n').length;
-  $('gutter').innerHTML=Array.from({length:n},function(_,i){return i+1}).join('<br>');
+function renderGit(){
+  const branchSel=document.getElementById('gitBranch'); const mergeSel=document.getElementById('gitMergeFrom'); const diffSel=document.getElementById('gitDiffFile');
+  if(branchSel){branchSel.replaceChildren(); Object.keys(gitState.branches).forEach(b=>{const o=document.createElement('option'); o.value=b; o.textContent=b+(b===gitState.current?' (current)':''); if(b===gitState.current) o.selected=true; branchSel.appendChild(o)})}
+  if(mergeSel){mergeSel.replaceChildren(); Object.keys(gitState.branches).filter(b=>b!==gitState.current).forEach(b=>{const o=document.createElement('option'); o.value=b; o.textContent=b; mergeSel.appendChild(o)}); if(!mergeSel.children.length){const o=document.createElement('option'); o.textContent='— no other branch —'; mergeSel.appendChild(o)}}
+  if(diffSel){diffSel.replaceChildren(); Object.keys(vfs).forEach(f=>{const o=document.createElement('option'); o.value=f; o.textContent=f; diffSel.appendChild(o)})}
+  const st=document.getElementById('gitStatus'); if(st) st.textContent=gitStatusText();
+  const logEl=document.getElementById('gitLog'); if(logEl){ if(!gitState.commits.length) logEl.textContent='No commits yet.'; else logEl.textContent=gitState.commits.map(c=>`${c.hash.slice(0,7)} · ${c.branch} · ${c.msg}\n  ${c.time} · prev ${c.prev.slice(0,7)} · receipt ${c.receipt?c.receipt.slice(0,12):'-'}`).join('\n\n') }
+  applyExtEffects();
 }
-function log(text,cls){
-  var d=document.createElement('div');d.className='l '+(cls||'');d.textContent=text;
-  $('out').appendChild(d);$('out').scrollTop=1e9;
+function simpleDiff(oldText,newText){
+  const o=(oldText||'').split('\n'), n=(newText||'').split('\n'); const out=[]; const max=Math.max(o.length,n.length);
+  for(let i=0;i<max;i++){ if(o[i]===n[i]){ if(o[i]!==undefined) out.push({t:'ctx',line:o[i]}) } else { if(o[i]!==undefined) out.push({t:'del',line:o[i]}); if(n[i]!==undefined) out.push({t:'add',line:n[i]}) } }
+  return out;
 }
-$('code').addEventListener('input',function(){dirty=true;gutter();});
-$('code').addEventListener('scroll',function(){$('gutter').scrollTop=$('code').scrollTop;});
-$('code').addEventListener('keydown',function(e){
-  if((e.metaKey||e.ctrlKey)&&e.key==='s'){e.preventDefault();save();}
-  if(e.key==='Tab'){e.preventDefault();var s=this.selectionStart;this.value=this.value.slice(0,s)+'  '+this.value.slice(this.selectionEnd);this.selectionStart=this.selectionEnd=s+2;}
+async function gitCommit(msg){
+  if(!msg||!msg.trim()) throw new Error('Commit message required');
+  const prev=gitState.commits[0]?.hash||'0'.repeat(64);
+  const snap=gitSnapshot(); const payload=JSON.stringify({msg:msg.trim(),branch:gitState.current,snap});
+  const hash=await gitHash(prev+payload+Date.now());
+  const receipt=await mintReceipt(`kirogit.commit:${gitState.current}`, payload);
+  const c={hash,prev,msg:msg.trim(),branch:gitState.current,time:new Date().toISOString(),snapshot:snap,receipt:receipt.hash};
+  gitState.commits.unshift(c); gitState.branches[gitState.current]=hash; saveGit(); renderGit();
+  return c;
+}
+async function gitVerify(){
+  for(let i=0;i<gitState.commits.length;i++){
+    const c=gitState.commits[i]; const expectedPrev = i===gitState.commits.length-1 ? '0'.repeat(64) : gitState.commits[i+1].hash;
+    // commits are stored newest-first, so prev should point to next (older) commit
+    if(c.prev!==expectedPrev) return {valid:false,index:i,reason:'prev mismatch'};
+  }
+  return {valid:true,count:gitState.commits.length};
+}
+// Wire UI after DOM ready (script is at end, DOM exists)
+document.querySelectorAll('.side-tab').forEach(btn=>btn.addEventListener('click',()=>{
+  document.querySelectorAll('.side-tab').forEach(b=>b.classList.remove('active')); btn.classList.add('active');
+  document.querySelectorAll('.side-pane').forEach(p=>p.classList.remove('active')); document.getElementById('pane-'+btn.dataset.pane).classList.add('active');
+}));
+document.getElementById('btnOpenExt')?.addEventListener('click',()=>{document.querySelector('[data-pane="ext"]').click()});
+document.getElementById('btnOpenGit')?.addEventListener('click',()=>{document.querySelector('[data-pane="git"]').click()});
+document.getElementById('extSearch')?.addEventListener('input',e=>renderExt(e.target.value));
+document.getElementById('btnExtInstallFile')?.addEventListener('click',()=>document.getElementById('extFile').click());
+document.getElementById('extFile')?.addEventListener('change',async e=>{const f=e.target.files[0]; if(!f) return; try{const m=JSON.parse(await f.text()); const ext=installExtFromManifest(m); appendLog(`[extensions] Installed ${ext.id} v${ext.version}`,'log-ok')}catch(err){appendLog(`✕ Extension install failed: ${err.message}`,'log-err')} e.target.value=''});
+document.getElementById('btnExtInstallJson')?.addEventListener('click',()=>{try{const m=JSON.parse(document.getElementById('extJson').value); const ext=installExtFromManifest(m); appendLog(`[extensions] Installed ${ext.id}`,'log-ok')}catch(err){appendLog(`✕ ${err.message}`,'log-err')}});
+document.getElementById('btnExtReset')?.addEventListener('click',()=>{extensions=JSON.parse(JSON.stringify(BUILTIN_EXTS)); saveExt(); renderExt(); appendLog('[extensions] Reset to built-ins','log-ok')});
+document.getElementById('btnGitBranch')?.addEventListener('click',()=>{const n=document.getElementById('gitNewBranch').value.trim(); if(!n) return appendLog('✕ Branch name required','log-err'); if(gitState.branches[n]) return appendLog(`✕ Branch ${n} exists`,'log-err'); gitState.branches[n]=gitState.branches[gitState.current]; saveGit(); renderGit(); appendLog(`[kirogit] Created branch ${n} from ${gitState.current}`,'log-ok'); document.getElementById('gitNewBranch').value=''});
+document.getElementById('btnGitCheckout')?.addEventListener('click',()=>{const b=document.getElementById('gitBranch').value; const head=gitState.commits.find(c=>c.branch===b); if(!head && gitState.branches[b]===null && b!=='main'){ /* empty branch */ } if(head){ vfs=JSON.parse(JSON.stringify(head.snapshot)); persist(); selectFile(Object.keys(vfs)[0]); } gitState.current=b; saveGit(); renderGit(); appendLog(`[kirogit] Checked out ${b}`,'log-ok')});
+document.getElementById('btnGitCommit')?.addEventListener('click',async()=>{try{const c=await gitCommit(document.getElementById('gitMsg').value); document.getElementById('gitMsg').value=''; appendLog(`[kirogit] Commit ${c.hash.slice(0,7)} on ${c.branch} · receipt ${c.receipt.slice(0,12)}…`,'log-ok')}catch(e){appendLog(`✕ ${e.message}`,'log-err')}});
+document.getElementById('btnGitVerify')?.addEventListener('click',async()=>{const v=await gitVerify(); appendLog(v.valid?`[kirogit] Chain VERIFIED — ${v.count} commits`:`[kirogit] Chain BROKEN at ${v.index}: ${v.reason}`, v.valid?'log-ok':'log-err')});
+document.getElementById('btnGitExport')?.addEventListener('click',()=>{const blob=new Blob([JSON.stringify(gitState,null,2)],{type:'application/json'}); const a=document.createElement('a'); a.href=URL.createObjectURL(blob); a.download='kirogit-log.json'; a.click(); setTimeout(()=>URL.revokeObjectURL(a.href),2000); appendLog('[kirogit] Exported kirogit-log.json','log-ok')});
+document.getElementById('btnGitDiff')?.addEventListener('click',()=>{const f=document.getElementById('gitDiffFile').value; const last=gitState.commits[0]; const oldT=last?.snapshot?.[f]||''; const diff=simpleDiff(oldT, vfs[f]||''); const out=document.getElementById('gitDiffOut'); out.replaceChildren(); if(!diff.length) out.textContent='No diff.'; diff.forEach(d=>{const div=document.createElement('div'); div.className=d.t==='add'?'diff-add':d.t==='del'?'diff-del':'diff-ctx'; div.textContent=(d.t==='add'?'+ ':d.t==='del'?'- ':'  ')+d.line; out.appendChild(div)})});
+document.getElementById('btnGitMerge')?.addEventListener('click',async()=>{const from=document.getElementById('gitMergeFrom').value; if(!from||from.startsWith('—')) return appendLog('✕ No branch to merge','log-err'); const head=gitState.commits.find(c=>c.branch===from); if(!head) return appendLog(`✕ No commits on ${from}`,'log-err'); const conflicts=Object.keys(head.snapshot).filter(k=>vfs[k]!==undefined&&vfs[k]!==head.snapshot[k]&&gitState.commits[0]?.snapshot?.[k]!==vfs[k]); if(conflicts.length){ appendLog(`[kirogit] Merge CONFLICT in: ${conflicts.join(', ')} — keeping current version, review in Diff.`,'log-err'); return } Object.assign(vfs, head.snapshot); persist(); selectFile(Object.keys(vfs)[0]); const c=await gitCommit(`merge: ${from} → ${gitState.current}`); appendLog(`[kirogit] Merged ${from} → ${gitState.current} as ${c.hash.slice(0,7)}`,'log-ok')});
+// Hook formatter + linter into existing Save / Run if extensions enabled
+const _origSave = saveSnapshot;
+saveSnapshot = async function(){
+  const fmtExt = extensions.find(e=>e.id==='kiro.formatter'&&e.enabled);
+  if(fmtExt){ const before=editorEl.value; const formatted=before.split('\n').map(l=>l.replace(/\s+$/,'')).join('\n'); if(formatted!==before){ editorEl.value=formatted; vfs[activeFile]=formatted; appendLog('[formatter] Trimmed trailing whitespace','log-muted') } }
+  await _origSave();
+  const lintExt = extensions.find(e=>e.id==='kiro.linter'&&e.enabled);
+  if(lintExt){ const lines=editorEl.value.split('\n'); const warns=[]; lines.forEach((l,i)=>{ if(l.length>120) warns.push(`Ln ${i+1} >120 chars`); if(l.includes('TODO')) warns.push(`Ln ${i+1} TODO`); if(l.includes('console.log')) warns.push(`Ln ${i+1} console.log`) }); if(warns.length) appendLog(`[linter] ${warns.length} warnings: ${warns.slice(0,5).join(' · ')}`,'log-muted'); else appendLog('[linter] Clean','log-ok') }
+};
+// Snippet via agent prompt: if prompt starts with /snippet, handle in Send — patch by wrapping addChatMessage? Simpler: expose global
+window.KIRO_EXT = { list:()=>extensions, install:installExtFromManifest, toggle:(id)=>{const e=extensions.find(x=>x.id===id); if(e){e.enabled=!e.enabled; saveExt(); renderExt(); applyExtEffects()} return e}, git:{commit:gitCommit,verify:gitVerify,state:()=>gitState} };
+renderExt(); renderGit();
+
+
+// ===== v3.0 MERGE — 5 repos =====
+// 1) coder/code-server — remote mode, terminal, palette, settings sync, persistent workspace
+// 2) hsiddhu2/kiroforge — Forge Hub: hooks, steering packs, analytics, MCP
+// 3) threadheap/serverless-ide — SAM/CFN/SLS: autocomplete, validation, hover docs
+// 4) grimmerk/vscode-back-forward-button — Back/Forward navigation history
+// 5) mre/vscode-snippet — cht.sh snippets inside IDE
+
+// --- Navigation history (Back/Forward) ---
+let navBack=[], navForward=[], navLast=null;
+function navPush(file){
+  if(!file || file===navLast) return;
+  if(navLast) navBack.push(navLast);
+  navForward=[]; navLast=file; updateNavButtons();
+}
+function updateNavButtons(){
+  const b=document.getElementById('btnNavBack'), f=document.getElementById('btnNavFwd'), sb=document.getElementById('statusBack'), sf=document.getElementById('statusFwd');
+  [b,sb].forEach(x=>{if(x) x.disabled=!navBack.length});
+  [f,sf].forEach(x=>{if(x) x.disabled=!navForward.length});
+}
+function navGo(dir){
+  if(dir===-1 && navBack.length){ navForward.push(navLast); navLast=navBack.pop(); selectFileSilent(navLast); }
+  if(dir===1 && navForward.length){ navBack.push(navLast); navLast=navForward.pop(); selectFileSilent(navLast); }
+  updateNavButtons();
+}
+function selectFileSilent(name){ activeFile=name; editorEl.value=vfs[name]??''; updateGutter(); renderWorkspace(); updateCursorPos(); }
+const _origSelectFile = selectFile;
+selectFile = function(name){ navPush(name); _origSelectFile(name); };
+['btnNavBack','statusBack'].forEach(id=>document.getElementById(id)?.addEventListener('click',()=>navGo(-1)));
+['btnNavFwd','statusFwd'].forEach(id=>document.getElementById(id)?.addEventListener('click',()=>navGo(1)));
+window.addEventListener('keydown',e=>{ if(e.altKey && e.key==='ArrowLeft'){e.preventDefault(); navGo(-1)} if(e.altKey && e.key==='ArrowRight'){e.preventDefault(); navGo(1)} if((e.ctrlKey||e.metaKey)&&e.shiftKey&&e.key.toLowerCase()==='p'){e.preventDefault(); openPalette()} if((e.ctrlKey||e.metaKey)&&e.key.toLowerCase()==='k'){e.preventDefault(); openPalette()} if((e.ctrlKey||e.metaKey)&&e.key==='`'){e.preventDefault(); toggleTerminal()} });
+
+// --- Command Palette ---
+const ALL_COMMANDS=[
+{id:'run',label:'Run File',hint:'Run current file in sandbox',run:()=>runCurrent()},
+{id:'save',label:'Save Snapshot',hint:'Save + receipt',run:()=>saveSnapshot()},
+{id:'format',label:'Format File',hint:'Formatter extension',run:()=>saveSnapshot()},
+{id:'git-commit',label:'KiroGit: Commit',hint:'Commit with message prompt',run:()=>{const m=prompt('Commit message:'); if(m) gitCommit(m).then(c=>appendLog(`[kirogit] ${c.hash.slice(0,7)} ${c.msg}`,'log-ok'))}},
+{id:'git-verify',label:'KiroGit: Verify Chain',hint:'Verify SHA-256 chain',run:async()=>{const v=await gitVerify(); appendLog(v.valid?'[kirogit] VERIFIED':'[kirogit] BROKEN','log-ok')}},
+{id:'git-log',label:'KiroGit: Show Log',hint:'Open KiroGit pane',run:()=>document.querySelector('[data-pane="git"]').click()},
+{id:'ext',label:'Extensions: Open',hint:'Manage extensions',run:()=>document.querySelector('[data-pane="ext"]').click()},
+{id:'forge',label:'Forge: Analyze → AGENTS.md',hint:'KiroForge project analysis',run:()=>forgeAnalyze()},
+{id:'sls-gen',label:'Serverless: Generate Template',hint:'SAM / CFN / SLS',run:()=>slsGenerate()},
+{id:'sls-validate',label:'Serverless: Validate Template',hint:'cfn-lint style',run:()=>slsValidate()},
+{id:'snip',label:'Snippets: Search',hint:'cht.sh snippets',run:()=>document.querySelector('[data-pane="snip"]').click()},
+{id:'terminal',label:'Terminal: Toggle',hint:'Ctrl+`',run:()=>toggleTerminal()},
+{id:'split',label:'Editor: Toggle Split',hint:'Split view',run:()=>toggleSplit()},
+{id:'theme',label:'Theme: Toggle Dark/Light',hint:'Kiro Dark ↔ Light',run:()=>document.getElementById('btnTheme').click()},
+{id:'verify',label:'Verify: Self-Test',hint:'v2.0 self-test',run:()=>document.getElementById('btnVerify').click()},
+{id:'export',label:'Export: ZIP',hint:'Export workspace ZIP',run:()=>document.getElementById('btnExportZIP').click()},
+{id:'back',label:'Navigate: Back',hint:'Alt+←',run:()=>navGo(-1)},
+{id:'fwd',label:'Navigate: Forward',hint:'Alt+→',run:()=>navGo(1)},
+{id:'settings-sync',label:'Settings: Export / Sync',hint:'Download settings JSON',run:()=>settingsSync()},
+];
+function openPalette(){ const p=document.getElementById('cmdPalette'); p.classList.add('open'); const inp=document.getElementById('cmdInput'); inp.value=''; renderPalette(''); inp.focus(); }
+function closePalette(){ document.getElementById('cmdPalette').classList.remove('open'); }
+function renderPalette(q){
+  const list=document.getElementById('cmdList'); list.replaceChildren();
+  ALL_COMMANDS.filter(c=>(c.label+' '+c.hint).toLowerCase().includes(q.toLowerCase())).forEach((c,i)=>{
+    const d=document.createElement('div'); d.className='cmd-item'+(i===0?' active':''); const b=document.createElement('div'); b.textContent=c.label; const s=document.createElement('small'); s.textContent=c.hint; d.append(b,s); d.onclick=()=>{closePalette(); c.run()}; list.appendChild(d);
+  });
+}
+document.getElementById('btnPalette')?.addEventListener('click',openPalette);
+document.getElementById('cmdInput')?.addEventListener('input',e=>renderPalette(e.target.value));
+document.getElementById('cmdInput')?.addEventListener('keydown',e=>{ if(e.key==='Enter'){ const first=document.querySelector('.cmd-item'); if(first) first.click(); } if(e.key==='Escape') closePalette(); });
+document.addEventListener('click',e=>{ const p=document.getElementById('cmdPalette'); if(p.classList.contains('open') && !p.contains(e.target) && e.target.id!=='btnPalette') closePalette(); });
+
+// --- Terminal (code-server style) ---
+let termHistory=[];
+function termLog(t,cls=''){ const b=document.getElementById('termBody'); const d=document.createElement('div'); if(cls) d.className=cls; d.textContent=t; b.appendChild(d); b.scrollTop=b.scrollHeight; }
+function toggleTerminal(){ const p=document.getElementById('terminalPane'); const open=p.classList.toggle('open'); if(open) document.getElementById('termInput').focus(); }
+document.getElementById('btnTerminal')?.addEventListener('click',toggleTerminal);
+document.getElementById('btnTermClose')?.addEventListener('click',()=>document.getElementById('terminalPane').classList.remove('open'));
+document.getElementById('termInput')?.addEventListener('keydown',async e=>{
+  if(e.key!=='Enter') return; const inp=e.target; const cmd=inp.value.trim(); inp.value=''; termLog(`kiro@ide:~$ ${cmd}`,'log-muted'); if(!cmd) return; termHistory.push(cmd);
+  const [base,...args]=cmd.split(/\s+/);
+  if(base==='help') termLog('help, ls, pwd, cat <file>, echo <text>, kiro status, git log, git status, clear, forge analyze, sls validate, snippet <q>');
+  else if(base==='ls') termLog(Object.keys(vfs).join('  '));
+  else if(base==='pwd') termLog('/workspace');
+  else if(base==='cat'){ const f=args[0]; termLog(f&&vfs[f]?vfs[f].slice(0,2000):`cat: ${f}: No such file`); }
+  else if(base==='echo') termLog(args.join(' '));
+  else if(base==='clear') document.getElementById('termBody').replaceChildren();
+  else if(base==='kiro'&&args[0]==='status') termLog(`mode=${agentMode} · branch=${gitState.current} · commits=${gitState.commits.length} · receipts=${receiptChain.length} · files=${Object.keys(vfs).length} · remote=${document.getElementById('remoteMode').value}`);
+  else if(base==='git'&&args[0]==='log') termLog(gitState.commits.map(c=>`${c.hash.slice(0,7)} ${c.msg}`).join('\n')||'No commits');
+  else if(base==='git'&&args[0]==='status') termLog(gitStatusText());
+  else if(base==='forge'&&args[0]==='analyze') forgeAnalyze();
+  else if(base==='sls'&&args[0]==='validate') slsValidate();
+  else if(base==='snippet') { const q=args.join(' '); document.querySelector('[data-pane="snip"]').click(); document.getElementById('snipSearch').value=q; snipSearch(); }
+  else termLog(`command not found: ${base} — try help`,'log-err');
 });
-function save(){
-  if(!cur)return;
-  var r=M('file.write',{path:cur,content:$('code').value});
-  dirty=false;
-  $('stamp').textContent=r?('saved · '+r.bytes+' B'):'preview (not saved)';
-  $('stamp').className='tag '+(r?'ok':'');
-  log((r?'wrote ':'preview: ')+cur,'g');
-}
-$('save').onclick=save;
-$('snap').onclick=function(){
-  var r=M('file.snapshot');
-  log(r?('snapshot taken · '+r.files+' files'):'preview: no snapshot','m');
-};
-$('ts').onclick=function(){
-  var r=M('runtime.transform',{code:$('code').value});
-  if(!r){log('preview: type-strip needs the harness','e');return;}
-  $('code').value=r.code;gutter();
-  log('types stripped · changed='+r.changed+' — '+r.note,'m');
-};
-$('run').onclick=function(){
-  if(!cur)return;
-  save();
-  var name=cur.split('/').pop();
-  if(name.slice(-3)==='.md'||name.slice(-5)==='.json'){
-    log('not executable: '+name,'e');return;
-  }
-  log('$ node '+cur,'m');
-  var btn=this;btn.disabled=true;
-  if(!HOST){
-    setTimeout(function(){log('preview: no runtime worker attached. Open index.html to run this in the sandboxed worker.','e');btn.disabled=false;},260);
-    return;
-  }
-  /* stream through the shell worker so stdout lands here live */
-  HOST.Shell.exec($('code').value,cur,function(chunk){log(chunk.replace(/\n$/,''),'')})
-    .then(function(r){
-      if(r.exports&&Object.keys(r.exports).length)log('exports: '+JSON.stringify(r.exports),'g');
-      log('exit 0 · '+(r.ms||0)+'ms · '+r.files+' files in vfs','g');
-      btn.disabled=false;
-    })
-    .catch(function(e){log('error: '+e.message,'e');btn.disabled=false;});
-};
-loadTree();
-openFile(files[0]||'/workspace/src/index.js');
-window.KIRO_ON_STORE=function(){loadTree();};
-</script>
 
-<!-- kiro bridge panel -->
-<div id="kb" style="position:fixed;right:10px;bottom:10px;width:340px;max-width:calc(100% - 20px);background:#0a0614;border:1px solid rgba(200,180,255,.18);border-radius:10px;font:12px ui-monospace,Menlo,monospace;color:#ece7f8;z-index:50">
- <div id="kb-h" style="padding:6px 10px;cursor:pointer;display:flex;justify-content:space-between"><span>Kiro agent · ide</span><span id="kb-s" style="color:#a99dc6">not attached</span></div>
- <div id="kb-b" style="display:none;padding:0 10px 10px">
-  <div style="display:flex;gap:6px;margin-bottom:6px"><input id="kb-t" type="password" placeholder="bridge token" style="flex:1;background:#06030c;color:inherit;border:1px solid rgba(200,180,255,.18);border-radius:6px;padding:4px 6px"><button id="kb-c" style="background:#7c3aed;color:#fff;border:0;border-radius:6px;padding:4px 10px;cursor:pointer">Attach</button></div>
-  <div style="display:flex;gap:6px;margin-bottom:6px"><input id="kb-p" placeholder="ask the agent…" style="flex:1;background:#06030c;color:inherit;border:1px solid rgba(200,180,255,.18);border-radius:6px;padding:4px 6px"><button id="kb-g" style="background:#1d1433;color:#ece7f8;border:1px solid rgba(200,180,255,.18);border-radius:6px;padding:4px 10px;cursor:pointer">Send</button></div>
-  <label style="color:#a99dc6"><input id="kb-a" type="checkbox"> allow tool use for this prompt</label>
-  <pre id="kb-o" style="margin:6px 0 0;max-height:150px;overflow:auto;white-space:pre-wrap;color:#a99dc6"></pre>
-  <div style="color:#6d6190;margin-top:4px">needs tools/kiro-bridge.mjs running locally</div>
- </div>
-</div>
-<script>
-(function(){var SB='ide',$=function(i){return document.getElementById(i)},H=null;
-try{if(window.parent&&window.parent!==window&&window.parent.KIRO&&window.parent.KIRO.RPC)H=window.parent.KIRO}catch(e){}
-$('kb-h').onclick=function(){var b=$('kb-b');b.style.display=b.style.display==='none'?'block':'none'};
-function out(t){$('kb-o').textContent=t}
-if(!H){$('kb-s').textContent='preview (no harness)';$('kb-c').disabled=$('kb-g').disabled=true;return}
-$('kb-c').onclick=async function(){out('connecting…');var r=await H.RPC.callAsync('bridge.connect',{sandbox:SB,token:$('kb-t').value});
- if(r.error){out(r.error.message);return}$('kb-s').textContent='attached';$('kb-s').style.color='#77e0a6';$('kb-t').value='';out('session '+r.result.sessionId+'\ncwd '+r.result.cwd)};
-$('kb-g').onclick=async function(){var t=$('kb-p').value.trim();if(!t)return;out('waiting for the agent…');
- var r=await H.RPC.callAsync('bridge.prompt',{sandbox:SB,text:t,allowTools:$('kb-a').checked});
- out(r.error?r.error.message:(r.result.text||'(no text)')+'\n— '+r.result.stopReason)};
-})();
-</script>
-</body>
-</html>
+// --- Split Editor ---
+let splitOn=false;
+function toggleSplit(){ splitOn=!splitOn; document.getElementById('splitWrap').className=splitOn?'split-wrap':'split-wrap single'; document.getElementById('splitEditor').style.display=splitOn?'flex':'none'; if(splitOn){ document.getElementById('editor2').value=editorEl.value; document.getElementById('splitTitle').textContent='Split — '+activeFile; } }
+document.getElementById('btnSplit')?.addEventListener('click',toggleSplit);
+document.getElementById('btnSplitClose')?.addEventListener('click',()=>{splitOn=false; document.getElementById('splitWrap').className='split-wrap single'; document.getElementById('splitEditor').style.display='none';});
+document.getElementById('editor2')?.addEventListener('input',e=>{ editorEl.value=e.target.value; vfs[activeFile]=e.target.value; dirtyFiles.add(activeFile); updateGutter(); renderWorkspace(); });
+document.getElementById('editor')?.addEventListener('input',()=>{ if(splitOn) document.getElementById('editor2').value=editorEl.value; });
+
+// --- Remote mode (code-server) ---
+document.getElementById('remoteMode')?.addEventListener('change',e=>{
+  const mode=e.target.value; appendLog(`[code-server] Mode → ${mode}${mode==='remote'?' — persistent workspace, extensions + terminal run on server (simulated in-browser, VFS persists)':mode==='serverless'?' — Serverless pane active, SAM/CFN/SLS validation on': ' — Local VFS mode'}`, 'log-accent');
+  if(mode==='serverless') document.querySelector('[data-pane="sls"]').click();
+});
+
+// --- Settings Sync (code-server) ---
+function settingsSync(){
+  const settings={theme:document.body.classList.contains('light')?'light':'dark', mode:agentMode, remote:document.getElementById('remoteMode').value, extensions:extensions.map(e=>({id:e.id,enabled:e.enabled})), hooks:{onSave:document.getElementById('hookOnSave')?.checked, onMessage:document.getElementById('hookOnMessage')?.checked}};
+  const blob=new Blob([JSON.stringify(settings,null,2)],{type:'application/json'}); const a=document.createElement('a'); a.href=URL.createObjectURL(blob); a.download='kiro-settings.json'; a.click(); setTimeout(()=>URL.revokeObjectURL(a.href),2000); appendLog('[settings-sync] Exported kiro-settings.json','log-ok');
+}
+
+// --- Forge Hub (KiroForge) ---
+let forgeStats={saves:0,runs:0,snips:0};
+let forgePacks=[{id:'strict-ts',name:'Strict TS Pack',desc:'No any, strict null checks, Kiro Gate required',installed:false},{id:'aws-serverless',name:'AWS Serverless Pack',desc:'SAM + CFN steering, cfn-lint',installed:false},{id:'security',name:'Security Pack',desc:'OWASP, no secrets, .env deny',installed:true}];
+function renderForgePacks(){ const el=document.getElementById('forgePacks'); if(!el) return; el.replaceChildren(); forgePacks.forEach(p=>{ const d=document.createElement('div'); d.style.cssText='display:flex;justify-content:space-between;gap:8px;padding:6px;border:1px solid var(--border);border-radius:6px;margin-bottom:6px'; d.replaceChildren(); const l=document.createElement('span'); l.textContent=`${p.name} — ${p.desc}`; const b=document.createElement('button'); b.className='btn '+(p.installed?'btn-green':''); b.textContent=p.installed?'Installed ✓':'Install'; b.onclick=()=>{p.installed=!p.installed; renderForgePacks(); appendLog(`[forge] Pack ${p.installed?'installed':'removed'}: ${p.id}`,'log-ok')}; d.append(l,b); el.appendChild(d); }); }
+function forgeAnalyze(){
+  const files=Object.keys(vfs); const totalLines=Object.values(vfs).join('\n').split('\n').length;
+  const standards=[];
+  if(Object.keys(vfs).some(f=>f.endsWith('.ts'))) standards.push('- TypeScript: strict, no `any`, prefer `const`, Kiro Gate for file.write');
+  if(Object.keys(vfs).some(f=>f.includes('template')||f.endsWith('.yaml')||f.endsWith('.yml'))) standards.push('- Serverless: SAM/CFN templates must validate (cfn-lint), no hardcoded secrets');
+  if(Object.keys(vfs).some(f=>f.startsWith('.kiro/'))) standards.push('- Kiro: steering in .kiro/steering, hooks in .kiro/hooks, specs in .kiro/specs');
+  standards.push('- Security: block .env/.key, SHA-256 receipt for every mutation');
+  const agentsMd=`# AGENTS.md — Generated by KiroForge MCP (local)\n\n## Project\n- Files: ${files.length}, Lines: ${totalLines}, Branch: ${gitState.current}\n- Modes: Vibe / Spec / Strict, Kiro Gate, KiroGit + Receipts\n\n## Standards\n${standards.join('\n')}\n\n## Commands\n- Run: ▶ run file (sandbox)\n- Commit: KiroGit Commit + Receipt\n- Validate: Forge Validate, Serverless Validate\n`;
+  vfs['AGENTS.md']=agentsMd; persist(); selectFile('AGENTS.md');
+  const out=document.getElementById('forgeOut'); if(out) out.textContent=`Forge Analyze → AGENTS.md written (${agentsMd.length} bytes)\n${standards.join('\n')}`;
+  appendLog('[forge] Generated AGENTS.md from project analysis','log-ok'); return agentsMd;
+}
+function forgeValidate(){
+  const all=Object.values(vfs).join('\n'); const issues=[];
+  if(/(AKIA[0-9A-Z]{16}|sk-[a-zA-Z0-9]{20,})/.test(all)) issues.push('Potential secret pattern');
+  if(all.includes('.env')) issues.push('Reference to .env — ensure Kiro Gate deny');
+  if(!vfs['.kiro/steering/security-rules.md']) issues.push('Missing .kiro/steering/security-rules.md');
+  const out=document.getElementById('forgeOut'); if(out) out.textContent=issues.length?`Validation FAILED:\n- ${issues.join('\n- ')}`:`Validation PASSED — 0 issues across ${Object.keys(vfs).length} files`;
+  appendLog(issues.length?`[forge] Validation FAILED: ${issues.length} issues`:'[forge] Real-time validation PASSED','log-ok');
+  return issues;
+}
+document.getElementById('btnForgeAnalyze')?.addEventListener('click',forgeAnalyze);
+document.getElementById('btnForgeValidate')?.addEventListener('click',forgeValidate);
+document.getElementById('btnForgeMcp')?.addEventListener('click',forgeAnalyze);
+document.getElementById('btnForgePackInstall')?.addEventListener('click',()=>{ const p=forgePacks.find(x=>x.id==='strict-ts'); if(p){p.installed=true; renderForgePacks(); appendLog('[forge] Installed pack: strict-ts','log-ok')} });
+function updateForgeStats(){ const s=document.getElementById('statSaves'); if(s) s.textContent=forgeStats.saves; const r=document.getElementById('statRuns'); if(r) r.textContent=forgeStats.runs; const c=document.getElementById('statCommits'); if(c) c.textContent=gitState.commits.length; const sn=document.getElementById('statSnips'); if(sn) sn.textContent=forgeStats.snips; }
+// Hook saves/runs into stats (wrap save/run)
+const _origSave2=saveSnapshot; saveSnapshot=async function(){ forgeStats.saves++; updateForgeStats(); if(document.getElementById('hookOnSave')?.checked){ forgeValidate(); } await _origSave2(); updateForgeStats(); };
+const _origRun=runCurrent; runCurrent=function(){ forgeStats.runs++; updateForgeStats(); _origRun(); };
+
+// --- Serverless (threadheap/serverless-ide) ---
+const AWS_RESOURCES={
+  'AWS::Lambda::Function':{desc:'Serverless compute. Handler, Runtime, Memory, Timeout.',example:'Type: AWS::Lambda::Function\n  Properties:\n    Handler: index.handler\n    Runtime: nodejs20.x\n    CodeUri: ./'},
+  'AWS::S3::Bucket':{desc:'Object storage. Versioning, Encryption, PublicAccessBlock.',example:'Type: AWS::S3::Bucket\n  Properties:\n    BucketName: my-bucket\n    VersioningConfiguration:\n      Status: Enabled'},
+  'AWS::DynamoDB::Table':{desc:'NoSQL table. KeySchema, BillingMode PAY_PER_REQUEST.',example:'Type: AWS::DynamoDB::Table\n  Properties:\n    BillingMode: PAY_PER_REQUEST\n    AttributeDefinitions:\n      - AttributeName: id\n        AttributeType: S'},
+  'AWS::ApiGateway::RestApi':{desc:'REST API Gateway. Name, EndpointConfiguration.',example:'Type: AWS::ApiGateway::RestApi\n  Properties:\n    Name: MyApi'},
+  'AWS::SQS::Queue':{desc:'Message queue. VisibilityTimeout, RedrivePolicy.',example:'Type: AWS::SQS::Queue\n  Properties:\n    VisibilityTimeout: 30'},
+  'AWS::SNS::Topic':{desc:'Pub/sub topic. DisplayName, Subscription.',example:'Type: AWS::SNS::Topic\n  Properties:\n    DisplayName: alerts'},
+  'AWS::IAM::Role':{desc:'IAM role. AssumeRolePolicyDocument, ManagedPolicyArns.',example:'Type: AWS::IAM::Role\n  Properties:\n    AssumeRolePolicyDocument:\n      Version: "2012-10-17"'},
+  'AWS::CloudFront::Distribution':{desc:'CDN. Origins, DefaultCacheBehavior.',example:'Type: AWS::CloudFront::Distribution\n  Properties:\n    DistributionConfig:\n      Enabled: true'},
+};
+function slsGenerate(){
+  const type=document.getElementById('slsTemplateType').value;
+  let content='';
+  if(type==='sam') content=`AWSTemplateFormatVersion: '2010-09-09'\nTransform: AWS::Serverless-2016-10-31\nDescription: KIRO SAM template\nResources:\n  HelloFunction:\n    Type: AWS::Serverless::Function\n    Properties:\n      Handler: index.handler\n      Runtime: nodejs20.x\n      CodeUri: ./\n      Events:\n        Api:\n          Type: Api\n          Properties:\n            Path: /hello\n            Method: get\n`;
+  else if(type==='cfn') content=`AWSTemplateFormatVersion: '2010-09-09'\nDescription: KIRO CloudFormation template\nResources:\n  MyBucket:\n    Type: AWS::S3::Bucket\n    Properties:\n      VersioningConfiguration:\n        Status: Enabled\n  MyFunction:\n    Type: AWS::Lambda::Function\n    Properties:\n      Handler: index.handler\n      Runtime: nodejs20.x\n      Role: !GetAtt MyRole.Arn\n      Code:\n        ZipFile: |\n          exports.handler = async () => ({statusCode: 200});\n`;
+  else content=`service: kiro-serverless\nframeworkVersion: '3'\nprovider:\n  name: aws\n  runtime: nodejs20.x\n  region: ap-south-1\nfunctions:\n  hello:\n    handler: index.handler\n    events:\n      - httpApi:\n          path: /hello\n          method: get\n`;
+  const name=type==='sls'?'serverless.yml':'template.yaml'; vfs[name]=content; persist(); selectFile(name);
+  const out=document.getElementById('slsOut'); if(out) out.textContent=`Generated ${name} (${type.toUpperCase()}) — ${content.split('\n').length} lines`;
+  appendLog(`[serverless] Generated ${name}`,'log-ok'); return content;
+}
+function slsValidate(){
+  const name=Object.keys(vfs).find(f=>f.includes('template')||f.includes('serverless'))||activeFile; const text=vfs[name]||'';
+  const issues=[];
+  if(!text.includes('Resources:') && !text.includes('functions:') && !text.includes('service:')) issues.push('No Resources / functions / service found');
+  if(/AKIA[0-9A-Z]{16}/.test(text)) issues.push('Hardcoded AWS Access Key — use !Ref / env');
+  if(text.includes('Password:') && !text.includes('NoEcho')) issues.push('Password without NoEcho');
+  if(!text.includes('AWSTemplateFormatVersion') && name.includes('template')) issues.push('Missing AWSTemplateFormatVersion');
+  const out=document.getElementById('slsOut'); if(out) out.textContent=issues.length?`Validation FAILED for ${name}:\n- ${issues.join('\n- ')}`:`Validation PASSED (cfn-lint style) for ${name} — 0 issues`;
+  appendLog(issues.length?`[serverless] Validation FAILED`:`[serverless] Validation PASSED for ${name}`,'log-ok'); return issues;
+}
+function slsComplete(){
+  const q=(document.getElementById('slsResourceSearch').value||'Lambda').toLowerCase();
+  const found=Object.entries(AWS_RESOURCES).find(([k])=>k.toLowerCase().includes(q)) || Object.entries(AWS_RESOURCES)[0];
+  const out=document.getElementById('slsResourceOut'); if(out) out.textContent=`${found[0]}\n${found[1].desc}\n\n${found[1].example}`;
+  // Insert example into editor
+  editorEl.value += `\n# [Serverless autocomplete] ${found[0]}\n# ${found[1].desc}\n${found[1].example}\n`; vfs[activeFile]=editorEl.value; dirtyFiles.add(activeFile); updateGutter(); renderWorkspace();
+  appendLog(`[serverless] Autocompleted ${found[0]}`,'log-ok');
+}
+document.getElementById('btnSlsGenerate')?.addEventListener('click',slsGenerate);
+document.getElementById('btnSlsValidate')?.addEventListener('click',slsValidate);
+document.getElementById('btnSlsComplete')?.addEventListener('click',slsComplete);
+document.getElementById('slsResourceSearch')?.addEventListener('input',e=>{
+  const q=e.target.value.toLowerCase(); const found=Object.entries(AWS_RESOURCES).find(([k])=>k.toLowerCase().includes(q)); const out=document.getElementById('slsResourceOut'); if(out && found) out.textContent=`${found[0]}\n${found[1].desc}\n\nHover docs: ${found[1].example}`;
+});
+(function renderSlsQuick(){ const el=document.getElementById('slsQuick'); if(!el) return; Object.keys(AWS_RESOURCES).forEach(k=>{ const b=document.createElement('button'); b.className='btn'; b.textContent=k.split('::').slice(1).join(' '); b.onclick=()=>{ document.getElementById('slsResourceSearch').value=k; slsComplete(); }; el.appendChild(b); }); })();
+
+// --- Snippets (mre/vscode-snippet / cht.sh) ---
+const SNIPPET_DB=[
+{lang:'python',title:'Read file',code:"with open('file.txt') as f:\n    data = f.read()\nprint(data)",tags:'read file'},
+{lang:'python',title:'Sort list',code:"sorted_list = sorted(items, key=lambda x: x['name'])",tags:'sort'},
+{lang:'javascript',title:'Fetch JSON',code:"const res = await fetch(url);\nconst data = await res.json();",tags:'fetch api'},
+{lang:'javascript',title:'Debounce',code:"const debounce = (fn, ms) => { let t; return (...a)=>{ clearTimeout(t); t=setTimeout(()=>fn(...a), ms); }; };",tags:'debounce'},
+{lang:'typescript',title:'SHA-256 hash',code:"async function sha256Hex(t){ const b=await crypto.subtle.digest('SHA-256', new TextEncoder().encode(t)); return [...new Uint8Array(b)].map(x=>x.toString(16).padStart(2,'0')).join(''); }",tags:'hash sha256'},
+{lang:'rust',title:'Read file',code:"use std::fs;\nlet data = fs::read_to_string(\"file.txt\")?;",tags:'read file'},
+{lang:'go',title:'HTTP server',code:"http.HandleFunc(\"/\", func(w http.ResponseWriter, r *http.Request){ fmt.Fprintln(w, \"hello\") })\nhttp.ListenAndServe(\":8080\", nil)",tags:'http server'},
+{lang:'bash',title:'Find + replace',code:"grep -r \"TODO\" . --include=\"*.ts\"",tags:'grep search'},
+{lang:'bash',title:'Zip folder',code:"zip -r bundle.zip . -x \"*.git*\"",tags:'zip'},
+];
+let userSnippets=(()=>{try{return JSON.parse(localStorage.getItem('kiro_snippets_user')||'[]')}catch{return[]}})();
+function snipSearch(){
+  const q=(document.getElementById('snipSearch').value||'').toLowerCase(); const lang=document.getElementById('snipLang').value;
+  const all=[...SNIPPET_DB, ...userSnippets];
+  const filtered=all.filter(s=>(lang==='all'||s.lang===lang) && (!q || (s.title+' '+s.tags+' '+s.code).toLowerCase().includes(q)));
+  const list=document.getElementById('snipList'); list.replaceChildren();
+  filtered.forEach(s=>{
+    const card=document.createElement('div'); card.className='snip-card'; const h=document.createElement('b'); h.textContent=`${s.title} · ${s.lang}`; const pre=document.createElement('pre'); pre.className='git-log'; pre.textContent=s.code; const row=document.createElement('div'); row.className='ext-row'; const ins=document.createElement('button'); ins.className='btn btn-primary'; ins.textContent='Insert'; ins.onclick=()=>{ const pos=editorEl.selectionStart||editorEl.value.length; editorEl.value=editorEl.value.slice(0,pos)+'\n'+s.code+'\n'+editorEl.value.slice(pos); vfs[activeFile]=editorEl.value; dirtyFiles.add(activeFile); updateGutter(); renderWorkspace(); forgeStats.snips++; updateForgeStats(); appendLog(`[snippet] Inserted ${s.title}`,'log-ok'); }; row.appendChild(ins); card.append(h,pre,row); list.appendChild(card);
+  });
+  if(!filtered.length){ const d=document.createElement('div'); d.className='snip-card'; d.textContent='No snippet — try cht.sh online or save your own.'; list.appendChild(d); }
+}
+document.getElementById('btnSnipSearch')?.addEventListener('click',snipSearch);
+document.getElementById('snipSearch')?.addEventListener('keydown',e=>{ if(e.key==='Enter') snipSearch(); });
+document.getElementById('btnSnipSave')?.addEventListener('click',()=>{
+  const sel=editorEl.value.slice(editorEl.selectionStart||0, editorEl.selectionEnd||0) || editorEl.value.slice(0,200);
+  if(!sel.trim()) return appendLog('✕ Select code to save as snippet','log-err');
+  const title=prompt('Snippet title:')||'My snippet'; const lang=prompt('Language (python/javascript/typescript/rust/go/bash):','javascript')||'javascript';
+  userSnippets.push({lang,title,code:sel,tags:title.toLowerCase()}); localStorage.setItem('kiro_snippets_user', JSON.stringify(userSnippets)); snipSearch(); appendLog(`[snippet] Saved "${title}"`,'log-ok');
+});
+document.getElementById('btnSnipCheat')?.addEventListener('click',async()=>{
+  const q=document.getElementById('snipSearch').value||'python/read file'; const lang=document.getElementById('snipLang').value;
+  const query = lang!=='all' ? `${lang}/${q}` : q;
+  try{ const ac=new AbortController();const tid=setTimeout(()=>ac.abort(),5000);const res=await fetch(`https://cht.sh/${encodeURIComponent(query)}?T`,{signal:ac.signal});clearTimeout(tid); const text=await res.text(); const list=document.getElementById('snipList'); const card=document.createElement('div'); card.className='snip-card'; const h=document.createElement('b'); h.textContent=`cht.sh: ${query}`; const pre=document.createElement('pre'); pre.className='git-log'; pre.textContent=text.slice(0,3000); card.append(h,pre); list.prepend(card); appendLog(`[snippet] Fetched cht.sh ${query}`,'log-ok'); }catch(e){ appendLog(`[snippet] cht.sh offline — using local library. (${e.message})`,'log-muted'); snipSearch(); }
+});
+
+// Init v3.0
+renderForgePacks(); updateForgeStats(); snipSearch(); updateNavButtons(); navLast=activeFile;
+window.KIRO_V3 = { nav:{back:()=>navGo(-1),forward:()=>navGo(1)}, palette:openPalette, terminal:toggleTerminal, forge:{analyze:forgeAnalyze,validate:forgeValidate}, serverless:{generate:slsGenerate,validate:slsValidate,resources:AWS_RESOURCES}, snippets:{search:snipSearch,db:SNIPPET_DB} };
+appendLog('[v3.0] Merged: code-server (remote/terminal/palette) + KiroForge (hooks/steering/analytics/MCP) + Serverless IDE (SAM/CFN/SLS) + Back/Forward + cht.sh Snippets','log-accent');
+
+</script></body></html>

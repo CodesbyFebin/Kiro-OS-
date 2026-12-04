@@ -1,0 +1,24 @@
+name: Architecture & Security Gates
+on:
+  workflow_dispatch:
+  pull_request:
+    paths: ['index.html', 'assets/**', 'backend/**', 'workers/**', 'tools/**', 'sandboxes/**', 'apps/**', 'packages/**', 'runtimes/**', 'tests/**', 'db/**', 'infrastructure/**', '.kiro/**']
+jobs:
+  gates:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with: { node-version: 22 }
+      - name: Run architecture gate
+        run: bash scripts/verify-arch.sh
+      - name: Run P0 security gates (SEC-001..005)
+        run: node scripts/test-security.js
+      - name: Run WebSocket & Gatekeeper integration tests
+        run: node scripts/test-ws.js
+      - name: Run Companion ACP mock tests
+        run: node tools/test/bridge.test.mjs
+      - name: Verify SHA-256 receipt chain
+        run: node scripts/verify-receipt.js
+      - name: Run Golden Path E2E
+        run: node scripts/test-golden-path.js
