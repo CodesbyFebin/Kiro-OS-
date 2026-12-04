@@ -301,3 +301,39 @@ Scale API and workers independently. Do not shard the database or introduce a se
 - All sandboxes are quota-bound and cleaned up.
 - Git writes are scoped, approved and auditable.
 - Backup restore, crash recovery and security regression tests pass.
+
+## 21. KIRO OS native boot and product shell
+
+The user journey is terminal-first: **open terminal → run \`kiro-os boot\` → KIRO OS starts → browser enters KIRO OS Workspace**. This is a product-level launcher over the existing control, execution and evidence planes, not a new privileged runtime.
+
+### Launcher boundary
+- Project-owned executable: \`kiro-os\`.
+- Do not overwrite, alias or impersonate the official \`kiro-cli\` executable.
+- Detect official Kiro CLI and connect through supported ACP only when installed and configured.
+- Standalone KIRO OS boot must work without Kiro CLI; optional bridge failure is DEGRADED, not a kernel boot failure.
+
+### Boot services
+1. Launcher preflight and configuration validation.
+2. KIRO OS Core API.
+3. KIRO OS Worker Supervisor.
+4. KIRO OS Event Stream.
+5. KIRO Runtime Registry and health inventory.
+6. Kiro Evidence Store.
+7. Optional Kiro CLI ACP Bridge.
+8. KIRO OS Workspace browser shell.
+
+### Native module names
+- Kiro Launchpad — project and repository intake.
+- KIRO Crew — task planning and agent execution.
+- Kiro Workspaces — files, editor, terminal and preview.
+- Kiro Runtime — WebVM/local/remote execution provider inventory.
+- Kiro Browser — controlled browser and app preview.
+- Kiro Model Hub — local/hosted model routing and actual usage.
+- Kiro Gate — approval and policy service.
+- Kiro Evidence — event journal, artifacts and verification.
+- Kiro Receipt — exportable verified run result.
+- Kiro Connect — Kiro CLI ACP, MCP and provider integrations.
+- Kiro Settings — identity, policy and configuration.
+
+### Boot truthfulness
+Every startup check must be backed by a real probe and report READY, DEGRADED, SKIPPED or FAILED. Do not use artificial progress or prefilled green checks. The UI and terminal must show the same service state from the health API. See \`cli-launcher-contract.md\` and \`kiro-native-experience.md\` for detailed contracts.
