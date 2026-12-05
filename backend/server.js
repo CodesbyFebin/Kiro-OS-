@@ -15,6 +15,12 @@ const HOST = process.env.HOST || '127.0.0.1';
 const EPHEMERAL = !process.env.KIRO_BRIDGE_TOKEN;
 const TOKEN = process.env.KIRO_BRIDGE_TOKEN || crypto.randomBytes(32).toString('hex');
 const ROOT = path.resolve(__dirname, '..');
+const REAL_ROOT = fs.realpathSync(ROOT);
+const MAX_BODY_BYTES = 1024 * 1024;
+const MAX_WS_CLIENTS = 64;
+const AUTH_WINDOW_MS = 60_000;
+const AUTH_MAX_FAILURES = 12;
+const authFailures = new Map();
 
 const MIME = {
   '.html': 'text/html; charset=utf-8',
@@ -32,7 +38,9 @@ const MIME = {
   '.wasm': 'application/wasm',
 };
 
-const PUBLIC_FILES = new Set(['/index.html', '/index-v1.6.html', '/README.md']);
+/* backend/receipt.js and backend/swarm.js are dual-mode (Node + browser) modules that the
+ * sandboxes load via <script>; they hold no secrets, so only these two backend files are public. */
+const PUBLIC_FILES = new Set(['/index.html', '/index-v1.6.html', '/README.md', '/backend/receipt.js', '/backend/swarm.js']);
 const PUBLIC_DIRS = ['/assets/', '/sandboxes/', '/workers/', '/dist/'];
 
 function timingSafeMatch(provided, expected) {
@@ -52,12 +60,33 @@ function extractToken(req, allowQuery) {
   return '';
 }
 
+function clientIp(req) { return req.socket?.remoteAddress || 'unknown'; }
+function isRateLimited(ip) {
+  const record = authFailures.get(ip);
+  if (!record) return false;
+  if (Date.now() - record.windowStart > AUTH_WINDOW_MS) { authFailures.delete(ip); return false; }
+  return record.count >= AUTH_MAX_FAILURES;
+}
+function recordAuthFailure(ip) {
+  const old = authFailures.get(ip);
+  if (!old || Date.now() - old.windowStart > AUTH_WINDOW_MS)
+    authFailures.set(ip, { windowStart: Date.now(), count: 1 });
+  else old.count++;
+}
 function requireAuth(req, res) {
+  const ip = clientIp(req);
+  if (isRateLimited(ip)) {
+    res.writeHead(429, { 'Content-Type': 'application/json', 'Retry-After': '60' });
+    res.end(JSON.stringify({ ok: false, error: 'rate limited' }));
+    return false;
+  }
   if (!timingSafeMatch(extractToken(req, false), TOKEN)) {
+    recordAuthFailure(ip);
     res.writeHead(401, { 'Content-Type': 'application/json' });
     res.end(JSON.stringify({ ok: false, error: 'authentication required' }));
     return false;
   }
+  authFailures.delete(ip);
   return true;
 }
 
@@ -176,7 +205,9 @@ const server = http.createServer((req, res) => {
   const url = (req.url || '/').split('?')[0];
   const origin = req.headers.origin;
   if (origin) {
-    if (!isAllowedOrigin(origin, req.headers.host)) {
+    /* Sandboxed iframes (opaque origin, sent as "null") may read the redacted, unauthenticated GET /boot-status only. */
+    const nullOriginBootProbe = origin === 'null' && url === '/boot-status' && req.method === 'GET';
+    if (!nullOriginBootProbe && !isAllowedOrigin(origin, req.headers.host)) {
       res.writeHead(403, { 'Content-Type': 'application/json' });
       res.end(JSON.stringify({ ok: false, error: 'origin not allowed' }));
       return;
@@ -250,8 +281,19 @@ const server = http.createServer((req, res) => {
   if (url === '/actions' && req.method === 'POST') {
     if (!requireAuth(req, res)) return;
     let buf = '';
-    req.on('data', (c) => { buf += c; if (buf.length > (1 << 20)) req.destroy(); });
+    let tooLarge = false;
+    req.on('data', (c) => {
+      if (tooLarge) return;
+      buf += c;
+      if (Buffer.byteLength(buf) > MAX_BODY_BYTES) {
+        tooLarge = true;
+        res.writeHead(413, { 'Content-Type': 'application/json' });
+        res.end(JSON.stringify({ ok: false, error: 'request too large' }));
+        req.resume();
+      }
+    });
     req.on('end', () => {
+      if (tooLarge || res.writableEnded) return;
       let body;
       try { body = JSON.parse(buf || '{}'); } catch (e) { res.writeHead(400); res.end(JSON.stringify({ ok: false, error: 'bad json' })); return; }
       handleAction(body.name, body.params || {}).then((result) => {
@@ -268,9 +310,14 @@ const server = http.createServer((req, res) => {
   /* ---- protected receipt endpoints ---- */
   if (url === '/receipts' && req.method === 'GET') {
     if (!requireAuth(req, res)) return;
-    const chain = RECEIPT.list();
-    res.writeHead(200, { 'Content-Type': 'application/json' });
-    res.end(JSON.stringify({ ok: true, count: chain.length, receipts: chain }));
+    try {
+      const chain = RECEIPT.list();
+      res.writeHead(200, { 'Content-Type': 'application/json' });
+      res.end(JSON.stringify({ ok: true, count: chain.length, receipts: chain }));
+    } catch (e) {
+      res.writeHead(409, { 'Content-Type': 'application/json' });
+      res.end(JSON.stringify({ ok: false, error: 'receipt ledger malformed or unreadable' }));
+    }
     return;
   }
   if (url === '/receipts/verify' && req.method === 'POST') {
@@ -286,7 +333,8 @@ const server = http.createServer((req, res) => {
       'Content-Type': 'application/octet-stream',
       'Content-Disposition': 'attachment; filename="receipts.jsonl"',
     });
-    res.end(RECEIPT.exportJSONL());
+    try { res.end(RECEIPT.exportJSONL()); }
+    catch (e) { res.destroy(); }
     return;
   }
 
@@ -303,31 +351,47 @@ const server = http.createServer((req, res) => {
     res.end('forbidden');
     return;
   }
-  fs.readFile(file, (err, data) => {
-    if (err) {
-      res.writeHead(404, { 'Content-Type': 'text/plain' });
-      res.end('not found');
-      return;
-    }
-    const ext = path.extname(file).toLowerCase();
+  // Resolve symlinks before reading: lexical confinement alone is insufficient.
+  let realFile;
+  try { realFile = fs.realpathSync(file); }
+  catch (e) { res.writeHead(404); res.end('not found'); return; }
+  if (!realFile.startsWith(REAL_ROOT + path.sep) ||
+      !isPublicAsset('/' + path.relative(REAL_ROOT, realFile).split(path.sep).join('/'))) {
+    res.writeHead(403, { 'Content-Type': 'text/plain' });
+    res.end('forbidden'); return;
+  }
+  fs.readFile(realFile, (err, data) => {
+    if (err) { res.writeHead(404); res.end('not found'); return; }
+    const ext = path.extname(realFile).toLowerCase();
     res.writeHead(200, { 'Content-Type': MIME[ext] || 'application/octet-stream' });
     res.end(data);
   });
 });
 
+server.headersTimeout = 10_000;
+server.requestTimeout = 30_000;
+server.keepAliveTimeout = 5_000;
+server.maxHeadersCount = 64;
+
 /* ---- authenticated WebSocket fan-out ---- */
 const wss = new WebSocketServer({ server, path: '/ws' });
 const clients = new Set();
 wss.on('connection', (ws, req) => {
+  const ip = clientIp(req);
+  if (isRateLimited(ip)) { ws.close(1008, 'rate limited'); return; }
+  if (clients.size >= MAX_WS_CLIENTS) { ws.close(1013, 'server busy'); return; }
   const provided = extractToken(req, true);
   if (!timingSafeMatch(provided, TOKEN)) {
+    recordAuthFailure(ip);
     ws.close(1008, 'authentication required');
     return;
   }
+  authFailures.delete(ip);
   clients.add(ws);
   ws.on('close', () => clients.delete(ws));
   ws.on('error', () => clients.delete(ws));
-  ws.send(JSON.stringify({ type: 'hello', receipts: RECEIPT.list() }));
+  try { ws.send(JSON.stringify({ type: 'hello', receipts: RECEIPT.list() })); }
+  catch (e) { ws.close(1011, 'ledger unavailable'); }
 });
 
 function broadcast(msg) {

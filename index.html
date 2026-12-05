@@ -3,8 +3,19 @@
 <head>
 <meta charset="UTF-8" />
 <meta name="viewport" content="width=device-width, initial-scale=1.0" />
-<title>KIRO OS v3.0 × Kiroween 2026 — Agentic Browser Harness</title>
-<meta name="description" content="KIRO OS v3.0 × Kiroween 2026 — Ultra Kiroween landing experience, live /boot-status probes, wired KIRO OS Ecosystem, and 27 hardened full-stack sandboxes." />
+<title>KIRO OS v3.0 — Agentic Browser Harness</title>
+<meta name="description" content="KIRO OS v3 is a browser-first agentic workspace with explicit human approvals and verifiable decision evidence. Static preview capabilities are labeled." />
+<meta name="theme-color" content="#19161D" />
+<link rel="canonical" href="https://codesbyfebin.github.io/Kiro-OS-/" />
+<link rel="manifest" href="./manifest.webmanifest" />
+<meta property="og:type" content="website" />
+<meta property="og:site_name" content="KIRO OS" />
+<meta property="og:title" content="KIRO OS v3 — Agentic Browser Harness" />
+<meta property="og:description" content="Browser-first agentic workspace, approval gates and verifiable decision evidence." />
+<meta property="og:url" content="https://codesbyfebin.github.io/Kiro-OS-/" />
+<meta property="og:image" content="https://codesbyfebin.github.io/Kiro-OS-/assets/media/hero.webp" />
+<meta name="twitter:card" content="summary_large_image" />
+<meta name="twitter:image" content="https://codesbyfebin.github.io/Kiro-OS-/assets/media/hero.webp" />
 <style>
 :root {
   --bg: #06030C;
@@ -251,7 +262,7 @@ html, body {
   gap: 14px;
   padding: 0 14px;
   font-size: 11px;
-  color: var(--over);
+  color: var(--dim);
 }
 .statusbar a { color: var(--mauve); text-decoration: none; }
 .statusbar a:hover { text-decoration: underline; }
@@ -273,7 +284,7 @@ html, body {
     <button class="nav-btn" data-view="shipos">🛡 Kiro Gate</button>
     <button class="nav-btn" data-view="ledger">🧾 Evidence</button>
     <button class="nav-btn" data-view="desktop">🏔 Desktop</button>
-    <select id="moreSandboxes" class="nav-select" title="All 27 Hardened Sandboxes">
+    <select id="moreSandboxes" class="nav-select" title="All 27 Hardened Sandboxes" aria-label="Open one of the 27 hardened sandboxes">
       <option value="">All 27 Sandboxes ▾</option>
       <option value="ecosystem">KIRO OS Ecosystem (ecosystem.html)</option>
       <option value="workspace">KIRO OS v3 Workspace (workspace.html)</option>
@@ -324,11 +335,11 @@ html, body {
 
           <div class="hero-card">
             <div style="display:flex;justify-content:space-between;align-items:center;gap:8px;">
-              <strong style="font-size:14px;">Live /boot-status Readiness</strong>
+              <strong style="font-size:14px;">Boot readiness · live or preview</strong>
               <span id="heroBootBadge" class="pill warn mono">checking…</span>
             </div>
             <p style="font-size:12px;margin-top:6px;">
-              Real 8-probe telemetry against <span class="mono">.kiro/</span> and <span class="mono">backend/server.js</span>.
+              Live backend probes when locally connected; on static hosting, all eight probes are labeled as simulated.
             </p>
             <div id="probeGrid" class="probe-grid"></div>
             <div style="display:flex;gap:8px;margin-top:14px;flex-wrap:wrap;">
@@ -480,6 +491,8 @@ function renderLandingCards() {
   });
 }
 
+/* Static hosts (GitHub Pages, file://) have no /boot-status backend: go straight to preview mode instead of a failing request. */
+const KIRO_STATIC_HOST = /\.github\.io$/i.test(location.hostname) || location.protocol === 'file:';
 async function runBootProbes() {
   const grid = document.getElementById('probeGrid');
   const heroBadge = document.getElementById('heroBootBadge');
@@ -489,13 +502,14 @@ async function runBootProbes() {
   let services = {};
   let live = false;
   try {
-    const res = await fetch('/boot-status', { cache: 'no-store' });
+    if (KIRO_STATIC_HOST) throw new Error('static host');
+    const res = await fetch('./boot-status', { cache: 'no-store' });
     if (!res.ok) throw new Error('HTTP ' + res.status);
     const data = await res.json();
     services = data.services || {};
     live = true;
   } catch (e) {
-    keys.forEach((k) => { services[k] = true; });
+    keys.forEach((k) => { services[k] = false; });
   }
 
   clear(grid);
@@ -505,7 +519,7 @@ async function runBootProbes() {
     if (ok) readyCount++;
     grid.appendChild(h('div', { class: 'probe-cell mono' }, [
       h('span', { text: k }),
-      h('span', { style: { color: ok ? 'var(--green)' : 'var(--red)', fontWeight: '700' }, text: ok ? 'READY' : 'FAIL' })
+      h('span', { style: { color: ok ? 'var(--green)' : 'var(--red)', fontWeight: '700' }, text: live ? (ok ? 'READY' : 'FAIL') : 'SIMULATED' })
     ]));
   });
 
@@ -539,7 +553,12 @@ document.getElementById('btnKiroweenToggle').addEventListener('click', (e) => {
 });
 
 window.addEventListener('message', (e) => {
+  const frame = document.getElementById('frame');
+  if (e.source !== frame.contentWindow) return;
+  // Sandbox omits allow-same-origin; its message origin must be opaque.
+  if (e.origin !== 'null') return;
   if (e.data && e.data.type === 'kiro:navigate' && typeof e.data.view === 'string') {
+    if (!Object.prototype.hasOwnProperty.call(VIEWS, e.data.view)) return;
     navigate(e.data.view);
   }
 });

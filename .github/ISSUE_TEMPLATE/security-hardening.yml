@@ -1,0 +1,18 @@
+name: Hardening regression
+description: Report a non-sensitive regression in an approval, receipt or sandbox control
+title: "[Security regression] "
+labels: ["bug"]
+body:
+  - type: textarea
+    id: behavior
+    attributes:
+      label: Reproduction and observed behavior
+      description: Do not include private vulnerability details, tokens or user data
+    validations:
+      required: true
+  - type: textarea
+    id: expected
+    attributes:
+      label: Expected behavior
+    validations:
+      required: true

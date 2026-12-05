@@ -7,9 +7,12 @@ jobs:
   gates:
     runs-on: ubuntu-latest
     steps:
-      - uses: actions/checkout@v4
-      - uses: actions/setup-node@v4
-        with: { node-version: 22 }
+      - uses: actions/checkout@v6.1.0
+        with:
+          ref: ${{ github.head_ref || github.ref_name }}
+          fetch-depth: 0
+      - uses: actions/setup-node@v5
+        with: { node-version: 22, package-manager-cache: false }
       - name: Run architecture gate
         run: bash scripts/verify-arch.sh
       - name: Run P0 security gates (SEC-001..005)

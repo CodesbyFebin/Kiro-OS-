@@ -7,13 +7,34 @@ jobs:
   verify:
     runs-on: ubuntu-latest
     steps:
-      - uses: actions/checkout@v4
-      - uses: actions/setup-node@v4
-        with: { node-version: 22 }
+      - uses: actions/checkout@v6.1.0
+        with:
+          ref: ${{ github.head_ref || github.ref_name }}
+          fetch-depth: 0
+      - uses: actions/setup-node@v5
+        with: { node-version: 22, package-manager-cache: false }
       - run: bash scripts/assemble-final.sh
       - run: node scripts/test-security.js
+      - run: node scripts/test-v3-hardening.js
+      - run: node scripts/build-pages.mjs
+      - run: bash scripts/verify-arch.sh
       - run: node scripts/test-ws.js
       - run: node tools/test/bridge.test.mjs
       - run: node scripts/verify-receipt.js
       - name: Run Golden Path E2E
         run: node scripts/test-golden-path.js
+  typecheck-and-unit:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v6.1.0
+        with:
+          ref: ${{ github.head_ref || github.ref_name }}
+          fetch-depth: 0
+      - uses: pnpm/action-setup@v4
+        with: { version: 9.15.0 }
+      - uses: actions/setup-node@v5
+        with: { node-version: 22, cache: pnpm }
+      - run: pnpm install --frozen-lockfile
+      - run: pnpm typecheck
+      - run: pnpm test
+      - run: pnpm build

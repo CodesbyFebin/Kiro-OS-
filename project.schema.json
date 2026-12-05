@@ -1,0 +1,13 @@
+{
+  "@context": "https://schema.org",
+  "@type": "SoftwareSourceCode",
+  "name": "KIRO OS",
+  "codeRepository": "https://github.com/CodesbyFebin/Kiro-OS-",
+  "url": "https://codesbyfebin.github.io/Kiro-OS-/",
+  "license": "https://opensource.org/licenses/MIT",
+  "programmingLanguage": [
+    "JavaScript",
+    "TypeScript"
+  ],
+  "description": "Post-submission development fork of KIRO OS; browser preview is static and approval demos are scripted."
+}

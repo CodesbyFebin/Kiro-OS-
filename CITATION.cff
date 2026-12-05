@@ -1,0 +1,10 @@
+cff-version: 1.2.0
+message: "If you use KIRO OS, please cite this repository."
+title: "KIRO OS — Agentic Browser Harness (Development Fork)"
+type: software
+authors:
+  - name: CodesbyFebin
+repository-code: "https://github.com/CodesbyFebin/Kiro-OS-"
+url: "https://github.com/CodesbyFebin/Kiro-OS-"
+license: MIT
+version: 3.0.0
