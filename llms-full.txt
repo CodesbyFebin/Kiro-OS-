@@ -1,0 +1,18 @@
+# KIRO OS — developer orientation
+
+> Project: https://github.com/CodesbyFebin/Kiro-OS-
+> Browser preview: https://codesbyfebin.github.io/Kiro-OS-/
+> This development fork is separate from the frozen Kiroween submission.
+
+## Primary documents
+- [README](README.md)
+- [Architecture](ARCHITECTURE.md)
+- [Security policy](SECURITY.md)
+- [Capability matrix](CAPABILITY_MATRIX.md)
+- [Release notes](FORK-UPGRADE-NOTES.md)
+
+The static Pages preview has no live backend. The Golden Path is a scripted proposal and approval demonstration, not actual host execution.
+
+## Scope and evidence
+
+KIRO OS v3 models a seven-plane agentic development platform. Its browser demo illustrates policy-bound approvals and hash-chained decisions. Hash chain integrity alone cannot establish authenticity without trusted checkpoints. Live host writes and zkVM proofs are not demonstrated by the static site. User-facing preview telemetry must be marked as simulated.
