@@ -1,0 +1,11 @@
+{
+  "name": "KIRO OS — Agentic Browser Harness",
+  "short_name": "KIRO OS",
+  "description": "Browser-first agentic workspace, approval boundaries and receipt verification",
+  "start_url": "./",
+  "scope": "./",
+  "display": "standalone",
+  "background_color": "#06030C",
+  "theme_color": "#19161D",
+  "icons": []
+}
