@@ -12,6 +12,9 @@ jobs:
         with: { node-version: 22 }
       - run: bash scripts/assemble-final.sh
       - run: node scripts/test-security.js
+      - run: node scripts/test-v3-hardening.js
+      - run: node scripts/build-pages.mjs
+      - run: bash scripts/verify-arch.sh
       - run: node scripts/test-ws.js
       - run: node tools/test/bridge.test.mjs
       - run: node scripts/verify-receipt.js
