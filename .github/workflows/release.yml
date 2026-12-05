@@ -1,0 +1,23 @@
+name: Manual Release
+on:
+  workflow_dispatch:
+permissions:
+  contents: read
+jobs:
+  verify:
+    runs-on: ubuntu-24.04
+    steps:
+      - uses: actions/checkout@v5
+      - uses: actions/setup-node@v5
+        with:
+          node-version: '22'
+      - run: node scripts/test-security.js
+      - run: node scripts/test-v3-hardening.js
+      - run: node scripts/test-ws.js
+      - run: node tools/test/bridge.test.mjs
+      - run: node scripts/test-golden-path.js
+      - run: node scripts/verify-receipt.js
+      - run: bash scripts/verify-arch.sh
+      - run: node scripts/build-pages.mjs
+      - name: Release publication remains manual
+        run: echo "Checks only; no tag, release, or deploy created."
