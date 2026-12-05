@@ -310,9 +310,14 @@ const server = http.createServer((req, res) => {
   /* ---- protected receipt endpoints ---- */
   if (url === '/receipts' && req.method === 'GET') {
     if (!requireAuth(req, res)) return;
-    const chain = RECEIPT.list();
-    res.writeHead(200, { 'Content-Type': 'application/json' });
-    res.end(JSON.stringify({ ok: true, count: chain.length, receipts: chain }));
+    try {
+      const chain = RECEIPT.list();
+      res.writeHead(200, { 'Content-Type': 'application/json' });
+      res.end(JSON.stringify({ ok: true, count: chain.length, receipts: chain }));
+    } catch (e) {
+      res.writeHead(409, { 'Content-Type': 'application/json' });
+      res.end(JSON.stringify({ ok: false, error: 'receipt ledger malformed or unreadable' }));
+    }
     return;
   }
   if (url === '/receipts/verify' && req.method === 'POST') {
@@ -328,7 +333,8 @@ const server = http.createServer((req, res) => {
       'Content-Type': 'application/octet-stream',
       'Content-Disposition': 'attachment; filename="receipts.jsonl"',
     });
-    res.end(RECEIPT.exportJSONL());
+    try { res.end(RECEIPT.exportJSONL()); }
+    catch (e) { res.destroy(); }
     return;
   }
 
@@ -384,7 +390,8 @@ wss.on('connection', (ws, req) => {
   clients.add(ws);
   ws.on('close', () => clients.delete(ws));
   ws.on('error', () => clients.delete(ws));
-  ws.send(JSON.stringify({ type: 'hello', receipts: RECEIPT.list() }));
+  try { ws.send(JSON.stringify({ type: 'hello', receipts: RECEIPT.list() })); }
+  catch (e) { ws.close(1011, 'ledger unavailable'); }
 });
 
 function broadcast(msg) {
