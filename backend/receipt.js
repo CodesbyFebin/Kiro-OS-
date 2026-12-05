@@ -144,7 +144,7 @@
       try {
         const raw = fs.readFileSync(process.env.KIRO_RECEIPTS_FILE || './evidence/receipts.jsonl', 'utf8');
         return raw.split('\n').filter(Boolean).map((line) => JSON.parse(line));
-      } catch (e) { return []; }
+      } catch (e) { if (e && e.code === 'ENOENT') return []; throw e; }
     }
     return [];
   }
@@ -156,8 +156,14 @@
     }
     if (typeof module !== 'undefined' && module.require) {
       const fs = module.require('fs');
-      try { fs.mkdirSync('./evidence', { recursive: true }); } catch (e) {}
-      fs.writeFileSync(process.env.KIRO_RECEIPTS_FILE || './evidence/receipts.jsonl', text);
+      const path = module.require('path');
+      const file = path.resolve(process.env.KIRO_RECEIPTS_FILE || './evidence/receipts.jsonl');
+      fs.mkdirSync(path.dirname(file), { recursive: true });
+      const tmp = file + '.' + process.pid + '.' + Date.now() + '.tmp';
+      try {
+        fs.writeFileSync(tmp, text, { mode: 0o600, flag: 'wx' });
+        fs.renameSync(tmp, file);
+      } catch (e) { try { fs.unlinkSync(tmp); } catch (_) {} throw e; }
     }
   }
 
@@ -167,7 +173,18 @@
    * @param {object} event  { agent, capability, params, outcome, nonce, claim? }
    * @returns {object}      the receipt with seq, ts, prevHash, hash
    */
+  function randomNonce() {
+    if (typeof module !== 'undefined' && module.require)
+      return 'n_' + module.require('crypto').randomBytes(16).toString('hex');
+    if (typeof crypto !== 'undefined' && crypto.getRandomValues) {
+      const bytes = crypto.getRandomValues(new Uint8Array(16));
+      return 'n_' + Array.from(bytes, (b) => b.toString(16).padStart(2,'0')).join('');
+    }
+    throw new Error('cryptographic randomness unavailable');
+  }
   function write(event) {
+    const existing = verify();
+    if (!existing.ok) throw new Error('receipt ledger integrity check failed');
     const chain = loadChain();
     const prevHash = chain.length ? chain[chain.length - 1].hash : GENESIS;
     const seq = chain.length + 1;
@@ -179,7 +196,7 @@
       capability: event.capability,
       params: event.params || {},
       outcome: event.outcome || 'ok',
-      nonce: event.nonce || ('n_' + seq + '_' + Math.random().toString(36).slice(2, 10)),
+      nonce: event.nonce || randomNonce(),
       claim: event.claim || null,
       prevHash,
     };
@@ -202,10 +219,14 @@
    * Verify the entire chain. Returns { ok, count, brokenAt }.
    */
   function verify() {
-    const chain = loadChain();
+    let chain;
+    try { chain = loadChain(); }
+    catch (e) { return { ok: false, count: 0, brokenAt: 0, reason: 'ledger unreadable or malformed' }; }
     let prevHash = GENESIS;
     for (let i = 0; i < chain.length; i++) {
       const r = chain[i];
+      if (!r || !Number.isSafeInteger(r.seq) || r.seq !== i + 1)
+        return { ok: false, count: i, brokenAt: i + 1, reason: 'sequence mismatch' };
       if (r.prevHash !== prevHash) return { ok: false, count: i, brokenAt: r.seq, reason: 'prevHash mismatch' };
       const recomputed = sha256hex(prevHash + canonical({
         seq: r.seq, ts: r.ts, agent: r.agent, capability: r.capability,
