@@ -21,4 +21,23 @@ assert(ledger.includes('fs.renameSync(tmp, file)'), 'Atomic receipt save absent'
 assert(ledger.includes("e.code === 'ENOENT'"), 'Malformed ledger should fail closed');
 assert(ledger.includes('randomBytes(16)'), 'Secure nonce missing');
 assert(pages.includes("const directories = ['assets', 'sandboxes', 'workers']"), 'Explicit Pages allowlist missing');
-console.log('v3 hardening source gates: PASS (runtime test remains required)');
+// Independently verify that invalid stored JSON is never treated as a blank, valid chain.
+const os = require('os');
+const crypto = require('crypto');
+const tmp = path.join(os.tmpdir(), 'kiro-v3-ledger-' + crypto.randomBytes(8).toString('hex') + '.jsonl');
+const previous = process.env.KIRO_RECEIPTS_FILE;
+try {
+  process.env.KIRO_RECEIPTS_FILE = tmp;
+  const receipt = require('../backend/receipt.js');
+  const first = receipt.write({ agent: 'test', capability: 'demo', params: {}, outcome: 'ok' });
+  assert(first.hash && receipt.verify().ok, 'Clean ledger must verify');
+  fs.writeFileSync(tmp, '{ definitely-not-json }\\n');
+  assert.strictEqual(receipt.verify().ok, false, 'Malformed ledger must fail closed');
+  assert.throws(() => receipt.write({ agent: 'test', capability: 'demo' }), /integrity check failed/);
+  console.log('v3 receipt corruption and write-denial runtime checks: PASS');
+} finally {
+  if (previous === undefined) delete process.env.KIRO_RECEIPTS_FILE;
+  else process.env.KIRO_RECEIPTS_FILE = previous;
+  try { fs.unlinkSync(tmp); } catch (e) {}
+}
+console.log('v3 hardening source and runtime gates: PASS');
